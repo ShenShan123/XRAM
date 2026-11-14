@@ -73,3 +73,32 @@ Larger unsupported geometries need separately declared coverage.
   and merge into main. No V2.3.0 release or merge is claimed yet.
 
 Local helpers: `dev/v230/prepare.py`, `dev/v230/schematic.py`.
+
+## Integration checkpoint
+
+The focused integration suite passed 18 tests with no skips, and the additional
+post-layout overlap-evidence contract test passed. Python compilation and
+`git diff --check` passed. The broader sizing/timing/reference suite was still
+running at this checkpoint; no overall pass is claimed.
+
+The post-layout reference loader now distinguishes overlap from legacy
+completion control. In addition to the existing nominal-PVT and back-to-back
+proof, overlap records require `sustained_reads_passed` and
+`recovery_before_admission_passed`. These are required producer evidence, not
+flags that a timing estimate may set without waveform results.
+
+The first schematic FineSim attempt used HSPICE `delmax`, which FineSim
+ignored. It was stopped, marked invalid and retained as
+`outputs/v230/source32/finesim_ignored_delmax/`. Its replacement uses
+`finesim_delmax=20 ps`; the native simulator log confirms the setting. A
+16×4 diagnostic also runs with the corrected setting. Neither incomplete
+trace is qualification evidence.
+
+`dev/v230/continue_pilot.py` waits for a complete 32×32 trace, scores it, then
+waits for the new layout. Only after both succeed does it invoke
+`dev/v230/postlayout.py` for DRC/LVS/PEX and FineSim extracted evaluation.
+It records its stage in `outputs/v230/pilot_status.json` and stops on failure.
+The continuation does not publish timing tables or merge branches.
+
+The tracked protocol is
+[`v230_10t_overlapped_recovery_cases.json`](../../../tests/spice/v230_10t_overlapped_recovery_cases.json).
