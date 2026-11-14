@@ -85,11 +85,11 @@ def _flatten(deck):
                 raise ValueError(f'Unsupported element in macro: {tokens[0]}')
 
     visit(root, {}, '')
-    arrays = [re.fullmatch(r'XSRAM_6T_CORE_(\d+)x(\d+)', name, re.I)
+    arrays = [re.fullmatch(r'XSRAM_(?:6T|10T)_CORE_(\d+)x(\d+)', name, re.I)
               for name in instances if '/' not in name]
     arrays = [match for match in arrays if match]
     if len(arrays) > 1:
-        raise ValueError('Complete physical source requires at most one full 6T array')
+        raise ValueError('Complete physical source requires at most one full SRAM array')
     rows, cols = map(int, arrays[0].groups()) if arrays else (8, 8)
     ports = ['VDD', 'VSS', 'clk', 'csb', 'web']
     ports += [f'A{i}' for i in range(max(1, (rows - 1).bit_length()))]

@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "name": "10T density and completion timing",
+  "status": "in_progress",
+  "release_qualified": false,
+  "sizes": [
+    [
+      32,
+      32
+    ],
+    [
+      64,
+      64
+    ],
+    [
+      128,
+      128
+    ],
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "pilot": [
+    16,
+    4
+  ],
+  "evidence_required": "Complete macro Calibre DRC=0, LVS=CORRECT and distributed R+C+CC extraction; transistor transient waveforms with all macro supply pins fed",
+  "reference_architecture": "Explicit source-owned 6T reference column and dummy loads; native 10T data cells",
+  "cell_candidate_nm": {
+    "PD": 287.5,
+    "PG": 135,
+    "FD": 135,
+    "PU": 90,
+    "L": 50
+  },
+  "timing_policy": "Measure capture-to-data and capture-to-complete-recovery separately; shorten the repeated-access period only after waveform validation. Do not replace recovery by the earlier output-valid event.",
+  "promotion_policy": "Only completed full-macro post-layout cases may establish timing/sizing entries; no schematic, array-only, mixed-periphery or extrapolated replacements.",
+  "pvt": [
+    {
+      "corner": "TT",
+      "vdd": 1.0,
+      "temperature": 25
+    },
+    {
+      "corner": "SS",
+      "vdd": 0.9,
+      "temperature": 125
+    },
+    {
+      "corner": "SS",
+      "vdd": 0.9,
+      "temperature": -40
+    },
+    {
+      "corner": "SF",
+      "vdd": 0.9,
+      "temperature": 125
+    },
+    {
+      "corner": "SF",
+      "vdd": 0.9,
+      "temperature": -40
+    },
+    {
+      "corner": "FS",
+      "vdd": 0.9,
+      "temperature": 125
+    },
+    {
+      "corner": "FS",
+      "vdd": 0.9,
+      "temperature": -40
+    },
+    {
+      "corner": "FF",
+      "vdd": 1.1,
+      "temperature": 125
+    },
+    {
+      "corner": "FF",
+      "vdd": 1.1,
+      "temperature": -40
+    }
+  ],
+  "functional_checks": [
+    "write both polarities",
+    "read both polarities",
+    "unselected-cell retention",
+    "first and changing addresses",
+    "sense-input differential and output",
+    "wordline/enable ordering",
+    "bitline and controller recovery",
+    "back-to-back access",
+    "disabled write and idle"
+  ],
+  "rc_policy": "Preserve the FreePDK45 extracted cut/contact resistances; no via scaling, frozen cells or ideal supply mesh",
+  "variation": "nominal corner screening; no yield claim",
+  "confirmation_cycles": "At least four consecutive accesses per PVT: write 1, read 1, write 0, read 0. Existing eight-access runs retain all observations.",
+  "functional_pattern_cycles": "Eight operations at TT, SS hot and FF cold, including first/middle/last rows, both mux selections and an inhibited write.",
+  "local_tools": "dev/compact_10t/density_access/",
+  "pvt_policy": {
+    "full_nine_point_sizes": [
+      32,
+      64
+    ],
+    "stress_subset_sizes": [
+      128,
+      256,
+      512
+    ],
+    "stress_case_names": [
+      "ss_hot",
+      "ff_cold",
+      "ff_hot",
+      "sf_hot"
+    ],
+    "selection_basis": "Completed 32x32 and 64x64 post-layout waveforms: SS hot limits latency/recovery; FF cold limits control sequencing; FF hot limits storage polarity; SF hot limits normalized 32x32 sense margin. These are selected stress corners, not proof of an exhaustive PVT envelope for larger sizes.",
+    "rc_corner": "One nominal TT RC extraction per physical layout, reused unchanged across transistor PVT cases",
+    "user_instruction": "Large arrays may use worst-case corner verification; add 512x512."
+  }
+}

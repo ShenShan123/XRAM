@@ -11,8 +11,7 @@ from typing import Optional, Union
 
 from .cell_flow import leaves
 from .components import Component, Instance, CellView, read_component
-from .compact_array import make_core, active_replica_rows
-from .compact_core import W, H, HS, bitline_x
+from .compact_array import active_replica_rows
 from .compact_decoder import make_decoder
 from .compact_slots import WIDTH as SLOT_W, make_sense_slot, make_write_slot, make_precharge_slot
 from .dense_views import write_view
@@ -75,7 +74,7 @@ def compact_contract(deck: Union[str, Path]) -> tuple[FullSource, str, dict[str,
         raise ValueError('Compact bank supports 8-512 rows (multiples of 8) and 4-512 columns (multiples of 4)')
     inst = source.instances
     groups = cols // 2
-    core = f'XSRAM_6T_CORE_{rows}x{cols}'
+    core = next((n for n in inst if n in (f'XSRAM_6T_CORE_{rows}x{cols}', f'XSRAM_10T_CORE_{rows}x{cols}')), '')
     names = [core, f'Xsram_{rows}x1_replica_column'] + [f'XRWL_LOAD_{c}' for c in range(cols - len(active_replica_rows(source)))]
     names += ['XDECODER'] + [f'XWL_DRV_{r}' for r in range(rows)]
     names += [f'{p}_{c}' for c in range(cols) for p in ('XPRECHARGE', 'XWRITEDRIVER', 'XDIN_BUF')]
@@ -132,10 +131,17 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
     source, core_name, specs, controls = compact_contract(deck)
     inst = source.instances
     rows, cols = source.rows, source.cols
+    ten = core_name.startswith('XSRAM_10T_')
+    if ten:
+        from .bank_core_10t import make_core
+        from .compact_10t import W, H, HS
+    else:
+        from .compact_array import make_core
+        from .compact_core import W, H, HS
     ly = new_layout()
     b = Builder(ly, f'COMPACT_BANK_{rows}X{cols}')
     row_specs = {n: specs[n] for n in ['XDECODER'] + [f'XWL_DRV_{r}' for r in range(rows)]}
-    decoder = make_decoder(ly, source, row_specs, pad=decoder_pad)
+    decoder = make_decoder(ly, source, row_specs, pad=decoder_pad, row_pitch=H)
     core = make_core(ly, source, specs, core_name, column_span=(cols // 2, cols))
     core_left = make_core(ly, source, specs, core_name, column_span=(0, cols // 2))
     wslot = make_write_slot(ly, 'CMP_WRITE_SLOT', {'L': specs['XWRITEDRIVER_0'], 'U': specs['XWRITEDRIVER_1']},
@@ -157,7 +163,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
         return 425.
     sa_y = wslot.height + gap(wslot, sslot)
     pc_y = sa_y + sslot.height + gap(sslot, pslot)
-    cy = pc_y + pslot.height + 1000.
+    cy = pc_y + pslot.height + (2500. if ten else 1000.)
     dec_w = decoder.width_nm
     # The control trunks only span the periphery band, so they sit below the
     # decoder's right edge. Opposite wells set the minimum array clearance.
@@ -282,23 +288,44 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
         bars['s_en'].add(s['A.EN'][0][:2])
         bars['sa_iso'].add(s['A.ISO'][0][:2])
     # Bitlines: one M5 line per column from the lowest slot stack to a lift
-    # in the core's bottom strap (the core pin is the strap's M2 line).
-    expected = {column_x(c) + bitline_x(c)[k] for c in list(range(cols)) + [cols + 1] for k in (0, 1)}
+    # in the 6T bottom strap. 10T uses staggered M4 fanout below its strap
+    # so the M3 lift enclosures cannot touch its full-width VDD feed.
+    from .compact_core import bitline_x as slot_bitline_x
+    expected = {column_x(c - c % 2) + (c % 2) * 1125. + slot_bitline_x(c)[k]
+                for c in list(range(cols)) + [cols + 1] for k in (0, 1)}
     if set(stacks) != expected:
-        raise ValueError('Slot bitline stacks do not match the core columns')
-    for x, ys in stacks.items():
-        top = cy + 70.
-        wire('m5', x, min(ys), x, top)
-        lift((x, top, 'm2'), 5)
-    for pins_, label in ((cp, 'right'),):
-        for c in range(cols // 2, cols):
-            for n in ('BL', 'BLB'):
-                if abs(pins_[f'{n}{c}'][0] - (column_x(c) + bitline_x(c)[n == 'BLB'])) > 1e-6:
-                    raise ValueError(f'{label} core bitline pin off its slot stack')
-    for c in range(cols // 2):
-        for n in ('BL', 'BLB'):
-            if cp_left[f'{n}{c}'][0] != column_x(c) + bitline_x(c)[n == 'BLB']:
-                raise ValueError('Left core bitline pin off its slot stack')
+        raise ValueError('Slot bitline stacks do not match the source columns')
+    for c in list(range(cols)) + [cols + 1]:
+        for k in (0, 1):
+            x = column_x(c - c % 2) + (c % 2) * 1125. + slot_bitline_x(c)[k]
+            target = (cp if c >= cols // 2 else cp_left)[
+                ('RBL' if k == 0 else 'RBLB') if c == cols + 1 else f'{"BL" if k == 0 else "BLB"}{c}'][0]
+            top = cy - 20. if ten else cy + 70.
+            if ten:
+                wire('m2', target, top, target, cy + 70.)
+                # End U drops first: L.BLB's 1492.5 nm riser is only
+                # 195 nm from the old U.BLB drop at 1297.5 nm.
+                jog = cy - 2200. + (2 * (1 - c % 2) + k) * 350.
+                wire('m5', x, min(stacks[x]), x, jog)
+                via(4, x, jog)
+                wire('m4', x, jog, target, jog)
+                via(4, target, jog)
+                wire('m5', target, jog, target, top)
+            else:
+                if target != x:
+                    raise ValueError('6T core bitline pin off its slot stack')
+                wire('m5', x, min(stacks[x]), x, top)
+            if ten:
+                # A horizontal M3 landing clears the strap above while
+                # the M4 landing clears the VSS feed below.
+                for cut in (2, 3, 4):
+                    b.via(cut, target, top)
+                b.rect('m2', target - 35, top - 70, target + 35, top + 70)
+                b.rect('m3', target - 70, top - 35, target + 70, top + 35)
+                b.sq('m4', target, top, 140)
+                b.sq('m5', target, top, 145)
+            else:
+                lift((target, top, 'm2'), 5)
     # Control bars: M4 from each slot pin to the net's own M6 trunk.
     trunk_x = {net: cx - 150. - 300. * i for i, net in enumerate(CONTROLS)}
     trunk_y = defaultdict(list)
@@ -403,7 +430,8 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
     v.physical_fingers = fingers
     v.placements = placed
     metadata = dict(schema=1, artifact_kind='bank', rows=rows, cols=cols, controller_layout=False,
-                    core_pitch_nm=dict(row=395, column=1125), row_span=rows, column_span=cols,
+                    core_pitch_nm=dict(row=H, column=W), cell_type="10T" if ten else "6T",
+                    decoder_band_nm=8*H, peripheral_pair_pitch_nm=2*W, row_span=rows, column_span=cols,
                     column_mux=2, included_instances=list(specs), excluded_instances=list(EXCLUDED),
                     array_origin_nm=[cx, cy + HS], decoder_bbox_nm=[dx, cy + HS, dx + decoder.width_nm, cy + HS + decoder.height_nm],
                     decoder_clearance_nm=dict(left=DECODER_GAP, right=cx-dx-dec_w,
@@ -417,6 +445,10 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
                     control_bars_nm={controls[n]: ys for n, ys in trunk_y.items()},
                     write_supplies=[list(t) for t in wslot.supplies],
                     external_pins=pins, waveform_validation='not run', defaults_promotable=False)
+    if ten:
+        metadata.update(candidate='10T_PD287p5', release_qualified=False,
+                        sizing_exception=dict(device='PD', released_width_nm=287., candidate_width_nm=287.5),
+                        replica_placement='side column and upper load row with native 6T well straps and frozen source devices')
     rx, ry = core.rwl_riser
     tracks = decoder.wlen_tracks
     first = min(tracks)

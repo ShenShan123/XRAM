@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "candidate": "10T_PD287p5",
+  "scope": "FreePDK45 bitcell and externally driven column-split array; not a complete bank",
+  "reference": {
+    "file": "tsdn28hpcpa512x32m4mwbaso_130a.gds",
+    "sha256": "4e3d8f429769859e34e3e4f6582d32e761619d851e4c43845bf952a0f1ef4c03",
+    "use": "geometry and hierarchy only; no foundry shapes or rules imported"
+  },
+  "source": {
+    "factory": "sram_compiler.subcircuits.sram_10t_core.Sram10TCore",
+    "instance": "Xcore",
+    "real_cell_mode": 0,
+    "variation_mode": "nominal",
+    "w_rc": false,
+    "pd_width_nm": 287.5,
+    "pg_width_nm": 135,
+    "pu_width_nm": 90,
+    "fd_width_nm": 135,
+    "length_nm": 50,
+    "nmos_model": "NMOS_VTG",
+    "pmos_model": "PMOS_VTG",
+    "sizing_exception": "User approved a separate 287.5 nm PD physical candidate; released 287 nm sizing remains unchanged"
+  },
+  "cases": [
+    {"rows": 8, "cols": 4, "drc": true, "lvs": true, "pex": "R+C+CC"},
+    {"rows": 128, "cols": 128, "drc": true, "lvs": true, "pex": false},
+    {"rows": 128, "cols": 64, "scope": "exported left half of 128x128", "drc": true, "lvs": true, "pex": false}
+  ],
+  "acceptance": {
+    "physical_gate_count_per_cell": 10,
+    "exact_gate_dimensions_match_source": true,
+    "point_symmetry_all_layers": true,
+    "drc_violations": 0,
+    "lvs": "CORRECT",
+    "maximum_half_array_aspect_ratio_for_128x128": 1.10,
+    "maximum_cell_frame_area_um2": 1.90,
+    "png_review": ["bitcell devices and routing", "128x64 half-array", "128x128 split array"]
+  },
+  "not_validated": ["complete 10T bank integration", "128x128 PEX", "read/write/hold/sense/recovery waveforms", "PVT", "yield", "IR/EM", "release qualification"]
+}

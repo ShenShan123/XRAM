@@ -331,6 +331,9 @@ def resolve_timing(config, driver_sizes, context=None):
     """
     driver_sizes.validate_for(config, driver_sizes.cell_type, driver_sizes.mux, context)
     options = _timing_options(config)
+    if driver_sizes.source == 'postlayout' and options.get('mode', 'lookup') == 'lookup':
+        from .postlayout import load_timing
+        return load_timing(config, driver_sizes, options)
     table = load_timing_lookup(options.get('lookup'))
     require_envelope(driver_sizes.rows, driver_sizes.cols, table,
                      fixed_diagnostic=options.get('mode') == 'fixed')
@@ -359,6 +362,8 @@ def resolve_timing(config, driver_sizes, context=None):
     if isinstance(margin, bool) or not isinstance(margin, (float, int)) or not isfinite(margin) or margin < 0:
         raise ValueError('Timing margin must be finite and nonnegative')
     if completion:
+        if driver_sizes.cell_type != completion['cell_type']:
+            raise ValueError('Self-timed budgets belong to a different cell architecture')
         if (driver_sizes.control_architecture.split(':')[0] != completion['control_architecture']
                 or driver_sizes.compact_control != completion['compact_control']):
             raise ValueError('Self-timed budgets belong to a different control architecture')

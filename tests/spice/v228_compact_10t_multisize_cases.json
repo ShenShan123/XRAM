@@ -1,0 +1,214 @@
+{
+  "schema": 1,
+  "candidate": "10T_PD287p5_dual_edge_supply",
+  "scope": "Externally driven compact 10T column-split array; not an integrated SRAM bank",
+  "baseline_evidence": "docs/data/COMPACT_10T_V2_2_8.json",
+  "geometry": {
+    "cell_frame_nm": [
+      2010,
+      940
+    ],
+    "channel_nm": 2010,
+    "vdd_vss_trunk_layer": "M4",
+    "trunk_width_nm": 140,
+    "supply_feed": "VDD at both array edges; one external VDD/VSS port pair",
+    "wordline_access": "centre of the channel between full-row halves",
+    "sizing": "unchanged separate 287.5 nm PD physical candidate; released sizing unchanged"
+  },
+  "physical_cases": [
+    {
+      "rows": 8,
+      "cols": 4,
+      "drc": true,
+      "lvs": true,
+      "pex": "R+C+CC"
+    },
+    {
+      "rows": 16,
+      "cols": 8,
+      "drc": true,
+      "lvs": true,
+      "pex": "R+C+CC"
+    },
+    {
+      "rows": 8,
+      "cols": 32,
+      "drc": true,
+      "lvs": true,
+      "pex": "R+C+CC"
+    },
+    {
+      "rows": 64,
+      "cols": 64,
+      "drc": true,
+      "lvs": true,
+      "pex": "R+C+CC"
+    },
+    {
+      "rows": 128,
+      "cols": 128,
+      "drc": true,
+      "lvs": true,
+      "pex": false
+    },
+    {
+      "rows": 512,
+      "cols": 256,
+      "drc": true,
+      "lvs": true,
+      "pex": false
+    }
+  ],
+  "waveform_cases": [
+    {
+      "rows": 8,
+      "cols": 4,
+      "wire_models": [
+        "ideal",
+        "no_cc",
+        "rcc"
+      ],
+      "compare_previous_layout": true
+    },
+    {
+      "rows": 16,
+      "cols": 8,
+      "wire_models": [
+        "ideal",
+        "rcc"
+      ]
+    },
+    {
+      "rows": 8,
+      "cols": 32,
+      "wire_models": [
+        "ideal",
+        "no_cc"
+      ],
+      "full_rcc_status": "attempted, stopped incomplete; not validated"
+    }
+  ],
+  "waveform_protocol": {
+    "solver": "Xyce 7.4, KLU",
+    "model": "tran_models/models_TT.spice; identical extracted MOS W/L/AD/AS/PD/PS in all wire comparisons",
+    "variation_mode": "nominal",
+    "seed": null,
+    "real_cell_mode": 0,
+    "vdd_v": 1,
+    "temperature_c": 25,
+    "initialization": "DC operating point with all storage states specified, released for transient; no UIC",
+    "initial_q": "1 - column modulo 2",
+    "selected_row": "last row",
+    "write0_q": "column modulo 2",
+    "write1_q": "1 - column modulo 2",
+    "wordline_driver_ohm": 100,
+    "bitline_driver_on_ohm": 200,
+    "bitline_driver_off_ohm": 1000000000000,
+    "input_slew_ps": 50,
+    "maximum_step_ps": 10,
+    "stop_ns": 13,
+    "wordline_windows_ns": [
+      [
+        1,
+        2
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        7,
+        8
+      ],
+      [
+        10,
+        11
+      ]
+    ],
+    "write_enable_windows_ns": [
+      [
+        0.5,
+        2.2
+      ],
+      [
+        6.5,
+        8.2
+      ]
+    ],
+    "precharge_windows_ns": [
+      [
+        2.5,
+        3.5
+      ],
+      [
+        8.5,
+        9.5
+      ],
+      [
+        11.5,
+        12.5
+      ]
+    ],
+    "acceptance": {
+      "storage_low_max_v": 0.2,
+      "storage_high_min_v": 0.8,
+      "continuous_unselected_retention_window_ns": [
+        0.4,
+        12.9
+      ],
+      "selected_retention_windows_ns": [
+        [
+          2.15,
+          6.3
+        ],
+        [
+          8.15,
+          12.9
+        ]
+      ],
+      "minimum_signed_read_differential_v": 0.05,
+      "read_sample_times_ns": [
+        4.9,
+        10.9
+      ],
+      "minimum_recovered_bitline_v": 0.95,
+      "recovery_sample_ns": 12.4,
+      "rail_and_bump_metrics": "report extrema; no invented signoff threshold",
+      "power": "array VDD port energy/current only; excludes energy supplied by external bitline drivers"
+    },
+    "no_cc_definition": "retain all extracted resistors and ground capacitors; omit inter-node capacitors only; diagnostic sensitivity control"
+  },
+  "dc_rail_protocol": {
+    "solver": "SciPy sparse nodal conductance solve, including parallel paths",
+    "loads": [
+      "1 nA per cell on all cells",
+      "10 uA per cell on selected row, 1 nA per other cell"
+    ],
+    "selected_rows": [
+      "first",
+      "middle",
+      "last"
+    ],
+    "terminals": {
+      "VDD": "MPL source of each cell",
+      "VSS": "MNL2 source of each cell"
+    },
+    "meaning": "conditional current-loading sensitivities, not actual transistor current or EM qualification"
+  },
+  "not_validated": [
+    "8x32 full-coupling transient; attempts stopped incomplete",
+    "integrated decoder/replica/TIME_CONTROL/sense amplifier",
+    "128x128 and 512x256 PEX",
+    "large-array transistor waveforms",
+    "PVT and Monte Carlo",
+    "package inductance",
+    "EM and release qualification"
+  ],
+  "local_tools": [
+    "dev/compact_10t/multisize.py",
+    "dev/compact_10t/electrical.py",
+    "dev/compact_10t/rail_loads.py",
+    "tests/test_compact_10t.py"
+  ],
+  "local_tool_policy": "Python diagnostic scripts remain ignored per project conventions; a fresh clone contains this protocol, not the local runner"
+}

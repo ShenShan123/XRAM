@@ -26,7 +26,10 @@ def main(argv=None):
     parser.add_argument('--layout-dir',required=True,type=Path)
     parser.add_argument('--pdk-dir',required=True,type=Path)
     parser.add_argument('--output-dir',required=True,type=Path)
-    parser.add_argument('--drc-only',action='store_true')
+    stages=parser.add_mutually_exclusive_group()
+    stages.add_argument('--drc-only',action='store_true')
+    stages.add_argument('--lvs-only',action='store_true',
+                        help='run DRC and LVS without parasitic extraction')
     parser.add_argument('--extraction-workers',type=int,
                         help='explicit worker count for xRC phdb/pdb; default leaves Calibre scheduling unchanged')
     args=parser.parse_args(argv)
@@ -84,6 +87,8 @@ def main(argv=None):
         shutil.copyfile(xrc/'mask.lvs.rep',output/'lvs.report')
         if 'INCORRECT' in report or not re.search(r'\bCORRECT\b',report):raise ValueError('LVS failed; physical passives remain independently checked')
         receipt['lvs']='CORRECT';save()
+        if args.lvs_only:
+            receipt.update(status='lvs_passed',extraction='not run');save();return 0
         for stage,flags in [('phdb',['-phdb']),('pdb',['-pdb','-rcc']),('fmt',['-fmt','-all'])]:
             workers=(['-turbo',str(args.extraction_workers)]
                      if args.extraction_workers is not None and stage!='fmt' else [])

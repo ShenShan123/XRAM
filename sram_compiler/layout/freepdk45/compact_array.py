@@ -8,6 +8,8 @@ one more column pair. Passive replica wordlines tie to the VSS trunk; the
 active replica row and the RWL load row join on an M4 riser right of the
 replica column.
 """
+from __future__ import annotations
+
 from .components import Component, Instance, CellView
 from .cell_flow import leaves
 from .compact_core import make_cell, draw_strap, bitline_x, W, H, HS, Y_WL
@@ -31,7 +33,7 @@ def active_replica_rows(source: FullSource) -> tuple[int, ...]:
 
 
 def make_core(layout: pya.Layout, source: FullSource, specs: dict[str, Component], core_name: str,
-              column_span: tuple[int, int]) -> CellView:
+              column_span: tuple[int, int], auxiliary_load_y: float | None = None) -> CellView:
     """Build one full-row column half; only the right owns the replica.
 
     The left exposes WL and RWL toward the shared centre decoder.
@@ -55,11 +57,15 @@ def make_core(layout: pya.Layout, source: FullSource, specs: dict[str, Component
         tuple(['VDD', 'VSS'] + (['RBL', 'RBLB'] if has_replica else []) + ['RWL'] +
               [f'WL{r}' for r in range(rows)] + [f'{p}{c}' for c in range(c0, c1) for p in ('BL', 'BLB')]), (),
         tuple(Instance(n, tuple(source.instances[n]['pins'][p] for p in specs[n].ports), specs[n]) for n in names))
+    if auxiliary_load_y is not None and specs[core_name].children:
+        raise ValueError('Separated replica/load placement requires an empty data core')
     b = Builder(layout, component.name)
     n = rows
     ya = HS                       # first array row
     yt = ya + n * H               # top strap
-    yd = yt + HS                  # RWL load row above each half-array
+    yd = yt + HS if auxiliary_load_y is None else auxiliary_load_y
+    if yd < yt + HS:
+        raise ValueError('Replica loads must clear the replica top strap')
     top = yd + H
     load_edge = min(nc - 1, len(loads)) * W
     rx = (nc + 1) * W           # replica column (odd slot: mirrored)
@@ -102,27 +108,40 @@ def make_core(layout: pya.Layout, source: FullSource, specs: dict[str, Component
     channel = Builder(layout, 'CMP_STRAP_CHANNEL')
     draw_strap(channel, channel=True)
     for y0 in (0., yt):
-        for col in list(range(nc)) + ([nc + 1] if has_replica else []):
+        data_columns = list(range(nc)) if auxiliary_load_y is None else []
+        for col in data_columns + ([nc + 1] if has_replica else []):
             mx = bool(col % 2)
             b.place(strap, (col + 1) * W if mx else col * W, y0, mx=mx)
         b.place(channel, nc * W, y0)
-        for x0 in (-100., xe):     # p-taps on the outer column edges
+        for x0 in ((-100., xe) if auxiliary_load_y is None else (nc * W - 100., xe)):
             b.rect('pwell', x0, y0, x0 + 100, y0 + HS)
             b.rect('pplus', x0, y0 + 92.5, x0 + 100, y0 + HS - 92.5)
+    if auxiliary_load_y is not None:
+        # The dummy-load row sits above the taller 10T array; its own strap
+        # supplies body taps without filling the empty data frame below it.
+        for col in range(nc):
+            b.place(strap, (col + col % 2) * W, yd - HS, mx=bool(col % 2))
+        b.place(channel, nc * W, yd - HS)
+        for x0 in (-100., (nc + 1) * W):
+            b.rect('pwell', x0, yd - HS, x0 + 100, yd)
+            b.rect('pplus', x0, yd - HS + 92.5, x0 + 100, yd - 92.5)
     # Empty column slot: p-well under the array rows, rails across it.
     b.rect('pwell', nc * W, ya, (nc + 1) * W, yt)
     b.rect('pwell', nc * W, yd, (nc + 1) * W, yd + H)
     edges = [ya + k * H for k in range(n + 1)] + [yd, yd + H]
     vss = [y + HS - 165 for y in (0., yt)] + edges
+    if auxiliary_load_y is not None:
+        vss.append(yd - 165)
     for y in vss:
         # From the last load column, so the RWL load row's rails reach too.
-        b.rect('m3', load_edge, y - 35, (nc + 1) * W, y + 35)
+        left = nc * W if auxiliary_load_y is not None and y < yd - HS else load_edge
+        b.rect('m3', left, y - 35, (nc + 1) * W, y + 35)
     vx, dx = nc * W + VSS_TRUNK, nc * W + VDD_TRUNK
     b.rect('m4', vx - 70, 0, vx + 70, top + 70)
     b.rect('m4', dx - 70, 0, dx + 70, top + 70)
     for y in vss:
         b.sq('v3', vx, y, 65)
-    for y0 in (0., yt):
+    for y0 in ((0., yt) if auxiliary_load_y is None else (0., yt, yd - HS)):
         # Strap VDD rail -> M4: via1 on the rail, M2 stub down to a via2 that
         # clears the strap's VSS M3 rail and the array-edge VSS rail.
         b.sq('v1', dx, y0 + 165, 65)

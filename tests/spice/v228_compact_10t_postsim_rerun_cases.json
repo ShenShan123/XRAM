@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "compiler_version": "V2.2.8",
+  "base_protocol": "tests/spice/v228_compact_10t_postsim_cases.json",
+  "base_protocol_sha256": "fae5ea85cbd7adc9c14a7e0df31cc229024585e01d8e14c6946d44b102bc7248",
+  "timeout_hours_per_solver": 72,
+  "fresh_starts": true,
+  "preserve_previous_attempts": true,
+  "array_cases": [
+    {
+      "name": "128x128_tt_cx_72h_20261102",
+      "reference": "128x128_tt_cx",
+      "engine": "CX",
+      "threads": 8,
+      "identical_deck": true
+    },
+    {
+      "name": "256x256_tt_hpa32_72h_20261102",
+      "reference": "256x256_tt_hpa32",
+      "engine": "HPA",
+      "threads": 32,
+      "identical_deck": true
+    }
+  ],
+  "mixed_cases": [
+    {
+      "name": "mixed_128x128_adaptive_72h_20261102",
+      "reference": "mixed_128x128_pattern_tt",
+      "threads": 16
+    },
+    {
+      "name": "mixed_256x256_adaptive_72h_20261102",
+      "reference": "mixed_256x256_pattern_tt",
+      "threads": 16
+    }
+  ],
+  "mixed_numerics": {
+    "engine": "++APS HPA",
+    "requested_reltol": 0.001,
+    "effective_reltol_expected": 0.0001,
+    "maximum_step_ps": 100,
+    "sampling": "every native accepted timestep"
+  },
+  "calibration": "32x32 optimized: 22856 checks pass, maximum timing-margin difference from primary 1.2465ps; 64x64 optimized: 20584 checks pass; each larger run still requires complete waveform and timing-resolution checks",
+  "automatic_checks": [
+    "Array strict rail screen and secondary functional contract",
+    "Mixed phased access and accepted-step completeness",
+    "Mixed timing-crossing resolution bound"
+  ],
+  "scope": "Full extracted transistor array, nominal TT; mixed peripherals remain schematic; no qualification until each run and its checks complete"
+}

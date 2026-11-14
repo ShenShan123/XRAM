@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "scope": "10T column-split bank and complete macro integration",
+  "candidate": {"pd_width_nm": 287.5, "row_pitch_nm": 940, "column_pitch_nm": 2010},
+  "frozen": ["released sizing", "timing lookup", "simulation RC profiles", "peripheral source W/L", "6T replica topology"],
+  "cases": [
+    {"rows": 16, "cols": 4, "checks": ["native source dimensions", "complete bank device inventory", "all metal MOS terminals short/open screen", "controller integration"]},
+    {"rows": 128, "cols": 128, "checks": ["full macro generation", "source MOS and physical finger inventory", "gate count and area", "controller boundary connectivity", "native GDS preview"]}
+  ],
+  "local_runner": "tests/test_compact_10t_bank.py (ignored; not shipped in a fresh clone)",
+  "required_signoff": ["Calibre DRC", "Calibre LVS", "distributed extraction", "read/write/hold/sense/recovery waveform validation"],
+  "qualification": "Physical candidate only; no release qualification"
+}
