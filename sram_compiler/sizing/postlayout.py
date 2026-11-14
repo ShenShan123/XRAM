@@ -72,18 +72,25 @@ def load_driver(config: Any, cell_type: str, mux: bool, context: dict,
                 sizing_options: dict | None = None) -> Any:
     """Restore the measured reference vector without re-fitting it to a cell candidate."""
     from .driver_sizing import (
-        DriverLoads, DriverSizes, SELF_TIMED_CONTROL_ARCHITECTURE,
+        DriverLoads, DriverSizes, SELF_TIMED_CONTROL_ARCHITECTURE, OVERLAP_CONTROL_ARCHITECTURE,
         _digest, _peripheral_inputs, _pdk_inputs,
     )
 
     _, proof, _, digest = _profile(config, cell_type, mux, sizing_options)
     vector = deepcopy(proof['driver_sizes'])
+    overlap = vector.get('recovery_overlap', False)
+    if type(overlap) is not bool:
+        raise ValueError('Post-layout recovery_overlap must be boolean')
+    architecture = OVERLAP_CONTROL_ARCHITECTURE if overlap else SELF_TIMED_CONTROL_ARCHITECTURE
+    if overlap and (proof.get('sustained_reads_passed') is not True
+                    or proof.get('recovery_before_admission_passed') is not True):
+        raise ValueError('Overlapped clocks require sustained reads and recovery before admission')
     expected = (config.global_config.num_rows, config.global_config.num_cols, cell_type, mux)
     if tuple(vector.get(key) for key in ('rows', 'cols', 'cell_type', 'mux')) != expected:
         raise ValueError('Post-layout sizing record has a different array architecture')
     if (vector.get('compact_control') is not True or vector.get('access_speedup') is not True
             or vector.get('replica_cell_type') != 'SRAM_6T_CELL'
-            or vector.get('control_architecture') != SELF_TIMED_CONTROL_ARCHITECTURE + ':compact'):
+            or vector.get('control_architecture') != architecture + ':compact'):
         raise ValueError('Post-layout sizing record has a different controller/reference topology')
     if (vector['peripheral_key'] != _digest(_peripheral_inputs(config))
             or vector['pdk_key'] != _digest(_pdk_inputs(config.global_config))):
@@ -135,7 +142,7 @@ def load_timing(config: Any, sizes: Any, options: dict) -> Any:
     if any(type(entry.get(field)) is not int or entry[field] <= 0 for field in fields):
         raise ValueError('Post-layout timing budgets must be positive integer picoseconds')
     if entry['access_ps'] > entry['cycle_ps'] or entry.get('margin') != .1:
-        raise ValueError('Post-layout clocks require complete recovery and one 10% margin')
+        raise ValueError('Post-layout clocks require a cycle budget covering access and one 10% margin')
     if options.get('margin', .1) != .1:
         raise ValueError('A different post-layout margin requires fixed diagnostic timing')
     period = _completion_time(entry['cycle_ps'], .1)
