@@ -342,9 +342,9 @@
       {
         "max_rows": 512,
         "max_cols": 256,
-        "access_ps": 17419,
-        "cycle_ps": 27330,
-        "evidence_status": "extrapolated"
+        "access_ps": 16095,
+        "cycle_ps": 32669,
+        "evidence_status": "postlayout"
       }
     ],
     "row_classes": [

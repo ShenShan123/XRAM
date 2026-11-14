@@ -1,0 +1,271 @@
+{
+  "schema": 1,
+  "compiler_version": "V2.2.9",
+  "scope": "Overlapped-recovery (recovery_overlap=True) compact 6T TIME_CONTROL post-layout timing protocol; this manifest is a protocol, not a pass record",
+  "architecture": {
+    "control_architecture": "v2.2.9-overlapped-recovery-1:compact",
+    "cell": "SRAM_6T_CELL",
+    "column_mux": 2,
+    "netlist": "ov10: PRE after sense release (sense_released = !read_done & !sen_far); writes restore once their WL is off",
+    "sizing_lookup": "outputs/pl_large/overlap/lookup_c8.json (sha256 0fcb361d03f56b02040e98dd8a1948b71402cccc9dbb0b6000f7f99991b341e3)",
+    "layout": "time_control.OVERLAP_CELL_SPACE = 80 nm band logic spacing through 256 rows; 512 rows open"
+  },
+  "corners": [
+    {
+      "tag": "SS",
+      "corner": "SS",
+      "vdd": 0.9,
+      "temperature_c": 125
+    },
+    {
+      "tag": "SFc",
+      "corner": "SF",
+      "vdd": 0.9,
+      "temperature_c": -40
+    },
+    {
+      "tag": "FSh",
+      "corner": "FS",
+      "vdd": 0.9,
+      "temperature_c": 125
+    },
+    {
+      "tag": "FFc",
+      "corner": "FF",
+      "vdd": 1.1,
+      "temperature_c": -40
+    },
+    {
+      "tag": "FFh",
+      "corner": "FF",
+      "vdd": 1.1,
+      "temperature_c": 125
+    }
+  ],
+  "cases": {
+    "accesses": "seq/mixed/first_read: first four accesses; reads: eight accesses (two writes, six back-to-back reads alternating rows)",
+    "patterns": {
+      "seq": {
+        "corners": [
+          "SS",
+          "SFc",
+          "FSh",
+          "FFc",
+          "FFh"
+        ],
+        "operation": "read&write",
+        "variation": "nominal",
+        "mux": true,
+        "w_rc": false,
+        "cycles": 4
+      },
+      "mixed": {
+        "corners": [
+          "SS",
+          "SFc",
+          "FSh",
+          "FFc",
+          "FFh"
+        ],
+        "operation": "read&write",
+        "variation": "nominal",
+        "mux": true,
+        "w_rc": false,
+        "cycles": 4,
+        "pattern": [
+          {
+            "op": "write",
+            "row": 31,
+            "data": "10101010101010101010101010101010"
+          },
+          {
+            "op": "write",
+            "row": 0,
+            "data": "01010101010101010101010101010101"
+          },
+          {
+            "op": "read",
+            "row": 31,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 0,
+            "data": "00000000000000000000000000000000"
+          },
+          {
+            "op": "write",
+            "row": 31,
+            "data": "01010101010101010101010101010101"
+          },
+          {
+            "op": "read",
+            "row": 31,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "write",
+            "row": 0,
+            "data": "10101010101010101010101010101010"
+          },
+          {
+            "op": "read",
+            "row": 0,
+            "data": "00000000000000000000000000000000"
+          }
+        ],
+        "column_sequence": [
+          31,
+          30,
+          30,
+          31,
+          31,
+          30,
+          30,
+          31
+        ]
+      },
+      "first_read": {
+        "corners": [
+          "FFc",
+          "SFc"
+        ],
+        "operation": "read&write",
+        "variation": "nominal",
+        "mux": true,
+        "w_rc": false,
+        "cycles": 4,
+        "clock_duty": 0.7,
+        "pattern": [
+          {
+            "op": "read",
+            "row": 31,
+            "data": "00000000000000000000000000000000"
+          },
+          {
+            "op": "write",
+            "row": 0,
+            "data": "01010101010101010101010101010101"
+          },
+          {
+            "op": "read",
+            "row": 0,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 31,
+            "data": "00000000000000000000000000000000"
+          },
+          {
+            "op": "write",
+            "row": 31,
+            "data": "10101010101010101010101010101010"
+          },
+          {
+            "op": "read",
+            "row": 31,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "write",
+            "row": 0,
+            "data": "10101010101010101010101010101010"
+          },
+          {
+            "op": "read",
+            "row": 0,
+            "data": "00000000000000000000000000000000"
+          }
+        ],
+        "column_sequence": [
+          31,
+          30,
+          30,
+          31,
+          31,
+          30,
+          30,
+          31
+        ],
+        "first_read": true
+      },
+      "reads": {
+        "corners": [
+          "SS",
+          "FFc"
+        ],
+        "operation": "read&write",
+        "variation": "nominal",
+        "mux": true,
+        "w_rc": false,
+        "cycles": 8,
+        "pattern": [
+          {
+            "op": "write",
+            "row": 31,
+            "data": "10101010101010101010101010101010"
+          },
+          {
+            "op": "write",
+            "row": 0,
+            "data": "01010101010101010101010101010101"
+          },
+          {
+            "op": "read",
+            "row": 31,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 0,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 31,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 0,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 31,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 0,
+            "data": "11111111111111111111111111111111"
+          }
+        ],
+        "column_sequence": [
+          31,
+          30,
+          30,
+          31,
+          31,
+          30,
+          30,
+          31
+        ]
+      }
+    },
+    "device_variation": "nominal",
+    "indices": "Row, column and data patterns are shown for 32x32; other sizes use row 0, the last row and the last two columns the same way (dev/large_postlayout/campaign.py)"
+  },
+  "clock_policy": {
+    "cycle_budget": "Longest measured occupancy (access_admit -> recovered, SS 0.9 V 125 C) plus the measured recovered -> admit delay; a read stream at the budget must keep a flat admission lag (four-access patterns accept clocks below the sustained limit)",
+    "access_budget": "Worst capture -> OUT with every selected latch settled near the cycle budget",
+    "margin": "One 10 percent margin, each budget rounded up to 50 ps"
+  },
+  "verification": {
+    "physical": "DRC 0, LVS CORRECT, distributed R+C+CC; 20 ohm series merge, 1 ohm shorts, 10 aF grounded coupling, every supply pin fed, kit via resistance unchanged",
+    "waveforms": "tests/spice/phased_waveforms.py with recovery_overlap windows (capture -> next admission); PRE never overlaps WL or s_en; restore within 0.02 VDD at the next admission; access_done and the phase register idle at every capture",
+    "first_read": "Decoder setup reserve 1.5x (settle before WL_EN) on overlap traces too",
+    "solver": "PrimeSim HSPICE V-2023.12-SP1 -hpp -mt 8, runlvl 5; schematic DC operating point held as .IC"
+  }
+}

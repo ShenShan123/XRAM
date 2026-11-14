@@ -100,7 +100,13 @@ under M2 buses joined to the VSS spine. Over each half-array an M4 VSS mesh
 (a 140 nm strap at every fourth column centre, with a via3 on every M3 VSS
 rail it crosses) ties the bitcell VSS rails together, which otherwise reach the
 M4 trunk only at one end of the half-array; the straps stack to the top M7
-VSS strap and, in the left half, to the left M9 VSS strap. Each shape is checked against existing metal and
+VSS strap and, in the left half, to the left M9 VSS strap. Over each
+half-array's bottom well-strap row a 500 nm M8 VDD strap, merged into the
+half's vertical M8 VDD strap, stacks (M2–M8) onto the bitcells' VDD M2 lines
+every fourth column: the strap row's 65 nm M1 VDD rail otherwise feeds the
+whole half-array from its trunk end, and at 512×256 SS 0.9 V 125 °C the
+far-end cells' supply sat at 0.79 V (`array_vdd_straps` in `layout.json`).
+Each shape is checked against existing metal and
 cuts; blocked sites are skipped and counted in `layout.json` (`power_grid`).
 The grid never moves the macro boundary. The controller keeps each enable
 driver chain (`w_en`, `s_en`, `sa_iso`, precharge, `wl_en`) on its own band

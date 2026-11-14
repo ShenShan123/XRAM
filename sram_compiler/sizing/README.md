@@ -89,8 +89,14 @@ enter the frozen sizing fingerprint, and a changed lookup invalidates a
 previously resolved record. The shipped 32/64/128/256 square anchor overrides
 use two-unit delay drivers and one dummy per stage; 64/128/256 also use PRE2
 and write-driver input1/output4. Their periods are 6.90 / 10.60 / 15.85 /
-27.00 ns and deadlines 4.10 / 6.00 / 9.35 / 14.80 ns. Only the 32×32 clock
-has a full extracted waveform anchor; larger values are conditional estimates.
+27.00 ns and deadlines 4.10 / 6.00 / 9.35 / 14.80 ns. The 32×32 clock has a
+full extracted waveform anchor; 128×128 and 256×256 pass extracted SS
+0.9 V 125 °C sequences at their estimated clocks (128×128 also the other
+corners). The 512×256 joint class is measured post-layout at **35.95 ns /
+17.75 ns** (capture-to-full-recovery 32,669 ps, capture-to-data 16,095 ps)
+on the macro with the array VDD strap; its earlier 30.10 ns extrapolation
+left too little time for the 512-row bitline restore. Other 512-row classes
+remain extrapolated and shorter than that measured cycle.
 A sizing entry is not timing or area qualification;
 characterize it at a fixed diagnostic clock before publishing new budgets.
 
