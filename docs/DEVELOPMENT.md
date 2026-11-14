@@ -33,6 +33,49 @@ evidence record above.
 
 The following sections preserve V2.2.8 layout tools and their original scope.
 
+The [10T transistor post-simulation study](design/layout/COMPACT_10T_POSTSIM_V2_2_8.md)
+adds full extracted-core access checks and clocked checks with schematic
+peripherals. Its protocol is `tests/spice/v228_compact_10t_postsim_cases.json`;
+the evidence snapshot explicitly retains incomplete large runs and strict
+storage-voltage failures. Local `dev/compact_10t/postsim*.py` runners and
+`collect_postsim.py` keep decks, native waveforms, logs and checker receipts
+under `outputs/layout/compact_10t/postsim/`. The local post-simulation and
+phased-waveform regression suite passes 29 tests with no skips. These
+results do not qualify a fully extracted macro or minimum input setup/hold.
+
+The [10T square-array campaign](design/layout/COMPACT_10T_SQUARE_V2_2_8.md)
+checks the requested 32×32 through 256×256 sizes. Its tracked protocol is
+`tests/spice/v228_compact_10t_square_cases.json`; local runners are
+`dev/compact_10t/requested_sizes.py`, `passive_screen.py`, `passive_queue.py`
+and `collect_square.py`. Artifacts live under
+`outputs/layout/compact_10t/requested_sizes/`. Local
+`tests.test_compact_10t_passive` checks the passive solver against an
+analytical RC ramp and a zero-coupling control. These passive diagnostics
+do not replace large-array transistor waveform validation.
+
+The [10T multi-size/parasitic study](design/layout/COMPACT_10T_MULTISIZE_V2_2_8.md)
+continues the compact 10T candidate with two-edge VDD feeds and central WL access.
+Its protocol is `tests/spice/v228_compact_10t_multisize_cases.json`.
+Local `dev/compact_10t/multisize.py`, `electrical.py`, `rail_loads.py` and
+`plots.py` generate physical receipts, matched extracted/ideal-wire waveform
+diagnostics, conditional DC rail loads and figures under
+`outputs/layout/compact_10t/multisize_v2/` and `electrical_v2/`.
+`tests.test_compact_10t` adds supply/feed and central-access checks;
+`tests.test_compact_10t_verification` checks truthful `--lvs-only` receipts.
+These Python scripts remain local; the tracked protocol specifies their cases.
+
+The [10T physical candidate](design/layout/COMPACT_10T_V2_2_8.md) adds
+`layout array-10t`; its protocol is `tests/spice/v228_compact_10t_cases.json`.
+Local `dev/compact_10t/` contains the reference inspector, native candidate
+source builder, physical exploration and dimensioned PNG renderer. Final
+GDS/PNGs and receipts are under `outputs/layout/compact_10t/`. Eight initial local
+`tests.test_compact_10t` checks cover symmetry, exact gate dimensions,
+source topology, rejection of silent rounding and incomplete arrays,
+mirrored bitline ownership, half-array aspect and 6T compatibility.
+`regression_final.log` records 20 passing runnable checks; `regression.log`
+also records two unavailable historical fixture checks. The 287.5 nm PD
+candidate does not modify or qualify released 287 nm sizing or timing.
+
 The [compact layout record](design/layout/COMPACT_CELL_V2_2_8.md) documents
 the default column-split bank and optional complete controller. The current
 physical evidence is `docs/data/MACRO_DENSITY_V2_2_8.json`; its tracked
@@ -519,3 +562,25 @@ scripts were retired from active `dev/` in V2.1.1; the archive that kept them
 (`outputs/validation/distributed-only-V2.1.0/incoming-source.tar.gz`) was
 purged in the V2.1.10 cleanup. The reviewed `dev/sizing/` source manifest was refreshed;
 old evidence is incompatible with the new scoring identity.
+
+### 10T full-peripheral integration
+
+The source-selected `layout bank --with-controller` flow now accepts the
+287.5 nm PD 10T physical candidate. The implementation and verification limits
+are recorded in [COMPACT_10T_BANK_V2_2_8.md](design/layout/COMPACT_10T_BANK_V2_2_8.md),
+with the tracked protocol in `tests/spice/v228_compact_10t_bank_cases.json`.
+Local construction, controller-cache checks, and metal screens are under
+ignored `dev/compact_10t/`; the local regression runner is
+`tests/test_compact_10t_bank.py`. These tools are not part of a fresh clone.
+Existing array-only receipts remain separate from full-macro qualification.
+
+The [V2.2.9 density and complete-access campaign](design/layout/TEN_T_DENSITY_ACCESS_V2_2_9.md)
+moves the reference column beside the 10T array and characterizes complete
+extracted macros at 32×32, 64×64, 128×128, 256×256 and 512×512. It uses one
+nominal TT RC extraction per layout, all nine PVT points for 32/64, and four
+selected stress corners for 128/256/512. Its tracked protocol is
+`tests/spice/v229_10t_density_access_cases.json`; local runners and evidence are
+under `dev/compact_10t/density_access/` and `outputs/layout/compact_10t/density_access/`.
+The explicit 6T reference choice is a fixed-timing diagnostic until the
+post-layout timing/sizing campaign completes. Historical array and mixed-bench
+results do not qualify the new full-macro tables.

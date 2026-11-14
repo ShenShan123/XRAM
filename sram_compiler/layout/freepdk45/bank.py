@@ -11,7 +11,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument('--deck', required=True, type=Path)
     parser.add_argument('--output-dir', required=True, type=Path)
     parser.add_argument('--compact-cell', action='store_true', default=True,
-                        help='use the compact 1125 nm column / 395 nm row cell (always enabled)')
+                        help='use source-selected compact 6T or 10T cells (always enabled)')
     parser.add_argument('--split-columns', action='store_true', default=True,
                         help='place column halves beside one shared decoder (always enabled)')
     parser.add_argument('--with-controller', action='store_true',

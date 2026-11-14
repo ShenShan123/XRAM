@@ -25,7 +25,7 @@ SELF_TIMED_CONTROL_ARCHITECTURE = 'v2.2.9-self-timed-completion-1'
 # Self-timed access whose bitline recovery overlaps the next capture/decode.
 OVERLAP_CONTROL_ARCHITECTURE = 'v2.2.9-overlapped-recovery-1'
 DEFAULT_LOOKUP = Path(__file__).with_name('sizing_lookup.json')
-_MODES = ("lookup", "rules_only", "auto")
+_MODES = ("lookup", "rules_only", "auto", "postlayout")
 _PERIPHERALS = (
     "precharge", "write_driver", "wordline_driver", "decoder", "column_mux", "senseamp",
 )
@@ -127,6 +127,7 @@ class DriverSizes:
     delay_loads_per_stage: int | None = None
     recovery_overlap: bool = False
     restore_stages: int = 0
+    replica_cell_type: str = ''
 
     def to_dict(self):
         """JSON-ready experiment metadata, including the result's evidence source."""
@@ -134,6 +135,10 @@ class DriverSizes:
 
     def validate_for(self, sram_config, cell_type, mux, context=None):
         """Allow cell candidates, but reject changed geometry or periphery."""
+        if self.source == 'postlayout':
+            from .postlayout import validate_driver
+            validate_driver(self, sram_config, cell_type, mux, context)
+            return
         architecture = COMPACT_CONTROL_ARCHITECTURE if self.compact_control else CONTROL_ARCHITECTURE
         if self.access_speedup:
             architecture = SELF_TIMED_CONTROL_ARCHITECTURE + (':compact' if self.compact_control else ':schematic')
@@ -142,7 +147,13 @@ class DriverSizes:
         if self.control_architecture != architecture:
             raise ValueError("Frozen driver sizes belong to a different control architecture")
         cfg = sram_config.global_config
+        if (self.cell_type == 'SRAM_10T_CELL'
+                and (self.access_speedup or self.replica_cell_type)
+                and _mapping(getattr(cfg, 'timing', {})).get('mode') != 'fixed'):
+            raise ValueError('10T diagnostic drivers require fixed diagnostic timing until post-layout qualification')
         options = _mapping(getattr(cfg, 'sizing', {}))
+        if _mapping(options.get('replica', {})).get('cell_type', '') != self.replica_cell_type:
+            raise ValueError('Frozen driver sizes belong to a different replica topology')
         if self.source == 'lookup':
             lookup = load_lookup(options.get('lookup'))
             if self.lookup_sha256 != lookup['sha256']:
@@ -617,7 +628,10 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
         raise ValueError(f"Unsupported sizing options: {sorted(unknown)}")
     mode = options.get("mode", "lookup")
     if mode not in _MODES:
-        raise ValueError("sizing.mode must be lookup, rules_only or auto")
+        raise ValueError("sizing.mode must be lookup, rules_only, auto or postlayout")
+    if mode == 'postlayout':
+        from .postlayout import load_driver
+        return load_driver(sram_config, cell_type, mux, context, options)
     requested_mode = mode
     mode = 'rules_only' if mode == 'auto' else mode
     lookup = row_class = col_class = None
@@ -633,8 +647,14 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
     access_speedup = _self_timed_control(options, cell_type, mux, lookup)
     recovery_overlap = _recovery_overlap(options, access_speedup, lookup)
     replica = dict(_mapping(options.get("replica", {})))
-    if replica.keys() - {"K", "N", "matched"}:
-        raise ValueError("replica accepts only K, N and matched")
+    if replica.keys() - {"K", "N", "matched", "cell_type"}:
+        raise ValueError("replica accepts only K, N, matched and cell_type")
+    replica_cell_type = replica.get('cell_type', '')
+    if replica_cell_type:
+        if (cell_type != 'SRAM_10T_CELL' or replica_cell_type != 'SRAM_6T_CELL'
+                or not options.get('compact_control', False)
+                or _mapping(getattr(cfg, 'timing', {})).get('mode') != 'fixed'):
+            raise ValueError('A 6T reference for 10T requires compact control and fixed diagnostic timing')
     replica_default = dict(lookup.get('replica', {})) if lookup is not None else {}
     if row_class is not None and access_speedup is True:
         reference = lookup['row_classes'][-1] if row_class.get('extrapolated') else row_class
@@ -658,7 +678,9 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
            (replica_matched, scale_decoder, effort_buffers, canonical_read, compact_control, access_speedup)):
         raise ValueError("replica.matched and circuit feature switches must be boolean")
     if access_speedup and cell_type != 'SRAM_6T_CELL':
-        raise ValueError('Parallel access has not been screened for 10T cells')
+        timing = _mapping(getattr(cfg, 'timing', {}))
+        if timing.get('mode') != 'fixed':
+            raise ValueError('10T completion control requires fixed diagnostic timing until post-layout qualification')
     if access_speedup and not mux:
         raise ValueError('Self-timed access requires the standard 2:1 column mux')
     architecture = COMPACT_CONTROL_ARCHITECTURE if compact_control else CONTROL_ARCHITECTURE
@@ -784,6 +806,14 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
         'replica_pmos_model': cell.pmos_model.value,
         'replica_pmos_width': cell.pmos_width.value, 'replica_length': cell.length.value,
     }
+    if replica_cell_type:
+        reference = getattr(sram_config, replica_cell_type.lower())
+        path_options.update(replica_cell_type=replica_cell_type,
+                            replica_nmos_models=tuple(reference.nmos_model.value),
+                            replica_nmos_widths=tuple(reference.nmos_width.value),
+                            replica_pmos_model=reference.pmos_model.value,
+                            replica_pmos_width=reference.pmos_width.value,
+                            replica_length=reference.length.value)
     if compact_control:
         path_options['compact_control'] = True
     if access_speedup:

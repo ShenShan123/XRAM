@@ -12,6 +12,7 @@ from sram_compiler.version import VERSION
 LAYOUT_ACTIONS = {
     'cells': 'cell_flow',
     'bank': 'bank',
+    'array-10t': 'array_10t',
     'time-control': 'time_control',
     'compare-full': 'compare_full',
     'compare-snm': 'compare_snm',

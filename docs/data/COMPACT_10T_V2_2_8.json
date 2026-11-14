@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "compiler_version": "V2.2.8",
+  "candidate": "10T_PD287p5",
+  "scope": "bitcell and array physical verification; not a complete bank or electrical qualification",
+  "protocol_sha256": "7459d296f6a149f725c87b288d454712c214632c3d752f3d647e57d68fbb186f",
+  "reference_inspection": {
+    "file": "tsdn28hpcpa512x32m4mwbaso_130a.gds",
+    "sha256": "4e3d8f429769859e34e3e4f6582d32e761619d851e4c43845bf952a0f1ef4c03",
+    "dbu_um": 0.001,
+    "top": "TSDN28HPCPA512X32M4MWBASO",
+    "top_bbox_um": "(0,0;64.485,240.6)",
+    "repeated_half_cell": "SDMWBASO200W20_032_MG_DP_d389_v1d0_half",
+    "half_cell_bbox_um": "(-0.125,-0.145;0.79,0.41)",
+    "layer_6_17_intersections": [
+      "(30,75;85,85)",
+      "(165,50;360,85)",
+      "(525,50;665,85)",
+      "(30,185;80,220)",
+      "(165,185;360,220)",
+      "(525,185;665,220)"
+    ],
+    "ordinary_half_cell_instances": {
+      "SDMWBASO200W20_032_MG_DP_d389_v1d0_half": 32768
+    },
+    "scope": "Geometry only. Layer semantics and transistor connectivity not signed off; no TSMC geometry imported into OpenYield."
+  },
+  "generator_sources_sha256": {
+    "sram_compiler/layout/freepdk45/compact_10t.py": "ecea81e95c0da2f3a63d0ad9c7c5b20a7f691cf1775175f94a5f181f402f3b68",
+    "sram_compiler/layout/freepdk45/array_10t.py": "e49e2bfefe4b23074584668ec5b9244395f3b140b46a4ed03cc526ad1c1b105c",
+    "sram_compiler/experiments/dispatch.py": "da2bece58a262206c10890488cb599f182d8ab3ac437099fb0c2845354c5de85"
+  },
+  "bitcell_frame_nm": [
+    2010.0,
+    940.0
+  ],
+  "bitcell_frame_area_um2": 1.8894,
+  "half_array_frame_nm": [
+    128640.0,
+    120320.0
+  ],
+  "half_array_aspect_ratio": 1.0691489361702127,
+  "source": {
+    "variation_mode": "nominal",
+    "seed": null,
+    "solver": "not run",
+    "model": "FreePDK45 NMOS_VTG/PMOS_VTG",
+    "real_cell_mode": 0,
+    "released_pd_width_nm": 287,
+    "candidate_pd_width_nm": 287.5,
+    "simulation_rc_profile_promoted": false
+  },
+  "cases": [
+    {
+      "directory": "outputs/layout/compact_10t/screen8x4",
+      "receipt": "outputs/layout/compact_10t/screen8x4_verify/receipt.json",
+      "receipt_sha256": "a882c2d03f7f83fe72fc5c3c0cec1d98919dc4b83dc52c07983d1eb2546060d9",
+      "source_mos": 320,
+      "physical_gate_count": 320,
+      "dimensions_um": [
+        10.52,
+        8.44
+      ],
+      "area_um2": 88.7888,
+      "layout_sha256": "6ed196863faeb336fcc53876511a2ca6f8be90b4f93cb5181581128bdca55575",
+      "source_sha256": "c043375391b1a1b6e4d0a5edfbabf6f29b3ca2880fc9ffca945bee5ed4edcd94",
+      "source_deck_sha256": "f6d3a543bb493064a556c771b7d4bdb27a0f681f0058aa4032b701aff0e943cd",
+      "drc_violations": 0,
+      "lvs": "CORRECT",
+      "extraction": "distributed R+C+CC",
+      "dspf_sha256": "3757375e7d37d4b561e130c81d8da95631f4eb100f07d5a7ce175eae2326b332",
+      "calibre_sha256": "5f4c3a357d80a5228088738a2e93ed9836100b3f7f1c4dd3c2c7e95c40565f8b",
+      "rules_sha256": {
+        "calibreDRC.rul": "d8cd653d627476178e308fcc50e82f3ff64a64550bad70792e9acf971e34da2d",
+        "calibreLVS.rul": "c60d51360d2de1dbabd586efc1df57f7fb2cca568aca1fe5daddf673550ecd49",
+        "calibrexRC.rul": "94b56526e7115812ddf4980f3f5b09c1be721fceef8e12ab0f7efca958bbe1d3"
+      }
+    },
+    {
+      "directory": "outputs/layout/compact_10t/final/half_array",
+      "receipt": "outputs/layout/compact_10t/final/half_array_verify/receipt.json",
+      "receipt_sha256": "8b8456c86b62f26a5b547576ec8ecc219967db608251d5f3eb353010d82ce006",
+      "source_mos": 81920,
+      "physical_gate_count": 81920,
+      "dimensions_um": [
+        129.10999999999999,
+        121.24000000000001
+      ],
+      "area_um2": 15653.2964,
+      "layout_sha256": "5bd9fbedc5b5b469243b9ec73ad537e18dd43e81675ad02b95ebf1abe3f738fe",
+      "source_sha256": "015eef727cd621d87d44bd41e70ab1c3ac7390fb8449a75e0f744c6fec727972",
+      "source_deck_sha256": "fa0e49d5f8802a659d323bc01bad6180167a519bbefc5117b41afc436096d9b9",
+      "drc_violations": 0,
+      "lvs": "CORRECT",
+      "extraction": "not run",
+      "dspf_sha256": null,
+      "calibre_sha256": "5f4c3a357d80a5228088738a2e93ed9836100b3f7f1c4dd3c2c7e95c40565f8b",
+      "rules_sha256": {
+        "calibreDRC.rul": "d8cd653d627476178e308fcc50e82f3ff64a64550bad70792e9acf971e34da2d",
+        "calibreLVS.rul": "c60d51360d2de1dbabd586efc1df57f7fb2cca568aca1fe5daddf673550ecd49",
+        "calibrexRC.rul": "94b56526e7115812ddf4980f3f5b09c1be721fceef8e12ab0f7efca958bbe1d3"
+      }
+    },
+    {
+      "directory": "outputs/layout/compact_10t/final",
+      "receipt": "outputs/layout/compact_10t/final_verify/receipt.json",
+      "receipt_sha256": "0a2700f0dc70da54ed586f4ebd1106f967213861fe2ed66d9fdb69981d136932",
+      "source_mos": 163840,
+      "physical_gate_count": 163840,
+      "dimensions_um": [
+        259.76000000000005,
+        121.24000000000001
+      ],
+      "area_um2": 31493.302400000008,
+      "layout_sha256": "f4f9bec6eefba81bafe1aa5a254ca60374bd046a80ab9fcdca4730a5ebe9c498",
+      "source_sha256": "25dcb2bad0bf59df20add3aa912e35ba4d4967ddb02b2eceaeb09823194e574e",
+      "source_deck_sha256": "fa0e49d5f8802a659d323bc01bad6180167a519bbefc5117b41afc436096d9b9",
+      "drc_violations": 0,
+      "lvs": "CORRECT",
+      "extraction": "not run",
+      "dspf_sha256": null,
+      "calibre_sha256": "5f4c3a357d80a5228088738a2e93ed9836100b3f7f1c4dd3c2c7e95c40565f8b",
+      "rules_sha256": {
+        "calibreDRC.rul": "d8cd653d627476178e308fcc50e82f3ff64a64550bad70792e9acf971e34da2d",
+        "calibreLVS.rul": "c60d51360d2de1dbabd586efc1df57f7fb2cca568aca1fe5daddf673550ecd49",
+        "calibrexRC.rul": "94b56526e7115812ddf4980f3f5b09c1be721fceef8e12ab0f7efca958bbe1d3"
+      }
+    }
+  ],
+  "pngs": {
+    "bitcell.png": {
+      "path": "outputs/layout/compact_10t/final/bitcell.png",
+      "sha256": "962c882b933b1467fa9bb2cafa045c7943f47d260dceeeecc11c8c166731ac81"
+    },
+    "half_array.png": {
+      "path": "outputs/layout/compact_10t/final/half_array.png",
+      "sha256": "8162ccc1caff7184d0ed0b33c3d0ef9775825d2abe17600989be8cd21cf891a3"
+    },
+    "array.png": {
+      "path": "outputs/layout/compact_10t/final/array.png",
+      "sha256": "427f93b59d26b36f3d7cf07ef2523cce4d948c23e9bccfc85a310cebda367219"
+    }
+  },
+  "visual_review": {
+    "equal_xy_scale": true,
+    "near_square_half_array": true,
+    "no_cell_gaps_or_padding_rows": true,
+    "point_symmetric_mirrored_tiling": true,
+    "same_6t_bitline_wordline_layer_style": true,
+    "additional_local_feedback_layer": "M4",
+    "minimum_area_proven": false,
+    "prior_10t_physical_baseline_available": false
+  },
+  "tests": {
+    "passed": 20,
+    "skipped": 0,
+    "log": "outputs/layout/compact_10t/regression_final.log",
+    "log_sha256": "6bc8f9df510199da8f1093553f861f362093a4686a387d7bf8e968a7771e0751",
+    "unavailable_historical_checks": [
+      "CompactBankArtifactTests.test_gds_cells_fill_the_pitch_grid_and_mirror_rows_and_columns",
+      "CompactColumnTests.setUpClass"
+    ],
+    "initial_log_sha256": "8cf8b24d50db1e016b383eab3433e8846772131b7f623342e44659d001fd4c4f"
+  },
+  "not_validated": [
+    "complete 10T bank integration",
+    "128x128 PEX",
+    "read/write/hold/sense/recovery waveforms",
+    "PVT",
+    "yield",
+    "IR/EM",
+    "release qualification"
+  ]
+}

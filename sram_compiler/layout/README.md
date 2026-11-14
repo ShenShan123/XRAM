@@ -7,6 +7,32 @@ flags. This is the only bank floorplan. The validated sizing, timing and simulat
 RC profiles remain fixed across comparisons; physical checks do not establish waveform
 correctness or release qualification.
 
+The separate [`layout array-10t` candidate](../../docs/design/layout/COMPACT_10T_V2_2_8.md)
+adds a 2010×940 nm 10T cell and two nearly square 128×64 half-arrays. It uses
+an explicitly selected 287.5 nm PD source, with released sizing unchanged.
+This path exports the array and bitcell; decoder and periphery remain external.
+The 128×128 array and exported half pass DRC/LVS, and the 8×4 screen has R+C+CC
+extraction. The subsequent [multi-size/parasitic study](../../docs/design/layout/COMPACT_10T_MULTISIZE_V2_2_8.md)
+adds two-edge VDD feeds and central wordline access, with separate physical,
+conditional rail-load, and externally driven waveform evidence.
+
+`layout bank --with-controller` now also accepts a native **10T** mode-0
+2:1-mux source deck with the explicit 287.5 nm PD candidate. It uses the
+2010×940 nm data pitch, a shared decoder, staggered bitline fanout, and the
+existing source-owned column peripherals, registers, TIME_CONTROL, replica
+wordline driver and output latch. The source's 6T replica now sits beside
+the data, with a separately strapped dummy-load row above it. The
+[V2.2.9 density and complete-access campaign](../../docs/design/layout/TEN_T_DENSITY_ACCESS_V2_2_9.md)
+records the area reduction and ongoing full-macro post-layout characterization.
+Timing/sizing promotion requires completed extracted simulations for each
+requested size. The [first integration record](../../docs/design/layout/COMPACT_10T_BANK_V2_2_8.md)
+preserves the earlier upper-band floorplan and its verification limits.
+
+The [requested square-array campaign](../../docs/design/layout/COMPACT_10T_SQUARE_V2_2_8.md)
+covers 32×32, 64×64, 128×128 and 256×256, with separate physical,
+conditional DC IR-drop and passive coupling diagnostics. Its passive
+transients omit MOS and package dynamics and do not qualify SRAM operation.
+
 ## Compact column-split bank
 
 Use the project's `openyield` Conda environment. Generate a nominal mode-0
@@ -132,6 +158,13 @@ frame recipes reproduce the four validated area envelopes; a changed controller
 falls back to the general placement search.
 
 ## Small cells and component placement
+
+The separate compact 10T array candidate has a
+[transistor post-simulation record](../../docs/design/layout/COMPACT_10T_POSTSIM_V2_2_8.md)
+covering access, control timing and extracted-RC supply disturbance. Completed
+32×32 and 64×64 array cases preserve data but fail the strict transient
+storage-voltage screen. Larger cases remain unqualified; the clocked bench
+retains schematic peripherals.
 
 `layout cells` is the first stage of the component-based FreePDK45 flow. It
 reads a selected compiler subcircuit with its original ordered ports and

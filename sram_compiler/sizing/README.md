@@ -26,6 +26,15 @@ The compiler resolves critical driver widths and the clock **before** a cell can
 
 The sizing lookup has a historical 512-column entry, but the current timing envelope rejects arrays wider than 256 columns. `rules_only` is an unqualified continuous fallback and `auto` requires a context-matched qualified record or falls back to those rules. Neither mode extends the supported envelope.
 
+`sizing.mode: postlayout` selects exact 10T reference vectors and their paired
+cycle/access table. It rejects missing shapes, changed peripherals or PDKs,
+changed source/RC interfaces, and stale implementation/evidence hashes. It does
+not interpolate or fall back to estimated sizes. These nominal PVT budgets are
+separate from the local-mismatch-qualified `sizing_table.json` records.
+The [five-size 10T campaign](../../docs/design/layout/TEN_T_DENSITY_ACCESS_V2_2_9.md)
+is still running; its lookup files are withheld until the required post-layout
+checks complete. The existing 6T tables remain unchanged.
+
 A class table may carry four optional fields (V2.2.8 layout candidate 3,
 [`layout_sizing_lookup.json`](layout_sizing_lookup.json)): a row class may set
 `setup_stages`, the even length of TIME_CONTROL's wordline setup chain; a column
@@ -49,7 +58,7 @@ legacy path of `sizing_lookup.json` keeps `N = 9`.
 
 The standard 2:1-mux 6T architecture uses the V2.2.9 controller in the
 versioned lookup profiles. `sizing.access_speedup: false` selects the legacy
-controller for diagnostics; 10T retains it. Direct `TIME_CONTROL` and factory
+controller for diagnostics; the default schematic 10T profile retains it. Direct `TIME_CONTROL` and factory
 callers keep their historical default unless they select `access_speedup`.
 
 A row class's `self_timed` block sets `setup_stages`, `replica.K/N` and optional

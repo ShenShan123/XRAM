@@ -105,7 +105,7 @@ def _band_rows(bank: Builder, bm: dict) -> list[tuple]:
               for layer in ('active', 'poly', 'm2', 'm3', 'm4', 'm5')}
     rows = []
     for band in range(bm['rows'] // 8):
-        y = dy + band * 3160.
+        y = dy + band * bm.get('decoder_band_nm', 3160.)
         left = frame_x + 300.
         box = pya.Region(pya.Box(u(left), u(y + 210.), u(right), u(y + 1365.)))
         first = right
@@ -248,6 +248,8 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
         raise ValueError('Bank does not match the source deck')
     if hashlib.sha256((bank_dir / 'full_macro.gds').read_bytes()).hexdigest() != bm['layout_sha256']:
         raise ValueError('Bank GDS differs from its layout manifest')
+    pair_pitch = bm.get('peripheral_pair_pitch_nm', SLOT_W)
+    column_pitch = bm['core_pitch_nm']['column']
     split = bm.get('split')
     if (set(bm.get('excluded_instances', [])) != {'XTIME_CONTROL', 'XRWL', 'XD_LATCH'}
             or not split or split.get('axis') != 'columns' or 'controller_channel_nm' not in bm):
@@ -275,7 +277,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     terminals, physical, reg_pins = {}, [], {}
     clock_xs = []
     for pair in range(groups):
-        x = pair * SLOT_W if pair < groups // 2 else cx + (pair - groups // 2) * SLOT_W
+        x = pair * pair_pitch if pair < groups // 2 else cx + (pair - groups // 2) * pair_pitch
         b.place(rs.builder, x, reg_y)
         roles = {}
         for role, col in (('L', 2 * pair), ('U', 2 * pair + 1)):
@@ -577,7 +579,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     # 6. Far-end returns: each bar's right end continues to a stack beside the
     #    VDD trunk, then M7 back; the mux output returns from the replica slot.
     tap = trunks['VDD'] - 300.
-    replica_left = cx + (groups // 2) * SLOT_W
+    replica_left = cx + (groups // 2) * pair_pitch
     bars = {}
     for port, net in far.items():
         x, ry, _ = cp[port]
@@ -627,7 +629,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     #    slot's register position.
     auxiliaries, positions, apins, mirrored = {}, {}, {}, set()
     latch_c = read_component(deck, 'XD_LATCH'); latch_v = make_aux(ly, latch_c, folded=True)
-    lpx = cx + (groups // 2) * SLOT_W + LATCH_GAP
+    lpx = cx + (groups // 2) * pair_pitch + LATCH_GAP
     if lpx + latch_v.width_nm > trunks['VSS'] - 67.5 - 70:
         raise ValueError('Output latch does not fit between the register band and the supply trunks')
     lpy = _latch_y(b.cell, ly, reg_y, rs.supplies, lpx, latch_v, trunks['VSS'] + 72.5)
@@ -815,7 +817,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
         for i, (point, alias) in enumerate(points):
             key = f'{net}:{i}'; check_ports[key] = point; check_aliases[key] = alias.upper()
     ix0 = cx + 2 * SLOT_W
-    interior = ([(2 * SLOT_W, cy + 460 + 3160, (cols // 2 - 2) * 1125, cy + 460 + (rows - 8) * 395),
+    interior = ([] if bm.get('cell_type') == '10T' else [(2 * SLOT_W, cy + 460 + 3160, (cols // 2 - 2) * 1125, cy + 460 + (rows - 8) * 395),
                  (ix0, cy + 460 + 3160, cx + (cols // 2 - 2) * 1125, cy + 460 + (rows - 8) * 395)]
                 if rows * cols > 4096 else None)
     port_conductors(b, check_ports, check_aliases, require_connected=True, exclude_bbox_nm=interior)
@@ -862,7 +864,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     bank_box = bank.cell.dbbox()
     block = [frame_x, y0, frame_x + width, band_top]
     metadata = dict(artifact_kind='bank', rows=rows, cols=cols, controller_layout=True, floorplan='column_split',
-        core_pitch_nm=dict(row=395, column=1125), row_span=rows, column_span=cols, column_mux=2,
+        core_pitch_nm=bm['core_pitch_nm'], cell_type=bm.get('cell_type', '6T'), row_span=rows, column_span=cols, column_mux=2,
         included_instances=list(bm['included_instances']) + ['XTIME_CONTROL', 'XRWL', 'XD_LATCH'], excluded_instances=[],
         routing=('control logic: grid router below the shared decoder; interface: planned straight tracks'),
         split=split, controller_frame_nm=[frame_x, y0, frame_x + width, y0 + ctrl.height_nm],
@@ -893,17 +895,36 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
         power_grid=grid,
         waveform_validation='not run', defaults_promotable=False, external_pins=pins,
         compiler_provenance=bm.get('compiler_provenance'))
-    metadata.update(register_band_nm=[0., reg_y, cx + cols // 2 * 1125., reg_y + rs.height],
+    metadata.update(register_band_nm=[0., reg_y, cx + cols // 2 * column_pitch, reg_y + rs.height],
         left_supply_layers=bm.get('left_supply_layers', dict(VDD='m5', VSS='m5')),
         left_supply_trunks_nm=bm.get('left_supply_trunks_nm'),
         bank_incremental_routing=bm.get('incremental_routing_provenance'),
         register_bands_nm=[
-        [0., reg_y, cols // 2 * 1125., reg_y + rs.height],
-        [cx, reg_y, cx + cols // 2 * 1125., reg_y + rs.height]],
+        [0., reg_y, cols // 2 * column_pitch, reg_y + rs.height],
+        [cx, reg_y, cx + cols // 2 * column_pitch, reg_y + rs.height]],
         metal_policy=dict(bank_highest_routing_layer='m6', highest_routing_layer='m10',
                           upper_metals_used=True, purpose='TIME_CONTROL routing, feedback, macro input escapes '
                           'and the M7-M9 supply grid'))
+    for key in ('candidate', 'release_qualified', 'sizing_exception', 'replica_placement'):
+        if key in bm:
+            metadata[key] = bm[key]
     return write_view(v, output, deck, 'complete compact column-split bank with TIME_CONTROL, RWL driver and output latch', metadata)
+
+
+# Routed frames for the taller 10T array, keyed by the unchanged controller.
+# The other characterized shapes retain their existing frame selection.
+_10T_AREA_FRAMES = {
+    (64, 64, '4d898ed926de436dde9f96f827f0e185d7e177547419b5fdef531092fcd23a37'): (3500., 0., 7000.),
+    (256, 256, '9b94196439c710a22fb52bf9457d4743c51591e77cc726b98324b2e7cbb34506'): (0., 4500., 8000.),
+}
+
+
+def _source_area_frame(component: Component, rows: int, cols: int, ten: bool) -> Optional[tuple[float, float, float]]:
+    if ten:
+        # A new 10T controller must fit against its actual bank geometry.
+        # The 6T recipe has different array pitch and replica clearance.
+        return _10T_AREA_FRAMES.get((rows, cols, component.identity))
+    return _area_frame(component, rows, cols)
 
 
 def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
@@ -914,6 +935,8 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
     frame. Estimates use the unpadded bank's actual bounds and decoder rows.
     """
     source = flatten(deck)
+    minimum_frame = MIN_COLUMN_FRAME + (15000. if any(
+        n.startswith('XSRAM_10T_CORE_') for n in source.instances) else 0.)
     if source.rows < 16:
         raise ValueError('The integrated controller needs at least 16 rows')
     output = Path(output); parts = output.with_name(output.name + '_parts')
@@ -922,7 +945,7 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
     bm = json.loads((bank_dir / 'layout.json').read_text())
     tc = read_component(deck, 'XTIME_CONTROL', allow_passives=True)
     share_completion, completion_source_order, _ = _centre_policy(tc, source.rows, source.cols)
-    recipe = _area_frame(tc, source.rows, source.cols)
+    recipe = _source_area_frame(tc, source.rows, source.cols, bm.get('cell_type') == '10T')
     if recipe is not None:
         pad, gap, extra = recipe
         if pad or extra:
@@ -989,7 +1012,7 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
         if room + pads[0] < 0:
             # A wider pad also gives the replica wordline driver its decoder row.
             pads.append(max(ceil(-room / GRID) * GRID, fit + 5 * GRID))
-        min_frame = OVERLAP_MIN_FRAME if overlap else MIN_COLUMN_FRAME
+        min_frame = max(OVERLAP_MIN_FRAME, minimum_frame) if overlap else minimum_frame
         for pad in pads:
             extra = max(0. if pad else 5 * GRID, min_frame - width - pad)
             if width + pad + extra <= min_frame and not _fits(tc, width + pad + extra - 5 * GRID,

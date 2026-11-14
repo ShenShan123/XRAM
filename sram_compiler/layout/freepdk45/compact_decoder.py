@@ -51,11 +51,16 @@ def spread(used):
 
 
 def make_decoder(layout: pya.Layout, source: FullSource, specs: dict[str, Component],
-                 pad: float = 0.) -> CellView:
+                 pad: float = 0., row_pitch: float = ROW) -> CellView:
     """One source-owned decoder shared by both full-row column halves.
 
     ``pad`` (nm, on the 5 nm grid) widens the decoder at its left edge.
     """
+    if row_pitch < 395. or abs(row_pitch / 2.5 - round(row_pitch / 2.5)) > 1e-9:
+        raise ValueError('Decoder row pitch must be on the 2.5 nm grid and at least 395 nm')
+    ROW = row_pitch
+    BAND = 8 * ROW
+    JOGS = ((630., 350.), (BAND - 630., BAND - 350.))
     rows = source.rows
     if pad < 0 or abs(pad / 5 - round(pad / 5)) > 1e-9:
         raise ValueError('Decoder pad must be a non-negative multiple of 5 nm')

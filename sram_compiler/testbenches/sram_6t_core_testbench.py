@@ -71,9 +71,9 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         )
         self.driver_sizes.validate_for(sram_config, sram_cell_type, choose_columnmux,
                                        physical_context(w_rc, float(pi_res), float(pi_cap), real_cell_mode, self.interconnect))
-        if self.driver_sizes.source == 'table' and any((sweep_precharge, sweep_senseamp,
+        if self.driver_sizes.source in ('table', 'postlayout') and any((sweep_precharge, sweep_senseamp,
                 sweep_wordlinedriver, sweep_columnmux, sweep_writedriver, sweep_decoder)):
-            raise ValueError('Table-qualified periphery is frozen; use rules_only for peripheral sweeps')
+            raise ValueError('Table periphery is frozen; use rules_only for peripheral sweeps')
         self.corner=corner#选择工艺角
         self.custom_mc = custom_mc  #是否启用mc
         self.sweep_cell = sweep_cell #cell单元是否用参数扫描
@@ -106,8 +106,14 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                 physical_context(w_rc, float(pi_res), float(pi_cap), real_cell_mode, self.interconnect))
         else:
             options = _timing_options(sram_config)
-            require_envelope(self.num_rows, self.num_cols, load_timing_lookup(options.get('lookup')),
-                             fixed_diagnostic=options.get('mode') == 'fixed')
+            if self.driver_sizes.source == 'postlayout' and options.get('mode', 'lookup') == 'lookup':
+                expected = resolve_timing(sram_config, self.driver_sizes,
+                    physical_context(w_rc, float(pi_res), float(pi_cap), real_cell_mode, self.interconnect))
+                if self.timing_config != expected:
+                    raise ValueError('Frozen timing differs from its post-layout reference')
+            else:
+                require_envelope(self.num_rows, self.num_cols, load_timing_lookup(options.get('lookup')),
+                                 fixed_diagnostic=options.get('mode') == 'fixed')
         if hasattr(self.timing_config, 'validate_for'):
             self.timing_config.validate_for(sram_config, self.driver_sizes)
         if self.timing_config.cycle_budget and not self.driver_sizes.access_speedup:
@@ -262,7 +268,8 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
     def create_replica_column(self, circuit: Circuit):
         """Create replica column circuitry"""
         # Create Replica Column circuit
-        if self.sram_cell_type == 'SRAM_10T_CELL':
+        replica_type = self.driver_sizes.replica_cell_type or self.sram_cell_type
+        if replica_type == 'SRAM_10T_CELL':
             cell_cfg = self.sram_config.sram_10t_cell
             replica_kwargs = {
                 'pd_nmos_model': cell_cfg.nmos_model.value[0],
@@ -301,7 +308,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                 pg_width=sizes.replica_nmos_widths[1],
                 pu_width=sizes.replica_pmos_width, length=sizes.replica_length,
             )
-            if self.sram_cell_type == 'SRAM_10T_CELL':
+            if replica_type == 'SRAM_10T_CELL':
                 replica_kwargs.update(fd_nmos_model=sizes.replica_nmos_models[2],
                                       fd_width=sizes.replica_nmos_widths[2])
         replica_column = ReplicaColumnFactory(
@@ -310,7 +317,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             w_rc=self.w_rc, pi_res=self.pi_res, pi_cap=self.pi_cap,
             sweep_replica=self.sweep_cell and not self.driver_sizes.replica_matched,
             param_model_file=self.sim_path + '/param_sweep_models.data',
-            sram_cell_type=self.sram_cell_type,
+            sram_cell_type=replica_type,
             interconnect=self.interconnect,
             active_rows=self.driver_sizes.replica_k,
             **replica_kwargs
