@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "compiler_version": "V2.3.0",
+  "status": "planned_not_qualification",
+  "scope": "Complete extracted 10T macros with overlapped recovery; this is a protocol, not a pass record",
+  "architecture": {
+    "cell": "SRAM_10T_CELL",
+    "replica_cell": "SRAM_6T_CELL",
+    "column_mux": 2,
+    "control_architecture": "v2.2.9-overlapped-recovery-1:compact",
+    "candidate_widths_m": {
+      "pd": 2.875e-07,
+      "pg": 1.35e-07,
+      "fd": 1.35e-07,
+      "pu": 9e-08
+    },
+    "length_m": 5e-08
+  },
+  "shapes": [
+    [
+      32,
+      32
+    ],
+    [
+      64,
+      64
+    ],
+    [
+      128,
+      128
+    ],
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      256
+    ]
+  ],
+  "corners": [
+    {
+      "tag": "SS",
+      "corner": "SS",
+      "vdd": 0.9,
+      "temperature_c": 125
+    },
+    {
+      "tag": "SFc",
+      "corner": "SF",
+      "vdd": 0.9,
+      "temperature_c": -40
+    },
+    {
+      "tag": "FSh",
+      "corner": "FS",
+      "vdd": 0.9,
+      "temperature_c": 125
+    },
+    {
+      "tag": "FFc",
+      "corner": "FF",
+      "vdd": 1.1,
+      "temperature_c": -40
+    },
+    {
+      "tag": "FFh",
+      "corner": "FF",
+      "vdd": 1.1,
+      "temperature_c": 125
+    }
+  ],
+  "patterns": [
+    "alternating_write_read",
+    "mixed_address_data_mux_idle",
+    "first_read",
+    "sustained_reads"
+  ],
+  "solver": {
+    "name": "FineSim",
+    "mode": "spicexd",
+    "maximum_step_s": 2e-11
+  },
+  "required_evidence": [
+    "source_layout_model_solver_and_rc_hashes",
+    "DRC_zero",
+    "LVS_CORRECT",
+    "R_C_CC_extraction",
+    "all_macro_supply_pins_fed",
+    "all_transistors_retained",
+    "controller_input_output_waveforms",
+    "far_wordline_and_precharge_ordering",
+    "write_data_stability",
+    "sense_margin",
+    "storage_retention",
+    "recovery_before_admission_passed",
+    "sustained_reads_passed",
+    "back_to_back_passed"
+  ],
+  "timing_policy": {
+    "initial": "fixed diagnostic periods; no borrowed 6T budgets",
+    "cycle": "measured sustained capture spacing with bounded admission lag",
+    "access": "measured CLK-to-output delay",
+    "margin": 0.1,
+    "round_up_ps": 50
+  },
+  "release_gate": "All required artifacts and waveform verdicts must exist before table promotion and merging V2.3.0"
+}
