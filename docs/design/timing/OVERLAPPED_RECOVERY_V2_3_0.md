@@ -187,3 +187,35 @@ The matrix software check passes for all four shapes, including preservation
 of the 10T data-cell/6T-reference topology and fixed clock configuration.
 This test is a software check only. Large-array physical and timing results
 are pending, not inferred from the 32×32 pass.
+
+## Persistent progress monitor
+
+`dev/v230/monitor.py` runs detached and polls the 64, 128, 256 and 512-square
+pipelines every 60 seconds. The current dashboard is
+`outputs/v230/monitor/status.md`; machine-readable state and heartbeat are in
+`status.json`, current alerts in `alerts.json`, and state/progress transitions
+in the append-only `events.jsonl` in that directory. `pid.json` identifies
+the monitor process. A file lock prevents duplicate monitor writers.
+
+The monitor combines pipeline receipts, live parent/child processes, CPU
+activity, bounded log tails and artifact size/mtime changes. It parses
+FineSim's native simulation percentage, but never treats 100% as a waveform
+pass. A 30-minute quiet period raises an inspection advisory, not a claim
+that the solver is hung. Missing pipeline processes receive a two-minute
+grace period. A live downstream waiter cannot hide a missing upstream
+pilot. Partial JSON writes retain the last valid state and surface a read
+error. Five focused monitor tests pass; duplicate-writer rejection and live
+heartbeat updates were also checked. The monitor writes only its own status
+files and does not signal, restart, or modify campaign jobs. It reports
+locally; it does not send chat, email, or external notifications.
+
+The initial scan detected source-integrity stops in 64×64 deck preparation
+and 512×512 source generation: the protocol manifest had been edited while
+those workers held imported source hashes. These were preparation failures,
+not circuit or waveform failures. Failed artifacts, statuses and logs were
+preserved under `outputs/v230/recovery_20261115T031055Z/`. A separate, explicit
+recovery restarted 64×64 preparation using the existing verified extraction,
+regenerated the incomplete 512×512 source, and refreshed the idle PVT
+watchers. Corner workers now import the source-checking preparation module
+after the TT pilot finishes. No source-integrity guard was bypassed, and no
+transistor size, solver setting or RC value changed during recovery.
