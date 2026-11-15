@@ -36,6 +36,10 @@
     [
       512,
       256
+    ],
+    [
+      512,
+      512
     ]
   ],
   "corners": [
@@ -104,5 +108,63 @@
     "margin": 0.1,
     "round_up_ps": 50
   },
-  "release_gate": "All required artifacts and waveform verdicts must exist before table promotion and merging V2.3.0"
+  "release_gate": "All required artifacts and waveform verdicts must exist before table promotion and merging V2.3.0",
+  "requested_square_checks": [
+    [
+      64,
+      64
+    ],
+    [
+      128,
+      128
+    ],
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      512
+    ]
+  ],
+  "diagnostic_periods_ns": {
+    "64x64": 20,
+    "128x128": 30,
+    "256x256": 60,
+    "512x512": 100
+  },
+  "scope_extension": {
+    "shape": [
+      512,
+      512
+    ],
+    "authorization": "Explicit user request",
+    "timing_mode": "fixed diagnostic only until exact post-layout evidence is complete",
+    "legacy_timing_envelope_changed": false
+  },
+  "large_array_screen": {
+    "prerequisites": [
+      "DRC zero",
+      "LVS CORRECT",
+      "R+C+CC extraction",
+      "TT physical pilot pass"
+    ],
+    "cases": [
+      "SS seq",
+      "FF hot seq",
+      "FS hot mixed",
+      "FF cold first read",
+      "SF cold first read",
+      "SS sustained reads",
+      "FF cold sustained reads"
+    ],
+    "cycles": {
+      "seq": 4,
+      "first_read": 4,
+      "mixed": 8,
+      "sustained_reads": 8
+    },
+    "stop_on_failure": true,
+    "publish_clocks_automatically": false
+  }
 }

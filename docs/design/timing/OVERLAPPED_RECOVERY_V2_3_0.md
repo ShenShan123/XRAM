@@ -148,3 +148,42 @@ waveform pass into a sustained-clock pass if admission lag grows.
 verification, extraction and the TT FineSim diagnostic, stopping on failure.
 All candidate widths, source identities and extracted RC remain frozen within
 each campaign.
+
+## Requested large-square checks
+
+The user explicitly added 512×512 to the 64×64, 128×128 and 256×256 checks.
+The legacy 512-row × 256-column automatic timing envelope is unchanged.
+The 512×512 experiment uses the existing 512-column sizing class with fixed
+initial diagnostic timing; it needs its own source, layout, extraction and
+waveform evidence before any exact post-layout timing entry is published.
+
+At launch, 64×64 has DRC 0 and LVS CORRECT, with extraction in progress.
+The new square candidates are:
+
+| Shape | Initial diagnostic period | Read/write/restore stages |
+| --- | ---: | --- |
+| 64×64 | 20 ns | 12 / 4 / 10 |
+| 128×128 | 30 ns | 12 / 4 / 12 |
+| 256×256 | 60 ns | 12 / 30 / 16 |
+| 512×512 | 100 ns | 12 / 30 / 16 |
+
+These are starting configurations, not qualified clocks or a minimum-period
+claim. The longer write timers on the two largest candidates are explicit;
+no transistor widths change. Each geometry keeps its own frozen lookup.
+
+`dev/v230/check_large.py` runs source generation, controller-inclusive layout,
+DRC/LVS/PEX and a FineSim TT physical pilot for each new size. Status and
+failure stage are retained under `outputs/v230/pilot{size}_status.json`.
+`dev/v230/check_corners.py` waits for that pilot to pass, then screens SS-hot
+sequential and read streams, FF-hot sequential, FS-hot mixed, FF-cold first
+read and read streams, and SF-cold first read. Cases retain all MOS devices,
+the same extracted RC and the same sizing. First-read and sequential stress
+cases use four checked accesses; mixed and stream cases use eight.
+A failure stops that size's screen and is retained for diagnosis. It does
+not block independent sizes or publish timing tables. Finite stream verdicts
+remain separate from the waveform verdicts.
+
+The matrix software check passes for all four shapes, including preservation
+of the 10T data-cell/6T-reference topology and fixed clock configuration.
+This test is a software check only. Large-array physical and timing results
+are pending, not inferred from the 32×32 pass.

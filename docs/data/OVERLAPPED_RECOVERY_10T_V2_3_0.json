@@ -505,7 +505,241 @@
         }
       },
       "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
-      "status": "not_completed"
+      "status": "passed",
+      "summary": {
+        "case": "SS_seq_T10p00",
+        "directory": "/proj/workarea/user5/OpenYield-v230/outputs/v230/characterize32/SS_seq_T10p00",
+        "started_at": "2026-11-15T02:31:58.149089+00:00",
+        "hspice_seconds": 701.269272999838,
+        "passed": true,
+        "waveform_passed": true,
+        "checks": 24751,
+        "failures": [],
+        "metrics": {
+          "min_sense_margin_v": 0.7795743445682747,
+          "min_sense_lead_ps": 649.3935463991407,
+          "min_wl_off_before_capture_ps": 6171.0171211824345,
+          "min_driver_release_after_wl_ps": 613.5217104739158,
+          "min_wl_off_before_sense_ps": 311.82263602626614,
+          "min_isolation_before_enable_ps": 476.7049159821139,
+          "min_driver_on_before_wl_ps": 801.5462818923767,
+          "min_enable_off_before_precharge_ps": 529.397731978386,
+          "min_storage_polarity_margin_v": 0.2923377821,
+          "min_read_output_margin_ps": 6228.981284508288,
+          "min_write_wl_after_flip_ps": 948.2281827568373,
+          "min_read_completion_margin_ps": 348.7966917689557,
+          "min_write_completion_margin_ps": 507.526808148141,
+          "min_restore_before_admission_ps": 5178.346167106008,
+          "sense_bar_v": 0.25200000000000006,
+          "sense_target_v": 0.3780000000000001,
+          "legacy_028_floor_headroom_v": 0.5275743445682746
+        },
+        "access_ps": 3771.0187154917153,
+        "write_data_ps": 2968.184142662956,
+        "admit_ps": 705.4764754881371,
+        "done_ps": 4303.722333883124,
+        "recovered_ps": 6358.544306096064,
+        "occupancy_ps": 5656.482648369229,
+        "max_supply_compression_v": 0.02032837579000007,
+        "finished_at": "2026-11-15T02:51:15.572631+00:00"
+      },
+      "solver": {
+        "name": "FineSim V-2023.12-SP1 linux64",
+        "executable": "/proj/eda_tools/synopsys/finesim/V-2023.12-SP1/bin/finesim",
+        "executable_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+        "options": [
+          "-mode",
+          "spicexd",
+          "-format",
+          "psfascii",
+          "-mt",
+          "4"
+        ],
+        "accuracy": {
+          "runlvl": 5
+        },
+        "delmax": "2.0000e-11",
+        "translator_sha256": "0413a959778c8d4e6acf81f1ceeb2ee037033c945934c7d286f607ccb298f1e4",
+        "hspice_deck_sha256": "509c42c75af24b7eabbfacc5771af649f1b66198814801e9a9e87dada43387f7",
+        "hspice_macro_sha256": "7f3af04782d94b527cab136bfa817a5a9fdde56955f3f8496fae49c3b3a93060",
+        "returncode": 0,
+        "seconds": 701.269272999838,
+        "concluded": true,
+        "reader_sha256": "66cc3c06d73b90b1dbdc2fc90d30d834e3786dfc7887293f63250593a58c9f9c",
+        "validation": "32x32 and 128x128 SS cases scored against HSPICE (finesim_test)"
+      },
+      "post_layout": {
+        "layout_dir": "/proj/workarea/user5/OpenYield-v230/outputs/v230/layout32",
+        "verify_dir": "/proj/workarea/user5/OpenYield-v230/outputs/v230/verify32",
+        "dspf_sha256": "15d931af08e1c191c95c44cc119ceef8bce63f2f01d8ce7cf178dce1f4483c2f",
+        "layout_sha256": "676a3e34295456678bd1b85f3f835cdca088eeb9885c662f787d43c2c4fb7ca0",
+        "source_sha256": "d649474378d7d9d3ecb517c65b6331579a8940dcc83aeebe9804107b75c035b2",
+        "reduction_ceiling_ohm": 20.0,
+        "identity": {
+          "layout_source_deck": "/proj/workarea/user5/OpenYield-v230/outputs/v230/source32/deck.sp",
+          "source_devices": 13814,
+          "schematic_mos": 13814,
+          "extracted_base_mos": 13814,
+          "frozen_inverter_mos": 0,
+          "extracted_finger_mos": 14307
+        },
+        "short_ohm": 1.0,
+        "ground_coupling_f": 1e-17,
+        "ideal_supply": false,
+        "supply_short_ohm": 0.0,
+        "via_scale": 1.0,
+        "scaled_cut_resistors": 0,
+        "frozen_cells": null,
+        "supply_model": "extracted VDD/VSS mesh fed at every macro supply pin",
+        "supply_pins_tied": [
+          {
+            "net": "VDD",
+            "node": "VDD:147521",
+            "distance_nm": 1892.5,
+            "pin": {
+              "port": "VDD",
+              "side": "bottom",
+              "x_nm": 109395.0,
+              "y_nm": -7797.5,
+              "layer": "m6"
+            }
+          },
+          {
+            "net": "VDD",
+            "node": "VDD:147954",
+            "distance_nm": 1874.1,
+            "pin": {
+              "port": "VDD",
+              "side": "top",
+              "x_nm": 109395.0,
+              "y_nm": 46012.5,
+              "layer": "m6"
+            }
+          },
+          {
+            "net": "VDD",
+            "node": "VDD:147041",
+            "distance_nm": 2337.7,
+            "pin": {
+              "port": "VDD",
+              "side": "bottom",
+              "x_nm": 31410.0,
+              "y_nm": -7620.0,
+              "layer": "m8"
+            }
+          },
+          {
+            "net": "VDD",
+            "node": "VDD:87970",
+            "distance_nm": 525.0,
+            "pin": {
+              "port": "VDD",
+              "side": "top",
+              "x_nm": 31410.0,
+              "y_nm": 45835.0,
+              "layer": "m8"
+            }
+          },
+          {
+            "net": "VDD",
+            "node": "VDD:146416",
+            "distance_nm": 1234.8,
+            "pin": {
+              "port": "VDD",
+              "side": "bottom",
+              "x_nm": 71080.0,
+              "y_nm": -7620.0,
+              "layer": "m3"
+            }
+          },
+          {
+            "net": "VSS",
+            "node": "VSS:98270",
+            "distance_nm": 67.5,
+            "pin": {
+              "port": "VSS",
+              "side": "bottom",
+              "x_nm": 109695.0,
+              "y_nm": -7797.5,
+              "layer": "m6"
+            }
+          },
+          {
+            "net": "VSS",
+            "node": "VSS:49728",
+            "distance_nm": 2950.1,
+            "pin": {
+              "port": "VSS",
+              "side": "top",
+              "x_nm": 109695.0,
+              "y_nm": 46012.5,
+              "layer": "m6"
+            }
+          },
+          {
+            "net": "VSS",
+            "node": "VSS:1116",
+            "distance_nm": 1165.2,
+            "pin": {
+              "port": "VSS",
+              "side": "bottom",
+              "x_nm": 30160.0,
+              "y_nm": -7620.0,
+              "layer": "m9"
+            }
+          },
+          {
+            "net": "VSS",
+            "node": "VSS:57945",
+            "distance_nm": 157.8,
+            "pin": {
+              "port": "VSS",
+              "side": "top",
+              "x_nm": 30160.0,
+              "y_nm": 45835.0,
+              "layer": "m9"
+            }
+          },
+          {
+            "net": "VSS",
+            "node": "VSS:96524",
+            "distance_nm": 151.3,
+            "pin": {
+              "port": "VSS",
+              "side": "bottom",
+              "x_nm": 71830.0,
+              "y_nm": -7620.0,
+              "layer": "m3"
+            }
+          }
+        ],
+        "shorted_resistors": 37299,
+        "grounded_coupling_f": 8.40267383948199e-13,
+        "eliminated_wire_nodes": 42668,
+        "resistors": 111162,
+        "capacitors": 128980,
+        "probes": 4943,
+        "schematic_sha256": "6a4bbe1dc29f3e3e9323cbdb76526a025ace5b381e5056d15b86eae9eece3353",
+        "deck_sha256": "80e136e13dbc65f542583145e126896c85963b1845df43af7b78d438044fa1e9",
+        "macro_sha256": "5b53194b32a2dea7391bae2cced77bfd022d0eb73e3939ba5a54a0a3a5aec920",
+        "preparation_seconds": 11.022430198267102,
+        "resistance_temperature_coefficient": "zero in the FreePDK45 xRC deck",
+        "schematic_op_seconds": 63.72534898109734,
+        "seeded_nodes": 114899,
+        "unseeded_nodes": 0,
+        "unmatched_seed_names": [],
+        "schematic_op_solver": {
+          "name": "PrimeSim HSPICE V-2023.12-SP1",
+          "method": ".IC-held DC operating point"
+        },
+        "ic_nodes": 2502,
+        "ic_nodes_printed": 2230,
+        "worst_startup_deviation_v": 0.00028286700000001996,
+        "worst_startup_node": "SA_Q8",
+        "startup_state_holds_ic": true
+      },
+      "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+      "result_sha256": "5694604173b203e809edacadae0b61b72b0219c7aedb7c538a9d839c5cf2ec58"
     },
     {
       "name": "TT_reads_T3p00",
@@ -596,7 +830,241 @@
         ]
       },
       "model_sha256": "40fbaa38ec61aa2b3917754dfbc12ff34be47208940359acbf4a55a10ead7cc0",
-      "status": "not_completed"
+      "status": "passed",
+      "summary": {
+        "case": "TT_reads_T3p00",
+        "directory": "/proj/workarea/user5/OpenYield-v230/outputs/v230/characterize32/TT_reads_T3p00",
+        "started_at": "2026-11-15T02:31:58.157652+00:00",
+        "hspice_seconds": 604.0764761436731,
+        "passed": true,
+        "waveform_passed": true,
+        "checks": 24929,
+        "failures": [],
+        "metrics": {
+          "min_sense_margin_v": 0.8695054019829018,
+          "min_sense_lead_ps": 292.3823282344434,
+          "min_wl_off_before_capture_ps": 1235.7257061075607,
+          "min_driver_release_after_wl_ps": 269.1409429542894,
+          "min_wl_off_before_sense_ps": 132.79910405737294,
+          "min_isolation_before_enable_ps": 200.8507642970071,
+          "min_driver_on_before_wl_ps": 334.9917902319929,
+          "min_enable_off_before_precharge_ps": 245.47262177792098,
+          "min_storage_polarity_margin_v": 0.321696278,
+          "min_read_output_margin_ps": 1297.5263225912413,
+          "min_write_wl_after_flip_ps": 437.99095615318805,
+          "min_read_completion_margin_ps": 191.10169319029436,
+          "min_write_completion_margin_ps": 238.31969765942543,
+          "min_restore_before_admission_ps": 700.9680612490058,
+          "sense_bar_v": 0.28,
+          "sense_target_v": 0.42000000000000004,
+          "legacy_028_floor_headroom_v": 0.5895054019829018
+        },
+        "access_ps": 1702.4736774087626,
+        "write_data_ps": 1369.5265794687098,
+        "admit_ps": 316.6423157946566,
+        "done_ps": 1976.8850009384114,
+        "recovered_ps": 2906.48320928677,
+        "occupancy_ps": 2592.9194177142313,
+        "max_supply_compression_v": 0.04251199541,
+        "finished_at": "2026-11-15T02:44:19.271315+00:00"
+      },
+      "solver": {
+        "name": "FineSim V-2023.12-SP1 linux64",
+        "executable": "/proj/eda_tools/synopsys/finesim/V-2023.12-SP1/bin/finesim",
+        "executable_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+        "options": [
+          "-mode",
+          "spicexd",
+          "-format",
+          "psfascii",
+          "-mt",
+          "4"
+        ],
+        "accuracy": {
+          "runlvl": 5
+        },
+        "delmax": "2.0000e-11",
+        "translator_sha256": "0413a959778c8d4e6acf81f1ceeb2ee037033c945934c7d286f607ccb298f1e4",
+        "hspice_deck_sha256": "a2658011b002f116543750e14345e39c498a4eb539397b4339e9ce1e4ce66521",
+        "hspice_macro_sha256": "7f3af04782d94b527cab136bfa817a5a9fdde56955f3f8496fae49c3b3a93060",
+        "returncode": 0,
+        "seconds": 604.0764761436731,
+        "concluded": true,
+        "reader_sha256": "66cc3c06d73b90b1dbdc2fc90d30d834e3786dfc7887293f63250593a58c9f9c",
+        "validation": "32x32 and 128x128 SS cases scored against HSPICE (finesim_test)"
+      },
+      "post_layout": {
+        "layout_dir": "/proj/workarea/user5/OpenYield-v230/outputs/v230/layout32",
+        "verify_dir": "/proj/workarea/user5/OpenYield-v230/outputs/v230/verify32",
+        "dspf_sha256": "15d931af08e1c191c95c44cc119ceef8bce63f2f01d8ce7cf178dce1f4483c2f",
+        "layout_sha256": "676a3e34295456678bd1b85f3f835cdca088eeb9885c662f787d43c2c4fb7ca0",
+        "source_sha256": "d649474378d7d9d3ecb517c65b6331579a8940dcc83aeebe9804107b75c035b2",
+        "reduction_ceiling_ohm": 20.0,
+        "identity": {
+          "layout_source_deck": "/proj/workarea/user5/OpenYield-v230/outputs/v230/source32/deck.sp",
+          "source_devices": 13814,
+          "schematic_mos": 13814,
+          "extracted_base_mos": 13814,
+          "frozen_inverter_mos": 0,
+          "extracted_finger_mos": 14307
+        },
+        "short_ohm": 1.0,
+        "ground_coupling_f": 1e-17,
+        "ideal_supply": false,
+        "supply_short_ohm": 0.0,
+        "via_scale": 1.0,
+        "scaled_cut_resistors": 0,
+        "frozen_cells": null,
+        "supply_model": "extracted VDD/VSS mesh fed at every macro supply pin",
+        "supply_pins_tied": [
+          {
+            "net": "VDD",
+            "node": "VDD:147521",
+            "distance_nm": 1892.5,
+            "pin": {
+              "port": "VDD",
+              "side": "bottom",
+              "x_nm": 109395.0,
+              "y_nm": -7797.5,
+              "layer": "m6"
+            }
+          },
+          {
+            "net": "VDD",
+            "node": "VDD:147954",
+            "distance_nm": 1874.1,
+            "pin": {
+              "port": "VDD",
+              "side": "top",
+              "x_nm": 109395.0,
+              "y_nm": 46012.5,
+              "layer": "m6"
+            }
+          },
+          {
+            "net": "VDD",
+            "node": "VDD:147041",
+            "distance_nm": 2337.7,
+            "pin": {
+              "port": "VDD",
+              "side": "bottom",
+              "x_nm": 31410.0,
+              "y_nm": -7620.0,
+              "layer": "m8"
+            }
+          },
+          {
+            "net": "VDD",
+            "node": "VDD:87970",
+            "distance_nm": 525.0,
+            "pin": {
+              "port": "VDD",
+              "side": "top",
+              "x_nm": 31410.0,
+              "y_nm": 45835.0,
+              "layer": "m8"
+            }
+          },
+          {
+            "net": "VDD",
+            "node": "VDD:146416",
+            "distance_nm": 1234.8,
+            "pin": {
+              "port": "VDD",
+              "side": "bottom",
+              "x_nm": 71080.0,
+              "y_nm": -7620.0,
+              "layer": "m3"
+            }
+          },
+          {
+            "net": "VSS",
+            "node": "VSS:98270",
+            "distance_nm": 67.5,
+            "pin": {
+              "port": "VSS",
+              "side": "bottom",
+              "x_nm": 109695.0,
+              "y_nm": -7797.5,
+              "layer": "m6"
+            }
+          },
+          {
+            "net": "VSS",
+            "node": "VSS:49728",
+            "distance_nm": 2950.1,
+            "pin": {
+              "port": "VSS",
+              "side": "top",
+              "x_nm": 109695.0,
+              "y_nm": 46012.5,
+              "layer": "m6"
+            }
+          },
+          {
+            "net": "VSS",
+            "node": "VSS:1116",
+            "distance_nm": 1165.2,
+            "pin": {
+              "port": "VSS",
+              "side": "bottom",
+              "x_nm": 30160.0,
+              "y_nm": -7620.0,
+              "layer": "m9"
+            }
+          },
+          {
+            "net": "VSS",
+            "node": "VSS:57945",
+            "distance_nm": 157.8,
+            "pin": {
+              "port": "VSS",
+              "side": "top",
+              "x_nm": 30160.0,
+              "y_nm": 45835.0,
+              "layer": "m9"
+            }
+          },
+          {
+            "net": "VSS",
+            "node": "VSS:96524",
+            "distance_nm": 151.3,
+            "pin": {
+              "port": "VSS",
+              "side": "bottom",
+              "x_nm": 71830.0,
+              "y_nm": -7620.0,
+              "layer": "m3"
+            }
+          }
+        ],
+        "shorted_resistors": 37299,
+        "grounded_coupling_f": 8.40267383948199e-13,
+        "eliminated_wire_nodes": 42668,
+        "resistors": 111162,
+        "capacitors": 128980,
+        "probes": 4945,
+        "schematic_sha256": "1d76b15382c62bbfa56b0c7efbdd393fe35255b2960cbb5f1a012007e5dfaa00",
+        "deck_sha256": "fa05da0cbf44e03e608b976d6c92e55b56b7c1d180377973acdb559b16f80bd6",
+        "macro_sha256": "5b53194b32a2dea7391bae2cced77bfd022d0eb73e3939ba5a54a0a3a5aec920",
+        "preparation_seconds": 33.49613692983985,
+        "resistance_temperature_coefficient": "zero in the FreePDK45 xRC deck",
+        "schematic_op_seconds": 62.64223391190171,
+        "seeded_nodes": 114899,
+        "unseeded_nodes": 0,
+        "unmatched_seed_names": [],
+        "schematic_op_solver": {
+          "name": "PrimeSim HSPICE V-2023.12-SP1",
+          "method": ".IC-held DC operating point"
+        },
+        "ic_nodes": 2502,
+        "ic_nodes_printed": 2230,
+        "worst_startup_deviation_v": 0.00012738830000003087,
+        "worst_startup_node": "XSRAM_10T_CORE_32X32:XSRAM_10T_CELL_16_0:QB",
+        "startup_state_holds_ic": true
+      },
+      "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+      "result_sha256": "d9aafbca1f380d72c3778711e1659d14daad7f1beebb0a959ae7fee52e028add"
     }
   ],
   "limitations": [
