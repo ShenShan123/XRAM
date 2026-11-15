@@ -138,3 +138,13 @@ A separate 64×64 diagnostic source/layout is in progress. It keeps the
 and retains the existing geometry-dependent guard policy. The ten restore
 stages are a starting candidate requiring waveform validation. Its lookup
 is separate from the immutable 32×32 candidate.
+
+The smaller 16×4 TT schematic diagnostic also completed and passed 3,039
+waveform checks at 10 ns. It does not qualify a physical macro.
+`dev/v230/finish_characterization.py` records independent stream verdicts in
+`outputs/v230/characterize32/checked_results.json`; it does not convert a
+waveform pass into a sustained-clock pass if admission lag grows.
+`dev/v230/continue64.py` waits for the 64×64 layout and then performs physical
+verification, extraction and the TT FineSim diagnostic, stopping on failure.
+All candidate widths, source identities and extracted RC remain frozen within
+each campaign.
