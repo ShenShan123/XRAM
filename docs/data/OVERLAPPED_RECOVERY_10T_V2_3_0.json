@@ -1,0 +1,607 @@
+{
+  "schema": 1,
+  "kind": "10t-overlap-progress",
+  "status": "in_progress_not_release_qualified",
+  "release_qualified": false,
+  "physical": {
+    "drc_violations": 0,
+    "lvs": "CORRECT",
+    "status": "extracted",
+    "layout_sha256": "676a3e34295456678bd1b85f3f835cdca088eeb9885c662f787d43c2c4fb7ca0",
+    "dspf_sha256": "15d931af08e1c191c95c44cc119ceef8bce63f2f01d8ce7cf178dce1f4483c2f",
+    "source_sha256": "d649474378d7d9d3ecb517c65b6331579a8940dcc83aeebe9804107b75c035b2",
+    "area_um2": 5927.900962499999
+  },
+  "cases": [
+    {
+      "name": "postlayout32_tt",
+      "path": "outputs/v230/postlayout32_tt",
+      "corner": "TT",
+      "vdd": 1.0,
+      "temperature": 25,
+      "clock_s": 2e-08,
+      "case": {
+        "name": "10t_overlap32",
+        "rows": 32,
+        "cols": 32,
+        "cell": "SRAM_10T_CELL",
+        "operation": "read&write",
+        "corner": "TT",
+        "vdd": 1.0,
+        "temperature": 25,
+        "mux": true,
+        "w_rc": false,
+        "variation": "nominal",
+        "cycles": 8,
+        "timing": {
+          "mode": "fixed",
+          "t_period": 2e-08
+        },
+        "access_time": 2e-08,
+        "sizing": {
+          "mode": "lookup",
+          "compact_control": true,
+          "access_speedup": true,
+          "recovery_overlap": true,
+          "replica": {
+            "cell_type": "SRAM_6T_CELL"
+          },
+          "lookup": "/proj/workarea/user5/OpenYield-v230/outputs/v230/diagnostic_sizing.json"
+        }
+      },
+      "model_sha256": "40fbaa38ec61aa2b3917754dfbc12ff34be47208940359acbf4a55a10ead7cc0",
+      "status": "passed",
+      "summary": {
+        "case": "postlayout32_tt",
+        "directory": "/proj/workarea/user5/OpenYield-v230/outputs/v230/postlayout32_tt",
+        "started_at": "2026-11-14T12:07:03.778497+00:00",
+        "hspice_seconds": 2085.07068538107,
+        "passed": true,
+        "waveform_passed": true,
+        "checks": 24751,
+        "failures": [],
+        "metrics": {
+          "min_sense_margin_v": 0.8682717087683253,
+          "min_sense_lead_ps": 297.1622106226283,
+          "min_wl_off_before_capture_ps": 18121.420391962645,
+          "min_driver_release_after_wl_ps": 268.90077733420776,
+          "min_wl_off_before_sense_ps": 132.73458173925678,
+          "min_isolation_before_enable_ps": 200.90221683973783,
+          "min_driver_on_before_wl_ps": 334.6707659838751,
+          "min_enable_off_before_precharge_ps": 244.65517460377757,
+          "min_storage_polarity_margin_v": 0.3241848918,
+          "min_read_output_margin_ps": 18261.560975076165,
+          "min_write_wl_after_flip_ps": 435.9271429790933,
+          "min_read_completion_margin_ps": 188.01319649054298,
+          "min_write_completion_margin_ps": 231.46044290772292,
+          "min_restore_before_admission_ps": 17708.441252947632,
+          "sense_bar_v": 0.28,
+          "sense_target_v": 0.42000000000000004,
+          "legacy_028_floor_headroom_v": 0.5882717087683252
+        },
+        "access_ps": 1738.439024923855,
+        "write_data_ps": 1403.4618233465021,
+        "admit_ps": 347.5720568784544,
+        "done_ps": 2005.9260147193593,
+        "recovered_ps": 2932.322151929533,
+        "occupancy_ps": 2586.578740398527,
+        "max_supply_compression_v": 0.04259453798000004,
+        "finished_at": "2026-11-14T13:01:47.381294+00:00"
+      },
+      "solver": {
+        "name": "FineSim V-2023.12-SP1 linux64",
+        "executable": "/proj/eda_tools/synopsys/finesim/V-2023.12-SP1/bin/finesim",
+        "executable_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+        "options": [
+          "-mode",
+          "spicexd",
+          "-format",
+          "psfascii",
+          "-mt",
+          "8"
+        ],
+        "accuracy": {
+          "runlvl": 5
+        },
+        "delmax": "2.0000e-11",
+        "translator_sha256": "0413a959778c8d4e6acf81f1ceeb2ee037033c945934c7d286f607ccb298f1e4",
+        "hspice_deck_sha256": "57ebdbc686e36abae555e1c92caf643f54197aab1d2e21af3ae4f8abd4cabe26",
+        "hspice_macro_sha256": "7f3af04782d94b527cab136bfa817a5a9fdde56955f3f8496fae49c3b3a93060",
+        "returncode": 0,
+        "seconds": 2085.07068538107,
+        "concluded": true,
+        "reader_sha256": "66cc3c06d73b90b1dbdc2fc90d30d834e3786dfc7887293f63250593a58c9f9c",
+        "validation": "32x32 and 128x128 SS cases scored against HSPICE (finesim_test)"
+      },
+      "post_layout": {
+        "layout_dir": "/proj/workarea/user5/OpenYield-v230/outputs/v230/layout32",
+        "verify_dir": "/proj/workarea/user5/OpenYield-v230/outputs/v230/verify32",
+        "dspf_sha256": "15d931af08e1c191c95c44cc119ceef8bce63f2f01d8ce7cf178dce1f4483c2f",
+        "layout_sha256": "676a3e34295456678bd1b85f3f835cdca088eeb9885c662f787d43c2c4fb7ca0",
+        "source_sha256": "d649474378d7d9d3ecb517c65b6331579a8940dcc83aeebe9804107b75c035b2",
+        "reduction_ceiling_ohm": 20.0,
+        "identity": {
+          "layout_source_deck": "/proj/workarea/user5/OpenYield-v230/outputs/v230/source32/deck.sp",
+          "source_devices": 13814,
+          "schematic_mos": 13814,
+          "extracted_base_mos": 13814,
+          "frozen_inverter_mos": 0,
+          "extracted_finger_mos": 14307
+        },
+        "short_ohm": 1.0,
+        "ground_coupling_f": 1e-17,
+        "ideal_supply": false,
+        "supply_short_ohm": 0.0,
+        "via_scale": 1.0,
+        "scaled_cut_resistors": 0,
+        "frozen_cells": null,
+        "supply_model": "extracted VDD/VSS mesh fed at every macro supply pin",
+        "supply_pins_tied": [
+          {
+            "net": "VDD",
+            "node": "VDD:147521",
+            "distance_nm": 1892.5,
+            "pin": {
+              "port": "VDD",
+              "side": "bottom",
+              "x_nm": 109395.0,
+              "y_nm": -7797.5,
+              "layer": "m6"
+            }
+          },
+          {
+            "net": "VDD",
+            "node": "VDD:147954",
+            "distance_nm": 1874.1,
+            "pin": {
+              "port": "VDD",
+              "side": "top",
+              "x_nm": 109395.0,
+              "y_nm": 46012.5,
+              "layer": "m6"
+            }
+          },
+          {
+            "net": "VDD",
+            "node": "VDD:147041",
+            "distance_nm": 2337.7,
+            "pin": {
+              "port": "VDD",
+              "side": "bottom",
+              "x_nm": 31410.0,
+              "y_nm": -7620.0,
+              "layer": "m8"
+            }
+          },
+          {
+            "net": "VDD",
+            "node": "VDD:87970",
+            "distance_nm": 525.0,
+            "pin": {
+              "port": "VDD",
+              "side": "top",
+              "x_nm": 31410.0,
+              "y_nm": 45835.0,
+              "layer": "m8"
+            }
+          },
+          {
+            "net": "VDD",
+            "node": "VDD:146416",
+            "distance_nm": 1234.8,
+            "pin": {
+              "port": "VDD",
+              "side": "bottom",
+              "x_nm": 71080.0,
+              "y_nm": -7620.0,
+              "layer": "m3"
+            }
+          },
+          {
+            "net": "VSS",
+            "node": "VSS:98270",
+            "distance_nm": 67.5,
+            "pin": {
+              "port": "VSS",
+              "side": "bottom",
+              "x_nm": 109695.0,
+              "y_nm": -7797.5,
+              "layer": "m6"
+            }
+          },
+          {
+            "net": "VSS",
+            "node": "VSS:49728",
+            "distance_nm": 2950.1,
+            "pin": {
+              "port": "VSS",
+              "side": "top",
+              "x_nm": 109695.0,
+              "y_nm": 46012.5,
+              "layer": "m6"
+            }
+          },
+          {
+            "net": "VSS",
+            "node": "VSS:1116",
+            "distance_nm": 1165.2,
+            "pin": {
+              "port": "VSS",
+              "side": "bottom",
+              "x_nm": 30160.0,
+              "y_nm": -7620.0,
+              "layer": "m9"
+            }
+          },
+          {
+            "net": "VSS",
+            "node": "VSS:57945",
+            "distance_nm": 157.8,
+            "pin": {
+              "port": "VSS",
+              "side": "top",
+              "x_nm": 30160.0,
+              "y_nm": 45835.0,
+              "layer": "m9"
+            }
+          },
+          {
+            "net": "VSS",
+            "node": "VSS:96524",
+            "distance_nm": 151.3,
+            "pin": {
+              "port": "VSS",
+              "side": "bottom",
+              "x_nm": 71830.0,
+              "y_nm": -7620.0,
+              "layer": "m3"
+            }
+          }
+        ],
+        "shorted_resistors": 37299,
+        "grounded_coupling_f": 8.40267383948199e-13,
+        "eliminated_wire_nodes": 42668,
+        "resistors": 111162,
+        "capacitors": 128980,
+        "probes": 4943,
+        "schematic_sha256": "6e1927781e4ec42b926efe92c8f27cbc274326783f2314b8c6278974e1c34744",
+        "deck_sha256": "038b33ec3334a45c2f9bb884065448387f614322f71da396e93eff5108aa7b16",
+        "macro_sha256": "5b53194b32a2dea7391bae2cced77bfd022d0eb73e3939ba5a54a0a3a5aec920",
+        "preparation_seconds": 33.950506115332246,
+        "resistance_temperature_coefficient": "zero in the FreePDK45 xRC deck",
+        "schematic_op_seconds": 59.86014399677515,
+        "seeded_nodes": 114899,
+        "unseeded_nodes": 0,
+        "unmatched_seed_names": [],
+        "schematic_op_solver": {
+          "name": "PrimeSim HSPICE V-2023.12-SP1",
+          "method": ".IC-held DC operating point"
+        },
+        "ic_nodes": 2502,
+        "ic_nodes_printed": 2230,
+        "worst_startup_deviation_v": 0.00012738919999999432,
+        "worst_startup_node": "XSRAM_10T_CORE_32X32:XSRAM_10T_CELL_16_0:QB",
+        "startup_state_holds_ic": true
+      },
+      "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+      "result_sha256": "a51d57d7ff3d6d46979ffcc2a080ab7f48710c79946e6029db31bdd19c94c252"
+    },
+    {
+      "name": "FFc_reads_T3p00",
+      "path": "outputs/v230/characterize32/FFc_reads_T3p00",
+      "corner": "FF",
+      "vdd": 1.1,
+      "temperature": -40,
+      "clock_s": 3.0000000000000004e-09,
+      "case": {
+        "name": "FFc_reads_T3p00",
+        "rows": 32,
+        "cols": 32,
+        "cell": "SRAM_10T_CELL",
+        "operation": "read&write",
+        "corner": "FF",
+        "vdd": 1.1,
+        "temperature": -40,
+        "mux": true,
+        "w_rc": false,
+        "variation": "nominal",
+        "cycles": 8,
+        "timing": {
+          "mode": "fixed",
+          "t_period": 3e-09
+        },
+        "access_time": 3e-09,
+        "sizing": {
+          "mode": "lookup",
+          "compact_control": true,
+          "access_speedup": true,
+          "recovery_overlap": true,
+          "replica": {
+            "cell_type": "SRAM_6T_CELL"
+          },
+          "lookup": "/proj/workarea/user5/OpenYield-v230/outputs/v230/diagnostic_sizing.json"
+        },
+        "pattern": [
+          {
+            "op": "write",
+            "row": 31,
+            "data": "10101010101010101010101010101010"
+          },
+          {
+            "op": "write",
+            "row": 0,
+            "data": "01010101010101010101010101010101"
+          },
+          {
+            "op": "read",
+            "row": 31,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 0,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 31,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 0,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 31,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 0,
+            "data": "11111111111111111111111111111111"
+          }
+        ],
+        "column_sequence": [
+          31,
+          30,
+          30,
+          31,
+          31,
+          30,
+          30,
+          31
+        ]
+      },
+      "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+      "status": "not_completed"
+    },
+    {
+      "name": "SS_reads_T10p00",
+      "path": "outputs/v230/characterize32/SS_reads_T10p00",
+      "corner": "SS",
+      "vdd": 0.9,
+      "temperature": 125,
+      "clock_s": 1e-08,
+      "case": {
+        "name": "SS_reads_T10p00",
+        "rows": 32,
+        "cols": 32,
+        "cell": "SRAM_10T_CELL",
+        "operation": "read&write",
+        "corner": "SS",
+        "vdd": 0.9,
+        "temperature": 125,
+        "mux": true,
+        "w_rc": false,
+        "variation": "nominal",
+        "cycles": 8,
+        "timing": {
+          "mode": "fixed",
+          "t_period": 1e-08
+        },
+        "access_time": 1e-08,
+        "sizing": {
+          "mode": "lookup",
+          "compact_control": true,
+          "access_speedup": true,
+          "recovery_overlap": true,
+          "replica": {
+            "cell_type": "SRAM_6T_CELL"
+          },
+          "lookup": "/proj/workarea/user5/OpenYield-v230/outputs/v230/diagnostic_sizing.json"
+        },
+        "pattern": [
+          {
+            "op": "write",
+            "row": 31,
+            "data": "10101010101010101010101010101010"
+          },
+          {
+            "op": "write",
+            "row": 0,
+            "data": "01010101010101010101010101010101"
+          },
+          {
+            "op": "read",
+            "row": 31,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 0,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 31,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 0,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 31,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 0,
+            "data": "11111111111111111111111111111111"
+          }
+        ],
+        "column_sequence": [
+          31,
+          30,
+          30,
+          31,
+          31,
+          30,
+          30,
+          31
+        ]
+      },
+      "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+      "status": "not_completed"
+    },
+    {
+      "name": "SS_seq_T10p00",
+      "path": "outputs/v230/characterize32/SS_seq_T10p00",
+      "corner": "SS",
+      "vdd": 0.9,
+      "temperature": 125,
+      "clock_s": 1e-08,
+      "case": {
+        "name": "SS_seq_T10p00",
+        "rows": 32,
+        "cols": 32,
+        "cell": "SRAM_10T_CELL",
+        "operation": "read&write",
+        "corner": "SS",
+        "vdd": 0.9,
+        "temperature": 125,
+        "mux": true,
+        "w_rc": false,
+        "variation": "nominal",
+        "cycles": 8,
+        "timing": {
+          "mode": "fixed",
+          "t_period": 1e-08
+        },
+        "access_time": 1e-08,
+        "sizing": {
+          "mode": "lookup",
+          "compact_control": true,
+          "access_speedup": true,
+          "recovery_overlap": true,
+          "replica": {
+            "cell_type": "SRAM_6T_CELL"
+          },
+          "lookup": "/proj/workarea/user5/OpenYield-v230/outputs/v230/diagnostic_sizing.json"
+        }
+      },
+      "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+      "status": "not_completed"
+    },
+    {
+      "name": "TT_reads_T3p00",
+      "path": "outputs/v230/characterize32/TT_reads_T3p00",
+      "corner": "TT",
+      "vdd": 1.0,
+      "temperature": 25,
+      "clock_s": 3.0000000000000004e-09,
+      "case": {
+        "name": "TT_reads_T3p00",
+        "rows": 32,
+        "cols": 32,
+        "cell": "SRAM_10T_CELL",
+        "operation": "read&write",
+        "corner": "TT",
+        "vdd": 1.0,
+        "temperature": 25,
+        "mux": true,
+        "w_rc": false,
+        "variation": "nominal",
+        "cycles": 8,
+        "timing": {
+          "mode": "fixed",
+          "t_period": 3e-09
+        },
+        "access_time": 3e-09,
+        "sizing": {
+          "mode": "lookup",
+          "compact_control": true,
+          "access_speedup": true,
+          "recovery_overlap": true,
+          "replica": {
+            "cell_type": "SRAM_6T_CELL"
+          },
+          "lookup": "/proj/workarea/user5/OpenYield-v230/outputs/v230/diagnostic_sizing.json"
+        },
+        "pattern": [
+          {
+            "op": "write",
+            "row": 31,
+            "data": "10101010101010101010101010101010"
+          },
+          {
+            "op": "write",
+            "row": 0,
+            "data": "01010101010101010101010101010101"
+          },
+          {
+            "op": "read",
+            "row": 31,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 0,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 31,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 0,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 31,
+            "data": "11111111111111111111111111111111"
+          },
+          {
+            "op": "read",
+            "row": 0,
+            "data": "11111111111111111111111111111111"
+          }
+        ],
+        "column_sequence": [
+          31,
+          30,
+          30,
+          31,
+          31,
+          30,
+          30,
+          31
+        ]
+      },
+      "model_sha256": "40fbaa38ec61aa2b3917754dfbc12ff34be47208940359acbf4a55a10ead7cc0",
+      "status": "not_completed"
+    }
+  ],
+  "limitations": [
+    "TT 20 ns pilot does not qualify a sustained clock",
+    "Short clocks and PVT are diagnostic until full confirmation",
+    "No larger-array overlap timing result or mismatch-yield claim"
+  ]
+}

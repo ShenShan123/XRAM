@@ -102,3 +102,39 @@ The continuation does not publish timing tables or merge branches.
 
 The tracked protocol is
 [`v230_10t_overlapped_recovery_cases.json`](../../../tests/spice/v230_10t_overlapped_recovery_cases.json).
+
+## Completed 32×32 pilot and characterization follow-up
+
+The new 32×32 complete macro passes DRC with zero violations, LVS CORRECT,
+and R+C+CC extraction. FineSim `spicexd` at TT, 1.0 V, 25 °C and the fixed
+20 ns diagnostic clock passes 24,751 waveform checks, including the strict
+verdict. The source and extraction retain 13,814 base MOS devices (14,307
+extracted fingers). Observed maximum CLK-to-data is 1.738 ns; capture-to-
+recovered is 2.932 ns; admit-to-recovered occupancy is 2.587 ns. The FineSim
+transient took 2,085 seconds. These measurements at a relaxed clock do not
+establish a sustained clock or PVT qualification. The scoped record is
+[OVERLAPPED_RECOVERY_10T_V2_3_0.json](../../data/OVERLAPPED_RECOVERY_10T_V2_3_0.json).
+
+The original 90-test run finished with one failure and five errors. The
+failure expected the retired 6T-frame fallback; the errors referenced local
+fixtures absent from the new worktree. Restoring the fixtures exposed two
+old-source comparisons that predated the read-completion latch. The local
+software-contract fixtures now compare generated overlap hardware with the
+newly extracted source; their fabricated qualification flags remain confined
+to temporary software tests. All 20 affected reference/layout/clock-contract
+tests pass, with no skips. Three additional stream-check tests pass, including
+a growing-lag negative control.
+
+Next, `dev/v230/characterize32.py` runs the same physical macro and sizing at
+TT and FF-cold with 3.0 ns read streams, and SS-hot with 10 ns sequential and
+read-stream cases. Two FineSim jobs run concurrently, four threads each.
+All candidate clocks are diagnostic. `dev/v230/stream_check.py` compares
+admission lag at the same alternating-row phase; growth above 40 ps (two
+20 ps maximum-step crossings) fails. This is a finite six-read check, not a
+claim about arbitrary stream length.
+
+A separate 64×64 diagnostic source/layout is in progress. It keeps the
+287.5/135/135/90 nm device widths, uses read/write/restore stages 12/4/10,
+and retains the existing geometry-dependent guard policy. The ten restore
+stages are a starting candidate requiring waveform validation. Its lookup
+is separate from the immutable 32×32 candidate.
