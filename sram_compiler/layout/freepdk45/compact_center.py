@@ -920,10 +920,16 @@ _10T_AREA_FRAMES = {
 }
 
 
-def _source_area_frame(component: Component, rows: int, cols: int, ten: bool) -> Optional[tuple[float, float, float]]:
+def _source_area_frame(component: Component, rows: int, cols: int, ten: bool,
+                       bank_identity: str = '') -> Optional[tuple[float, float, float]]:
     if ten:
         # A new 10T controller must fit against its actual bank geometry.
         # The 6T recipe has different array pitch and replica clearance.
+        # The 32x32 completion controller also fits a narrow frame with the
+        # 270 nm column mux. The 135 nm bank shares its controller identity.
+        if (component.identity == '4787c6a873c6191894df57605f06171df4292890a2b4aa0477e5787327f81618'
+                and bank_identity == '53923a22fde0ee8a397f09d43ae877b85965b75f53e18dc7ecced90ec2b15359'):
+            return 3400., 0., 1700.
         return _10T_AREA_FRAMES.get((rows, cols, component.identity))
     return _area_frame(component, rows, cols)
 
@@ -946,7 +952,8 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
     bm = json.loads((bank_dir / 'layout.json').read_text())
     tc = read_component(deck, 'XTIME_CONTROL', allow_passives=True)
     share_completion, completion_source_order, _ = _centre_policy(tc, source.rows, source.cols)
-    recipe = _source_area_frame(tc, source.rows, source.cols, bm.get('cell_type') == '10T')
+    recipe = _source_area_frame(tc, source.rows, source.cols, bm.get('cell_type') == '10T',
+                                bm['schematic_identity'])
     if recipe is not None:
         pad, gap, extra = recipe
         if pad or extra:

@@ -581,7 +581,111 @@
         "full_recovery": true,
         "access_ps": 3195.9272547036253,
         "cycle_ps": 5553.834825701924
+      },
+      "TT_seq": {
+        "passed": true,
+        "failures": [],
+        "checks": 11831,
+        "full_recovery": true,
+        "access_ps": 1697.1426819036799,
+        "cycle_ps": 3010.7469620958927
+      },
+      "screen_FFc_reads": {
+        "passed": true,
+        "failures": [],
+        "checks": 24934,
+        "full_recovery": true,
+        "access_ps": 1059.715962008375,
+        "cycle_ps": 4863.418823345376
+      },
+      "SSh_seq": {
+        "passed": true,
+        "failures": [],
+        "checks": 11831,
+        "full_recovery": true,
+        "access_ps": 1478.9048797479095,
+        "cycle_ps": 2628.841624876136
+      },
+      "SFh_seq": {
+        "passed": true,
+        "failures": [],
+        "checks": 11831,
+        "full_recovery": true,
+        "access_ps": 3256.3723170497515,
+        "cycle_ps": 5633.293959297221
+      },
+      "FSc_seq": {
+        "passed": true,
+        "failures": [],
+        "checks": 11831,
+        "full_recovery": true,
+        "access_ps": 1366.4175493887305,
+        "cycle_ps": 2449.299987655422
+      },
+      "TT_masked": {
+        "passed": true,
+        "failures": [],
+        "checks": 24591,
+        "full_recovery": true,
+        "access_ps": 1692.4349376494838,
+        "cycle_ps": 4870.119167876893
+      },
+      "SS_parked": {
+        "passed": true,
+        "failures": [],
+        "checks": 15743,
+        "full_recovery": true,
+        "access_ps": 3560.97081358912,
+        "cycle_ps": 6338.8234505271
       }
+    },
+    "matched_comparison": [
+      {
+        "width_nm": 135,
+        "source_devices": 13736,
+        "area_um2": 5366.7689625,
+        "source_hash": "8719d5700e72b625c959031c48a0048afe810543f8e8e17fc4249c467a68a2eb",
+        "gds_sha256": "a86b03a761dda88ddc3f8cfbc13a0b058073140e03c25327e57b30f071997faa",
+        "dspf_sha256": "8167da37392ab38d68bf770bcf337b9f6781dc579469df2e85a579bc43ecbbf3",
+        "controller_identity": "4787c6a873c6191894df57605f06171df4292890a2b4aa0477e5787327f81618",
+        "waveform_sha256": "2bb57f430c76d723d7a487b6bc9916147f3853b091ac4d6eec27d8a80cca935f",
+        "full_recovery": true,
+        "recovery_ps": 6663.179387536955,
+        "access_ps": 3761.390388945143,
+        "corner": "SS",
+        "vdd": 0.9,
+        "temperature_c": 125,
+        "clock_ps": 7150,
+        "deadline_ps": 4150
+      },
+      {
+        "width_nm": 270,
+        "source_devices": 13736,
+        "area_um2": 5393.6251875,
+        "source_hash": "0fc1bd547f6157ba37c2fb8c20c32c0cc05626e3df985ecf89674c96f0e66e31",
+        "gds_sha256": "44ad3d89a4f0130625a21a8b027e53c52d52228dc70d27f8d7a038ced38bd94d",
+        "dspf_sha256": "7460b2f8c8a3b802f3c551d992252e5d384fe5ce920dac5cddb0505b8fff9e6b",
+        "controller_identity": "4787c6a873c6191894df57605f06171df4292890a2b4aa0477e5787327f81618",
+        "waveform_sha256": "590dc4d0a89458a107442fa5ad1bd8c6c407c852b240dcec10ba10b860bbb5f2",
+        "full_recovery": true,
+        "recovery_ps": 6342.430759120632,
+        "access_ps": 3693.599568871034,
+        "corner": "SS",
+        "vdd": 0.9,
+        "temperature_c": 125,
+        "clock_ps": 7150,
+        "deadline_ps": 4150
+      }
+    ],
+    "compiler_geometry_audit": {
+      "layers": 28,
+      "xor_differences": [],
+      "labels": 3092,
+      "label_differences": [],
+      "width_nm": 99467.5,
+      "height_nm": 54225.0,
+      "new_gds": "f8f5889e8c71d3d65a804a57cf5a0dbdb8b1d27789f96347f15bd19caef55c85",
+      "original_gds": "44ad3d89a4f0130625a21a8b027e53c52d52228dc70d27f8d7a038ced38bd94d"
     }
   },
   "comparison_64x64": [
@@ -791,6 +895,22 @@
         "full_recovery": true,
         "access_ps": 4520.354828427561,
         "cycle_ps": 7818.665190486342
+      },
+      "screen_FFh_seq": {
+        "passed": true,
+        "failures": [],
+        "checks": 10103,
+        "full_recovery": true,
+        "access_ps": 2841.456058582399,
+        "cycle_ps": 5124.76046885636
+      },
+      "screen_FSh_mixed": {
+        "passed": true,
+        "failures": [],
+        "checks": 21780,
+        "full_recovery": true,
+        "access_ps": 3912.402072291123,
+        "cycle_ps": 6909.5975308490415
       }
     }
   }
