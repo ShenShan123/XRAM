@@ -1776,6 +1776,23 @@
         "waveform_verdict_sha256": "1e7dbdda8d886f60c31b8d9ef28e8ee2a5532f5acdd22bc4ba4541de34a5c120"
       }
     ],
+    "production_clock": {
+      "devices": 216700,
+      "clock_ns": 14.0,
+      "deadline_ns": 10.3,
+      "driver_key": "569bf6f3dc446bdb72c93b87cae888eebfb6b172895d46bdcc8a6224047a2802",
+      "lookup_sha256": "b40136e430462fe2f915428a1373f03fa726805190567896efe59489e8c51591",
+      "timing_sha256": "7aeacbeaa250dbd61d9979c0c5e51f5bbfd677baa42d6bf6913c2ba496fe7367"
+    },
+    "supplemental_verification": {
+      "geometry_equal": true,
+      "first_read_passed": true,
+      "idle_audit_passed": true,
+      "independent_toggle_idle_passed": true,
+      "masked_passed": true,
+      "masked_oracle_passed": true,
+      "stopped_passed": true
+    },
     "regenerated_geometry": {
       "layers": 28,
       "xor_differences": [],
@@ -1862,6 +1879,15 @@
         "max_read_delay_ps": 3640.347,
         "max_write_occupancy_ps": 4783.83,
         "max_read_occupancy_ps": 4583.688,
+        "active_bounds": {
+          "active_accesses": 4,
+          "read_delay_ps": 3640.3469662890107,
+          "read_occupancy_ps": 4583.687580744807,
+          "write_occupancy_ps": 4783.83009145881,
+          "restore_limit_ps": 5268.874812399754,
+          "intervals": 4,
+          "level_vdd": 0.96
+        },
         "decoder_setup_1_5_margin_ps": 615.0851258762865
       },
       {
@@ -1979,6 +2005,258 @@
           "rows_probed": 128,
           "cells_probed": 1792,
           "scope": "All original pulse, WL, write, sense, retention, output and restore checks; CSB high sampled by the edge; no active WL, W_EN, s_en, access_phase or access_admit throughout idle, output and cell hold (0.1 VDD), and SEL stable from 0.15 period after the idle edge through the next capture."
+        },
+        "independent_idle_check": {
+          "passed": true,
+          "checks": {
+            "cycle1_idle_SEL0_settled_by_deadline": true,
+            "cycle1_idle_SEL0_line_tap254_settled_by_deadline": true,
+            "cycle1_idle_SEL1_settled_by_deadline": true,
+            "cycle1_idle_SEL1_line_tap254_settled_by_deadline": true,
+            "cycle1_idle_csb_high_at_capture": true,
+            "cycle1_idle_web_at_capture": true,
+            "cycle1_idle_all_enables_quiet": true,
+            "cycle1_idle_cell_rails_and_following_access_retention": true,
+            "cycle1_idle_original_output_parked": true,
+            "cycle1_idle_latched_output_holds": true,
+            "cycle3_idle_SEL0_settled_by_deadline": true,
+            "cycle3_idle_SEL0_line_tap254_settled_by_deadline": true,
+            "cycle3_idle_SEL1_settled_by_deadline": true,
+            "cycle3_idle_SEL1_line_tap254_settled_by_deadline": true,
+            "cycle3_idle_csb_high_at_capture": true,
+            "cycle3_idle_web_at_capture": true,
+            "cycle3_idle_all_enables_quiet": true,
+            "cycle3_idle_cell_rails_and_following_access_retention": true,
+            "cycle3_idle_latched_output_holds": true,
+            "original_strict_has_no_other_failure": true,
+            "original_device_off_has_no_other_failure": true
+          },
+          "observed": {
+            "cycle1_idle_max_abs_access_control_or_wordline_v": 0.04169018926,
+            "cycle1_idle_web_at_capture_v": 0.9,
+            "cycle3_idle_max_abs_access_control_or_wordline_v": 0.0416222348,
+            "cycle3_idle_web_at_capture_v": 0.9
+          },
+          "original_waveform_passed": false,
+          "original_failures": [
+            "cycle1_idle_SEL0_settled",
+            "cycle1_idle_SEL0_line_tap254_settled",
+            "cycle1_idle_SEL1_settled",
+            "cycle1_idle_SEL1_line_tap254_settled",
+            "cycle3_idle_SEL0_settled",
+            "cycle3_idle_SEL0_line_tap254_settled",
+            "cycle3_idle_SEL1_settled",
+            "cycle3_idle_SEL1_line_tap254_settled"
+          ],
+          "original_result_sha256": "a6269734cc8252b55669590f53a83e9bed30bb20ec3f823c7680d58dae5d1426",
+          "waveform_sha256": "9a4f6d4077b4f7fd6417d320b38d95cd5b4ea3a7dc7be4fbaf11098312a0cf99",
+          "oracle_sha256": "d1529c1a855527840ce49d5f6fc98341916435a238b82eea97bd7b6bc3a5b6be",
+          "scope": "No capture or array activation on a deselected clock. SEL may change while idle; must settle by the idle deadline and hold to the next capture. All original active-access checks apply."
+        },
+        "active_bounds": {
+          "active_accesses": 6,
+          "read_delay_ps": 9277.235492609867,
+          "read_occupancy_ps": 12344.349322433887,
+          "write_occupancy_ps": 11844.306367359071,
+          "restore_limit_ps": 12158.33818299107,
+          "intervals": 6,
+          "level_vdd": 0.96
+        }
+      },
+      {
+        "case": "SS_masked",
+        "period_ns": 14.0,
+        "deadline_ns": 10.3,
+        "corner": "SS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 8,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 77831,
+        "failures": [],
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "translated_deck_sha256": "f17224d444850e44cb6f121e8c3e256a7a09d2d239f7cd140e5b83314c4dbef2",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 127,
+              "data": "1010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "0101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 127,
+              "data": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "1010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010",
+              "masked_write": true
+            },
+            {
+              "op": "write",
+              "row": 127,
+              "data": "0101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 127,
+              "data": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "1010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ],
+          "column_sequence": [
+            255,
+            254,
+            254,
+            254,
+            255,
+            254,
+            254,
+            255
+          ]
+        },
+        "max_read_delay_ps": 9276.14,
+        "max_write_occupancy_ps": 11844.277,
+        "max_read_occupancy_ps": 12343.327,
+        "independent_idle_check": {
+          "passed": true,
+          "checks": {
+            "cycle3_idle_SEL0_settled_by_deadline": true,
+            "cycle3_idle_SEL0_line_tap254_settled_by_deadline": true,
+            "cycle3_idle_SEL1_settled_by_deadline": true,
+            "cycle3_idle_SEL1_line_tap254_settled_by_deadline": true,
+            "cycle3_idle_csb_high_at_capture": true,
+            "cycle3_idle_web_at_capture": true,
+            "cycle3_idle_all_enables_quiet": true,
+            "cycle3_idle_cell_rails_and_following_access_retention": true,
+            "cycle3_idle_latched_output_holds": true,
+            "original_strict_has_no_other_failure": true,
+            "original_device_off_has_no_other_failure": true
+          },
+          "observed": {
+            "cycle3_idle_max_abs_access_control_or_wordline_v": 0.04167165789,
+            "cycle3_idle_web_at_capture_v": 0.0
+          },
+          "original_waveform_passed": true,
+          "original_failures": [],
+          "original_result_sha256": "968dc8528da69c94183d4f55fdfd075a5d0c8cdc20587d4ab1c23322729d42a2",
+          "waveform_sha256": "4be601b16a26a95bb757e990b26ef7660fc5bba6b2e0202ac3906161b276bfc8",
+          "oracle_sha256": "d1529c1a855527840ce49d5f6fc98341916435a238b82eea97bd7b6bc3a5b6be",
+          "scope": "No capture or array activation on a deselected clock. SEL may change while idle; must settle by the idle deadline and hold to the next capture. All original active-access checks apply."
+        },
+        "active_bounds": {
+          "active_accesses": 7,
+          "read_delay_ps": 9276.139654896147,
+          "read_occupancy_ps": 12343.327256686613,
+          "write_occupancy_ps": 11844.277372467848,
+          "restore_limit_ps": 12157.259454899879,
+          "intervals": 7,
+          "level_vdd": 0.96
+        }
+      },
+      {
+        "case": "SS_stopped",
+        "period_ns": 14.0,
+        "deadline_ns": 10.3,
+        "corner": "SS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 42802,
+        "failures": [],
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "translated_deck_sha256": "1e01109da8352d2fe1d267b8371dc81a6de3ec5e97864d03b3c8a166f1b12ca9",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 127,
+              "data": "1010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "0101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 127,
+              "data": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ],
+          "column_sequence": [
+            255,
+            254,
+            254,
+            255,
+            255,
+            255,
+            255,
+            255
+          ],
+          "stop_clock_after": 4
+        },
+        "max_read_delay_ps": 9224.929,
+        "max_write_occupancy_ps": 11844.277,
+        "max_read_occupancy_ps": 12343.222,
+        "active_bounds": {
+          "active_accesses": 4,
+          "read_delay_ps": 9224.92868816439,
+          "read_occupancy_ps": 12343.222190136747,
+          "write_occupancy_ps": 11844.277372467848,
+          "restore_limit_ps": 12157.729610817254,
+          "intervals": 3,
+          "level_vdd": 0.96
         }
       }
     ]
@@ -3507,6 +3785,18 @@
             "period_ns": 5.75,
             "deadline_ns": 4.15,
             "cycle_ps": 5209.0
+          }
+        },
+        "128x256/SRAM_6T_CELL/True": {
+          "v229": {
+            "period_ns": 14.75,
+            "deadline_ns": 10.3,
+            "cycle_ps": 13364.0
+          },
+          "v230": {
+            "period_ns": 14.0,
+            "deadline_ns": 10.3,
+            "cycle_ps": 12686.0
           }
         }
       }

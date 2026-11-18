@@ -997,7 +997,8 @@
     },
     "estimation": "Every joint class is measured post-layout.",
     "exact_shapes": [
-      "16x4"
+      "16x4",
+      "128x256"
     ],
     "restore_profiles": {
       "32x32": {

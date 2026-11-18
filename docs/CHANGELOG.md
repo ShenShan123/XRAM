@@ -11,7 +11,7 @@ proposals and that circuit review were purged after V2.2.6; retrieve them with
 
 ## V2.3.0 — in development
 
-The compact 16×4 6T clock improves from 6.60 to 5.75 ns with identical GDS geometry. The optional six-stage 32×32 restore path reaches 6.50 ns with eight fewer MOS devices and 0.74% more macro area. V2.3.0 also adds compact 10T banks and evaluates the shared completion and overlapped-recovery controllers in extracted FineSim simulations. Faster 10T periods remain experimental. [Timing and validation record](design/timing/OVERLAPPED_RECOVERY_V2_3_0.md)
+The compact 16×4 6T clock improves from 6.60 to 5.75 ns with identical GDS geometry. The exact 128×256 6T period improves from 14.75 to 14.00 ns on identical hardware. The optional six-stage 32×32 restore path reaches 6.50 ns with eight fewer MOS devices and 0.74% more macro area. V2.3.0 also adds compact 10T banks and evaluates the shared completion and overlapped-recovery controllers in extracted FineSim simulations. Faster 10T periods remain experimental. [Timing and validation record](design/timing/OVERLAPPED_RECOVERY_V2_3_0.md)
 
 ## V2.2.9 — 2026-11-06 — self-timed 6T access within the V2.2.8 area
 

@@ -113,8 +113,8 @@ characterize it at a fixed diagnostic clock before publishing new budgets.
 ### Exact compact 6T clocks
 
 A geometry listed in `overlapped_recovery.exact_shapes` uses its own measured
-budget at the characterized hardware settings. Other shapes round up to the
-existing row/column class. The [exact clock record](../../docs/design/timing/EXACT_6T_CLOCKS_V2_3_0.md)
+budget at the characterized hardware settings. The 16×4 and 128×256 entries select 5.75 and 14.00 ns respectively.
+Other shapes round up to the existing row/column class. The [exact clock record](../../docs/design/timing/EXACT_6T_CLOCKS_V2_3_0.md)
 documents source equivalence, clock rounding, area and access coverage.
 On the compact 32×32 6T layout, `sizing.restore_stages: 6` or the CLI option
 `--restore-stages 6` selects the verified 6.50 ns period. Omitting this

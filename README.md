@@ -24,7 +24,8 @@ extracted macro, for example 6.60 / 7.80 / 10.05 / 16.90 / 25.20 ns at 32×32 /
 recovery-before-capture controller
 ([area and timing record](docs/design/timing/ACCESS_SPEEDUP_AREA_V2_2_9.md)).
 V2.3.0 adds [exact 6T clocks](docs/design/timing/EXACT_6T_CLOCKS_V2_3_0.md), including
-5.75 ns at 16×4 on the same layout and an opt-in 6.50 ns 32×32
+5.75 ns at 16×4 and 14.00 ns at 128×256 on their existing layouts,
+plus an opt-in 6.50 ns 32×32
 controller with eight fewer MOS devices. It also adds a compact 10T bank with a physical 6T reference. It can use the same
 TIME_CONTROL as 6T with an explicit diagnostic clock. The default schematic
 10T profile keeps its original timing. See the
