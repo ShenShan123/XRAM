@@ -25,7 +25,9 @@ constrains the controller router:
   in the left half, to the left M9 VSS strap;
 * over each half-array's bottom well-strap row, an M8 VDD strap merged into
   the half's vertical M8 VDD strap and stacked onto the bitcells' VDD M2
-  lines every fourth column (V2.2.9 512x256 fix, `array_vdd_straps`).
+  lines every fourth column (V2.2.9 512x256 fix, `array_vdd_straps`);
+* on measured 10T macros, M8/M9 peripheral buses with distributed taps
+  to the DIN, write-driver, sense and precharge supply rails.
 
 Every via, pad and strap is checked against all existing metal and cut
 shapes with the larger of the rule spacing and a margin; a blocked site is
@@ -401,44 +403,76 @@ def _ys(lo: float, hi: float, step: float = STEP):
     return [round((lo + (hi - lo) * (i + .5) / n) / 5) * 5. for i in range(n)]
 
 
-# These feeds were characterized on this exact bank and controller. Other
-# frames can put upper-metal signal escapes over the same supply tracks.
-_PERIPHERY_128_BANK = '91ff6ff7b19f7438263c324c52a33250b1c67e10b9eef357aaaa8db74155cc32'
-_PERIPHERY_128_CONTROLLER = '032c7b229eca52db86a31a17555f92a0a474c54f180acc3ee196541f2c2f76c5'
+# (Bank LVS source SHA, TIME_CONTROL identity) selects the measured wiring.
+# None feeds only the left half. A pair adds right-half feeds with its
+# top VDD bus this far above its rail and its top VSS bus at the given Y.
+_PERIPHERAL_BUSES = {
+    # 128x128
+    ('91ff6ff7b19f7438263c324c52a33250b1c67e10b9eef357aaaa8db74155cc32',
+     '032c7b229eca52db86a31a17555f92a0a474c54f180acc3ee196541f2c2f76c5'): None,
+    # 256x256
+    ('346eaed2b78911b268b096c25bfa65c29e5ec67ac81c2d1140843e6feb42e195',
+     '75a84882fb6a4837a02524c8ca90a5a716c29cc910e5fa7dca0de3ccb55e2a26'): (2100., 2750.),
+}
 
 
-def _left_periphery_buses(g: Grid, bank: dict, spines: dict[str, tuple]) -> list[dict]:
-    """Feed each 10T peripheral M4 rail every four columns from its upper-metal spine."""
+def _peripheral_taps(g: Grid, net: str, rail_y: float, bus_y: float, first_x: float,
+                     pitch: float, columns: range, jog_layer: int, half_jog: float) -> None:
+    """Join one M4 rail to its VDD or VSS bus at the source-validated tap sites."""
+    top = NET_LAYER[net]
+    for col in columns:
+        x = first_x + col * pitch
+        if not g.stack(net, x, rail_y, 4, jog_layer):
+            raise ValueError(f'Blocked {net} peripheral supply stack at {(x, rail_y)} nm')
+        if bus_y != rail_y:
+            jog = g.box(x - half_jog, min(rail_y, bus_y) - half_jog,
+                        x + half_jog, max(rail_y, bus_y) + half_jog)
+            layer = f'm{jog_layer}'
+            if not g.clear(layer, jog, net):
+                raise ValueError(f'Blocked {net} peripheral supply jog at {(x, rail_y)} nm')
+            g.draw(layer, jog, net)
+        if jog_layer != top and not g.stack(net, x, bus_y, jog_layer, top):
+            raise ValueError(f'Blocked {net} upper peripheral supply stack at {(x, bus_y)} nm')
+
+
+def _peripheral_supply_buses(g: Grid, bank: dict, left: dict[str, tuple], right: dict[str, tuple],
+                           right_top: tuple[float, float] | None) -> list[dict]:
+    """Reinforce source-owned DIN/write supply rails using measured upper-metal tracks."""
     pitch = bank['core_pitch_nm']['column']
-    top = bank['periphery_bands_nm']['precharge'][1]
-    # First stack X and upper-metal Y offset for the three source-owned M4
-    # rails, ordered from the write slot up through the sense/precharge slots.
-    tracks = {'VDD': ((1000., 0.), (600., 450.), (600., 0.)),
-              'VSS': ((1000., 0.), (1600., 0.), (600., 0.))}
+    columns = range(0, bank['cols'] // 2, MESH_PITCH)
+    edge = bank['periphery_bands_nm']['precharge'][1]
+    rails = {net: sorted(y for y in bank['supply_bars_nm'][net] if y <= edge)
+             for net in ('VDD', 'VSS')}
+    if any(len(ys) != 3 for ys in rails.values()):
+        raise ValueError(f'Unexpected write, sense and precharge supply rails: {rails}')
+    va, vb, vc = rails['VDD']
+    ga, gb, gc = rails['VSS']
+    # (rail Y, first tap X relative to the half-array, upper bus Y, jog metal).
+    left_vss_y = gb if right_top is None else gb - 300.
+    lhs = {'VDD': ((va, 1000., va, 8), (vb, 600., vb + 450., 8), (vc, 600., vc, 8)),
+           'VSS': ((ga, 1000., ga, 9), (gb, 1600., left_vss_y, 9), (gc, 600., gc, 9))}
+    halves = [('left', 0., left, lhs)]
+    if right_top is not None:
+        # M7 output escapes cross three M4 supply rails on the right. Make
+        # those taps on M6 and rise past M7 at the adjacent bus instead.
+        vdd_rise, vss_track = right_top
+        rhs = {'VDD': (*lhs['VDD'][:2], (vc, 600., vc + vdd_rise, 6)),
+               'VSS': ((ga, 1000., ga - 1400., 6), lhs['VSS'][1], (gc, 1600., vss_track, 6))}
+        halves.append(('right', bank['array_origin_nm'][0], right, rhs))
     joins = []
-    for net, sites in tracks.items():
-        rails = sorted(y for y in bank['supply_bars_nm'][net] if y <= top)
-        if len(rails) != len(sites):
-            raise ValueError(f'Unexpected left {net} peripheral supply rails: {rails}')
-        layer = NET_LAYER[net]
-        half = STRAP[layer] / 2
-        for y, (first_x, dy) in zip(rails, sites):
-            bus_y = y + dy
-            endpoint = sum(spines[net]) / 2
-            if not g.strap(net, 400., bus_y - half, endpoint, bus_y + half):
-                raise ValueError(f'Blocked left {net} peripheral supply bus at {bus_y} nm')
-            columns = range(0, bank['cols'] // 2, MESH_PITCH)
-            for column in columns:
-                x = first_x + column * pitch
-                if not g.stack(net, x, y, 4, layer):
-                    raise ValueError(f'Blocked left {net} peripheral supply stack at {(x, y)} nm')
-                if dy:
-                    pad = PAD[7][0] / 2
-                    jog = g.box(x - pad, min(y, bus_y) - pad, x + pad, max(y, bus_y) + pad)
-                    if not g.clear(f'm{layer}', jog, net):
-                        raise ValueError(f'Blocked left {net} peripheral supply jog at {(x, y)} nm')
-                    g.draw(f'm{layer}', jog, net)
-            joins.append(dict(side='left', net=net, rail_y_nm=y, bus_y_nm=bus_y, taps=len(columns)))
+    for side, origin, spines, sites in halves:
+        for net, tracks in sites.items():
+            k = NET_LAYER[net]
+            half = STRAP[k] / 2
+            for rail_y, first_x, bus_y, jog_layer in tracks:
+                if not g.strap(net, origin + 400., bus_y - half, sum(spines[net]) / 2, bus_y + half):
+                    raise ValueError(f'Blocked {side} {net} peripheral bus at {bus_y} nm')
+                # The left-only candidate uses an M7-pad-wide upper jog.
+                half_jog = PAD[7][0] / 2 if right_top is None else half
+                if jog_layer == 6:
+                    half_jog = PAD[6][0] / 2
+                _peripheral_taps(g, net, rail_y, bus_y, origin + first_x, pitch, columns, jog_layer, half_jog)
+                joins.append(dict(side=side, net=net, rail_y_nm=rail_y, bus_y_nm=bus_y, taps=len(columns)))
     return joins
 
 
@@ -677,9 +711,9 @@ def add_grid(b, bm: dict, left_trunks: dict, root: dict, macro_box: tuple, frame
              f'left trunk {net}')
     report['array_mesh'] = array_mesh(g, bm, core_y0, top_y['VSS'], left['VSS'])
     report['array_vdd_straps'] = array_vdd_straps(g, bm, core_y0, left['VDD'], right['VDD'])
-    if (bm.get('cell_type') == '10T' and bm.get('source_sha256') == _PERIPHERY_128_BANK
-            and controller_identity == _PERIPHERY_128_CONTROLLER):
-        report['peripheral_supply_buses'] = _left_periphery_buses(g, bm, left)
+    identity = (bm.get('source_sha256'), controller_identity)
+    if bm.get('cell_type') == '10T' and identity in _PERIPHERAL_BUSES:
+        report['peripheral_supply_buses'] = _peripheral_supply_buses(g, bm, left, right, _PERIPHERAL_BUSES[identity])
     return report
 
 

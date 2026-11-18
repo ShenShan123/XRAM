@@ -125,3 +125,30 @@ and the GDS area rises from 2,295.25 to 2,312.25 µm² (+0.74%). Calibre DRC,
 LVS and distributed R+C+coupling extraction passed. All 17 extracted FineSim
 cases passed at the proposed clock.
 [6T timing and waveform evidence](../timing/EXACT_6T_CLOCKS_V2_3_0.md)
+
+## Both 256×256 10T peripheral supply feeds
+
+The 256×256 complete macro uses six peripheral rail taps per group of four
+columns in each half-array. The 384 stacks join M4 VDD/VSS rails to the
+existing M8/M9 grid. Three right-hand buses use an M6 jog to clear M7 output
+routes. The source retains all 679,390 MOS, and the macro still occupies
+155,880.05 µm². Calibre DRC, LVS and distributed R+C+coupling extraction
+passed on the two-sided candidate. The normal generator reproduced all
+polygons, placements and labels in its 117 GDS hierarchy cells.
+
+With all macro supply pins fed, the column-zero DIN output-inverter sources
+measure 217.33 Ω to VDD and 190.07 Ω to VSS, compared with 568.94 Ω and
+565.76 Ω before the change. The right-hand column 191 improves from
+290.53/311.62 Ω to 203.18/198.81 Ω (VDD/VSS).
+
+At TT, 1 V and 25 °C, the original 60 ns diagnostic clock produced a
+first-write DIN minimum of 0.43405 V, retained incorrect cell polarities and
+missed the 1.5× write-completion reserve by 917.78 ps. With the two-sided
+grid at 20 ns, the lowest DIN was 0.97811 V while either selected WL tap
+exceeded 0.2 VDD. At 12.2 ns, after both wordlines had fallen, all 256 cells
+held the requested one. The lowest Q was 0.97911 V and the highest QB was
+0.00036 V. The last Q/QB to enter its rail band was column 1 Q at 10.10537 ns.
+The resulting write-completion reserve was +1,765.13 ps. These measurements
+cover the first write; the timing record carries the full access-sequence
+and corner verdicts.
+[Physical identities, raw-edge measurements and supply resistances](../../data/V2_3_0_PHYSICAL_COMPARISON.json)
