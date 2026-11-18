@@ -7,6 +7,7 @@ from decimal import Decimal, ROUND_CEILING
 from math import ceil, isfinite, log2
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Any, Sequence
 
@@ -147,7 +148,9 @@ def load_timing_lookup(path=None):
         if 'overlapped_recovery' in table:
             # V2.2.9 overlapped recovery: access_ps is CLK-to-data, cycle_ps the
             # sustained capture spacing (recovery hidden behind the next decode).
-            _validate_completion_ladders(table['overlapped_recovery'])
+            overlap = table['overlapped_recovery']
+            _validate_completion_ladders(overlap)
+            _validate_exact_anchors(overlap)
     _validate_envelope(table)
     table['sha256'] = hashlib.sha256(raw).hexdigest()
     return table
@@ -214,6 +217,32 @@ def _validate_completion_ladders(block: object) -> None:
                 key=(entry[bound],other) if group=='row_classes' else (other,entry[bound])
                 if any(entry[name]!=entries[key][name] for name in ('access_ps','cycle_ps')):
                     raise ValueError('Self-timed joint grid must match its single-dimension anchors')
+
+
+def _validate_exact_anchors(block: dict) -> None:
+    """Allow exact shapes to use only their own measured, margin-confirmed clock."""
+    shapes = block.get('exact_shapes', [])
+    if not isinstance(shapes, list):
+        raise ValueError('Exact overlap shapes must be a list')
+    anchors = block.get('anchors', {})
+    seen = set()
+    for shape in shapes:
+        if (not isinstance(shape, str) or not re.fullmatch(r'[1-9][0-9]*x[1-9][0-9]*', shape)
+                or shape in seen or not isinstance(anchors, dict)):
+            raise ValueError('Invalid or duplicate exact overlap shape')
+        seen.add(shape)
+        rows, cols = map(int, shape.split('x'))
+        anchor = anchors.get(shape)
+        if (rows > block['row_classes'][-1]['max_rows'] or cols > block['column_classes'][-1]['max_cols']
+                or not isinstance(anchor, dict)):
+            raise ValueError(f'Missing or out-of-range exact overlap anchor for {shape}')
+        for budget, confirmed in (('cycle_ps', 'clock_ns'), ('access_ps', 'deadline_ns')):
+            ps, ns = anchor.get(budget), anchor.get(confirmed)
+            if (type(ps) is not int or ps <= 0 or type(ns) not in (int, float) or not isfinite(ns)
+                    or abs(_completion_time(ps, block.get('margin', .10)) - ns * 1e-9) > 1e-18):
+                raise ValueError(f'Exact overlap {budget} does not reproduce the confirmed {confirmed} for {shape}')
+        if anchor['access_ps'] > anchor['cycle_ps']:
+            raise ValueError(f'Exact overlap access budget exceeds its cycle for {shape}')
 
 
 def _validate_ladders(table):
@@ -382,6 +411,12 @@ def resolve_timing(config, driver_sizes, context=None):
                     (entry['max_rows'],entry['max_cols'])==(row['max_rows'],col['max_cols'])),None)
         if joint is not None:
             access_ps,cycle_ps=joint['access_ps'],joint['cycle_ps']
+        shape = f'{driver_sizes.rows}x{driver_sizes.cols}'
+        size_class = f"rows<={row['max_rows']}/cols<={col['max_cols']}"
+        if getattr(driver_sizes, 'recovery_overlap', False) and shape in completion.get('exact_shapes', []):
+            joint = completion['anchors'][shape]
+            access_ps, cycle_ps = joint['access_ps'], joint['cycle_ps']
+            size_class = f'exact {shape}'
         if access_ps > cycle_ps:
             raise ValueError('Joint access budget exceeds the joint cycle budget')
         period = _completion_time(cycle_ps, margin)
@@ -390,7 +425,7 @@ def resolve_timing(config, driver_sizes, context=None):
                            cycle_budget=cycle_ps * 1e-12, access_time=access_time,
                            driver_key=driver_sizes.key, options_key=_options_key(options),
                            table_sha256=table['sha256'], table_version=table.get('lookup_version', ''),
-                           size_class=f"rows<={row['max_rows']}/cols<={col['max_cols']}",
+                           size_class=size_class,
                            extrapolated=any(entry.get('evidence_status') == 'extrapolated' for entry in
                                             ((joint,) if joint is not None else (row,col))),
                            budget='6T-self-timed')

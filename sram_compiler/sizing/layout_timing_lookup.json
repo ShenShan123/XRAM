@@ -1,9 +1,9 @@
 {
   "schema": 2,
-  "version": "V2.2.9",
-  "lookup_version": "v2.2.9-layout-overlapped-recovery-1",
+  "version": "V2.3.0",
+  "lookup_version": "v2.3.0-layout-overlapped-recovery-1",
   "units": "integer picoseconds before margin",
-  "status": "V2.2.9 compact 6T: overlapped-recovery clocks (default) measured post-layout for every joint class (FineSim spicexd, nominal devices, finite corner screen); the self_timed block keeps the V2.2.9 recovery-before-capture controller. Not release or yield qualification.",
+  "status": "Compact 6T overlapped-recovery clocks measured on extracted macros with FineSim. V2.3.0 adds clocks for individual geometries. The self_timed block retains the V2.2.9 recovery-before-capture controller. Nominal-device finite corner screen.",
   "supported_envelope": {
     "max_rows": 512,
     "max_cols": 256
@@ -480,7 +480,7 @@
     "compact_control": true,
     "control_architecture": "v2.2.9-overlapped-recovery-1",
     "margin": 0.1,
-    "policy": "Cycle = sustained capture spacing (longest SS read occupancy admit->recovered plus the stalled recovered->admit delay); access = CLK->OUT at that spacing. Round dimensions up, select the joint class; ceil each budget*(1+margin) to 50 ps.",
+    "policy": "Use the confirmed anchor budget for an exact_shapes match. Otherwise round each dimension up to its covering joint class. Apply the margin once to each integer-ps cycle and access budget and round up to 50 ps.",
     "baseline": {
       "sizing_lookup_sha256": "b40136e430462fe2f915428a1373f03fa726805190567896efe59489e8c51591",
       "peripheral_key": "5447c9efce1e8adb5918624ff3704c7e81d425acaf33bb1204908ae3f1bf587d",
@@ -961,6 +961,17 @@
         "evidence": "runs/ov12_c64_S6p85 (stalled), runs/ov12_c64_T7p80 14/14",
         "ratio_access": 0.830033,
         "ratio_cycle": 0.734933
+      },
+      "16x4": {
+        "cycle_ps": 5209,
+        "access_ps": 3750,
+        "clock_ns": 5.75,
+        "deadline_ns": 4.15,
+        "occupancy_read_ps": 4860.204,
+        "stalled_admit_ps": 348.483,
+        "restore_limit_ps": 4023.136,
+        "binding": "recovered",
+        "evidence": "docs/data/EXACT_6T_CLOCKS_V2_3_0.json; 16x4 full extracted FineSim, unchanged V2.2.9 32x32 absolute read deadline"
       }
     },
     "raised": {
@@ -984,6 +995,9 @@
         }
       }
     },
-    "estimation": "Every joint class is measured post-layout."
+    "estimation": "Every joint class is measured post-layout.",
+    "exact_shapes": [
+      "16x4"
+    ]
   }
 }

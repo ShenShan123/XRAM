@@ -1,0 +1,1612 @@
+{
+  "version": "V2.3.0",
+  "scope": "Exact compact 2:1-mux 6T macros, FreePDK45; nominal devices, finite corner screen.",
+  "solver": {
+    "name": "FineSim V-2023.12-SP1 linux64",
+    "executable_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+    "options": [
+      "-mode",
+      "spicexd",
+      "-format",
+      "psfascii",
+      "-mt",
+      "4"
+    ],
+    "delmax": "2.0000e-11",
+    "translator_sha256": "0413a959778c8d4e6acf81f1ceeb2ee037033c945934c7d286f607ccb298f1e4"
+  },
+  "model": "1.0 V nominal BSIM4 model family; see per-case model_sha256 and actual corner/V/T",
+  "variation": "nominal, no Monte Carlo sample",
+  "equivalent_mode": 0,
+  "rc": {
+    "reduction_ceiling_ohm": 20.0,
+    "short_ohm": 1.0,
+    "ground_coupling_f": 1e-17,
+    "via_scale": 1.0,
+    "supply_model": "extracted VDD/VSS mesh fed at every macro supply pin",
+    "frozen_cells": null
+  },
+  "sizing_lookup_sha256": "b40136e430462fe2f915428a1373f03fa726805190567896efe59489e8c51591",
+  "original_6t_evidence": {
+    "path": "docs/data/OVERLAPPED_RECOVERY_V2_2_9.json",
+    "sha256": "1be8b38a42edda3ccd9fa121eeb77bcd97531645342e8766b0a9599645ea805a"
+  },
+  "16x4": {
+    "macro": {
+      "layout_sha256": "d9cc6f6c11145ea39a595b03ec5e2a32b9973cbee1604744dfe8df285be0230d",
+      "dspf_sha256": "fb3df521736e6c1e8b73389b3a93b1662d4875e6d7068f87878737b4ae4803ea",
+      "schematic_source_sha256": "4a59025b1454d42b93bd08b9b3278fb115017b5dbd568428bd41c99dac3b1e58",
+      "drc_violations": 0,
+      "lvs": "CORRECT",
+      "extraction": "distributed R+C+CC",
+      "width_um": 35.947500000000005,
+      "height_um": 28.1125,
+      "area_um2": 1010.5741
+    },
+    "regenerated_geometry": {
+      "layers": 28,
+      "xor_differences": [],
+      "labels": 2511,
+      "label_differences": [],
+      "width_nm": 35947.50000000001,
+      "height_nm": 28112.5,
+      "new_gds": "52014bf97025362dcacb840f288e32537d49b6fe3dc7c81cc4a53923223b338e",
+      "original_gds": "d9cc6f6c11145ea39a595b03ec5e2a32b9973cbee1604744dfe8df285be0230d"
+    },
+    "base_devices": 1886,
+    "extracted_fingers": 2077,
+    "physical_supply_pins_fed": 10,
+    "incumbent_period_ns": 6.6,
+    "confirmed_period_ns": 5.75,
+    "confirmed_deadline_ns": 4.15,
+    "pilot": [
+      {
+        "case": "FFc_first_read",
+        "period_ns": 5.2,
+        "deadline_ns": 4.15,
+        "corner": "FF",
+        "vdd": 1.1,
+        "celsius": -40,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 1636,
+        "failures": [],
+        "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+        "translated_deck_sha256": "4b33721b6bccc605a418fac8b84e9c1ac3e0fdff1cc0b9d1624d4e5e2af029ac",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "read",
+              "row": 15,
+              "data": "0000"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "0000"
+            },
+            {
+              "op": "write",
+              "row": 15,
+              "data": "1010"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "1010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000"
+            }
+          ],
+          "column_sequence": [
+            3,
+            2,
+            2,
+            3,
+            3,
+            2,
+            2,
+            3
+          ],
+          "clock_duty": 0.7
+        },
+        "max_read_delay_ps": 827.044,
+        "max_write_occupancy_ps": 1196.219,
+        "max_read_occupancy_ps": 1298.258,
+        "decoder_setup_1_5_margin_ps": 10.72254234905282,
+        "restore_bound_ps": 1111.675
+      },
+      {
+        "case": "SS_reads",
+        "period_ns": 5.2,
+        "deadline_ns": 4.15,
+        "corner": "SS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 8,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 3091,
+        "failures": [],
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "translated_deck_sha256": "4c2f3455eb3e910f2224700cbefcdce7bb129049c2041c0e03078341024fdfca",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 15,
+              "data": "1010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "1111"
+            }
+          ],
+          "column_sequence": [
+            3,
+            2,
+            2,
+            3,
+            3,
+            2,
+            2,
+            3
+          ]
+        },
+        "max_read_delay_ps": 3215.979,
+        "max_write_occupancy_ps": 4449.499,
+        "max_read_occupancy_ps": 4860.204,
+        "stream": {
+          "passed": true,
+          "tolerance_ps": 40.0,
+          "uncertainty_basis": "two crossings bounded by the 20 ps maximum solver step",
+          "same_row_phase_growth": [
+            {
+              "first": 2,
+              "last": 4,
+              "growth_ps": -15.133301937369424
+            },
+            {
+              "first": 2,
+              "last": 6,
+              "growth_ps": -15.142016326862176
+            },
+            {
+              "first": 3,
+              "last": 5,
+              "growth_ps": 0.5075214323336468
+            },
+            {
+              "first": 3,
+              "last": 7,
+              "growth_ps": 0.735674748162296
+            },
+            {
+              "first": 4,
+              "last": 6,
+              "growth_ps": -0.008714389492752161
+            },
+            {
+              "first": 5,
+              "last": 7,
+              "growth_ps": 0.22815331582864928
+            }
+          ],
+          "stalled_recovery_to_admit_ps": [
+            335.9344567326334,
+            341.1231536988671,
+            348.48293305174593,
+            342.3018790714923,
+            347.2998862364111
+          ],
+          "scope": "finite six-read stream; not a proof for arbitrary stream length"
+        },
+        "restore_bound_ps": 4023.136
+      }
+    ],
+    "confirmation": [
+      {
+        "case": "FFc_first_read",
+        "period_ns": 5.75,
+        "deadline_ns": 4.15,
+        "corner": "FF",
+        "vdd": 1.1,
+        "celsius": -40,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 1636,
+        "failures": [],
+        "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+        "translated_deck_sha256": "02baf98c26c68536ed554e31cfe9d6b9da454e5155688d636c724265c2a4d504",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "read",
+              "row": 15,
+              "data": "0000"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "0000"
+            },
+            {
+              "op": "write",
+              "row": 15,
+              "data": "1010"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "1010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000"
+            }
+          ],
+          "column_sequence": [
+            3,
+            2,
+            2,
+            3,
+            3,
+            2,
+            2,
+            3
+          ],
+          "clock_duty": 0.7
+        },
+        "max_read_delay_ps": 827.616,
+        "max_write_occupancy_ps": 1196.38,
+        "max_read_occupancy_ps": 1297.662,
+        "decoder_setup_1_5_margin_ps": 10.666412283610606,
+        "restore_bound_ps": 1111.454
+      },
+      {
+        "case": "FFc_mixed",
+        "period_ns": 5.75,
+        "deadline_ns": 4.15,
+        "corner": "FF",
+        "vdd": 1.1,
+        "celsius": -40,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 1625,
+        "failures": [],
+        "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+        "translated_deck_sha256": "98fa0e101f0bd510bea90b6a74deab599735ec67fab44553d5098cbc55d57e2d",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 15,
+              "data": "1010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000"
+            },
+            {
+              "op": "write",
+              "row": 15,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "1010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000"
+            }
+          ],
+          "column_sequence": [
+            3,
+            2,
+            2,
+            3,
+            3,
+            2,
+            2,
+            3
+          ]
+        },
+        "max_read_delay_ps": 831.052,
+        "max_write_occupancy_ps": 1197.415,
+        "max_read_occupancy_ps": 1297.847,
+        "restore_bound_ps": 1117.346
+      },
+      {
+        "case": "FFc_reads",
+        "period_ns": 5.75,
+        "deadline_ns": 4.15,
+        "corner": "FF",
+        "vdd": 1.1,
+        "celsius": -40,
+        "cycles": 8,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 3091,
+        "failures": [],
+        "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+        "translated_deck_sha256": "f68d08a2d5c5441e287724581e26801c611b9f7ededcfadbc5dc42ab0fe36443",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 15,
+              "data": "1010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "1111"
+            }
+          ],
+          "column_sequence": [
+            3,
+            2,
+            2,
+            3,
+            3,
+            2,
+            2,
+            3
+          ]
+        },
+        "max_read_delay_ps": 846.225,
+        "max_write_occupancy_ps": 1197.415,
+        "max_read_occupancy_ps": 1298.208,
+        "stream": {
+          "passed": true,
+          "tolerance_ps": 40.0,
+          "uncertainty_basis": "two crossings bounded by the 20 ps maximum solver step",
+          "same_row_phase_growth": [
+            {
+              "first": 2,
+              "last": 4,
+              "growth_ps": -2.2247736965692297
+            },
+            {
+              "first": 2,
+              "last": 6,
+              "growth_ps": -1.1310061847846669
+            },
+            {
+              "first": 3,
+              "last": 5,
+              "growth_ps": -0.028468230342667766
+            },
+            {
+              "first": 3,
+              "last": 7,
+              "growth_ps": -0.00876782441403634
+            },
+            {
+              "first": 4,
+              "last": 6,
+              "growth_ps": 1.0937675117845629
+            },
+            {
+              "first": 5,
+              "last": 7,
+              "growth_ps": 0.019700405928631426
+            }
+          ],
+          "stalled_recovery_to_admit_ps": [],
+          "scope": "finite six-read stream; not a proof for arbitrary stream length"
+        },
+        "restore_bound_ps": 1117.856
+      },
+      {
+        "case": "FFc_seq",
+        "period_ns": 5.75,
+        "deadline_ns": 4.15,
+        "corner": "FF",
+        "vdd": 1.1,
+        "celsius": -40,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 1609,
+        "failures": [],
+        "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+        "translated_deck_sha256": "5cd23e38152b2ee893e1bf8181e826bad6bd4bdfe081a638c904e86aefc38aa3",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write"
+        },
+        "max_read_delay_ps": 848.557,
+        "max_write_occupancy_ps": 1197.962,
+        "max_read_occupancy_ps": 1297.795,
+        "restore_bound_ps": 1118.094
+      },
+      {
+        "case": "FFh_mixed",
+        "period_ns": 5.75,
+        "deadline_ns": 4.15,
+        "corner": "FF",
+        "vdd": 1.1,
+        "celsius": 125,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 1625,
+        "failures": [],
+        "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+        "translated_deck_sha256": "188409397bb9b04d95d58ed4d5b3a914f71d1be80a22760539caa0ea8c39e585",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 15,
+              "data": "1010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000"
+            },
+            {
+              "op": "write",
+              "row": 15,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "1010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000"
+            }
+          ],
+          "column_sequence": [
+            3,
+            2,
+            2,
+            3,
+            3,
+            2,
+            2,
+            3
+          ]
+        },
+        "max_read_delay_ps": 1920.067,
+        "max_write_occupancy_ps": 2746.873,
+        "max_read_occupancy_ps": 2986.388,
+        "restore_bound_ps": 2498.347
+      },
+      {
+        "case": "FFh_seq",
+        "period_ns": 5.75,
+        "deadline_ns": 4.15,
+        "corner": "FF",
+        "vdd": 1.1,
+        "celsius": 125,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 1609,
+        "failures": [],
+        "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+        "translated_deck_sha256": "77e377bf60a4a4e07e78874b8cfe0dffbad5e6dea7f633474e6f5638e528f660",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write"
+        },
+        "max_read_delay_ps": 1966.473,
+        "max_write_occupancy_ps": 2747.478,
+        "max_read_occupancy_ps": 2984.886,
+        "restore_bound_ps": 2498.421
+      },
+      {
+        "case": "FSh_mixed",
+        "period_ns": 5.75,
+        "deadline_ns": 4.15,
+        "corner": "FS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 1625,
+        "failures": [],
+        "model_sha256": "a52b2628861d90234cbac3b3a563936b3b6a7ac7aa06c4c79d8b0d5572793817",
+        "translated_deck_sha256": "76f26583e4c2ce9579f1f5582f7ee227cacbc3ba88a0ff4ffc615bb3ff731d41",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 15,
+              "data": "1010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000"
+            },
+            {
+              "op": "write",
+              "row": 15,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "1010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000"
+            }
+          ],
+          "column_sequence": [
+            3,
+            2,
+            2,
+            3,
+            3,
+            2,
+            2,
+            3
+          ]
+        },
+        "max_read_delay_ps": 2678.072,
+        "max_write_occupancy_ps": 3823.108,
+        "max_read_occupancy_ps": 4159.023,
+        "restore_bound_ps": 3466.606
+      },
+      {
+        "case": "FSh_seq",
+        "period_ns": 5.75,
+        "deadline_ns": 4.15,
+        "corner": "FS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 1609,
+        "failures": [],
+        "model_sha256": "a52b2628861d90234cbac3b3a563936b3b6a7ac7aa06c4c79d8b0d5572793817",
+        "translated_deck_sha256": "eb6fd8c54675e0d4ac566199cba70cb625e42655376072c3cf7ee6ef25b9a558",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write"
+        },
+        "max_read_delay_ps": 2777.052,
+        "max_write_occupancy_ps": 3825.726,
+        "max_read_occupancy_ps": 4156.046,
+        "restore_bound_ps": 3464.373
+      },
+      {
+        "case": "SFc_first_read",
+        "period_ns": 5.75,
+        "deadline_ns": 4.15,
+        "corner": "SF",
+        "vdd": 0.9,
+        "celsius": -40,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 1636,
+        "failures": [],
+        "model_sha256": "6d98211e064cd92931321e73404e145cafcc47f5f75a417f239292504e579f0f",
+        "translated_deck_sha256": "0449fe249ec1a0a753462a4a0002834a4ad89fd6d8f2a0af874fbe633511335e",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "read",
+              "row": 15,
+              "data": "0000"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "0000"
+            },
+            {
+              "op": "write",
+              "row": 15,
+              "data": "1010"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "1010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000"
+            }
+          ],
+          "column_sequence": [
+            3,
+            2,
+            2,
+            3,
+            3,
+            2,
+            2,
+            3
+          ],
+          "clock_duty": 0.7
+        },
+        "max_read_delay_ps": 1070.867,
+        "max_write_occupancy_ps": 1545.04,
+        "max_read_occupancy_ps": 1682.526,
+        "decoder_setup_1_5_margin_ps": 20.360434652645246,
+        "restore_bound_ps": 1407.963
+      },
+      {
+        "case": "SFc_mixed",
+        "period_ns": 5.75,
+        "deadline_ns": 4.15,
+        "corner": "SF",
+        "vdd": 0.9,
+        "celsius": -40,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 1625,
+        "failures": [],
+        "model_sha256": "6d98211e064cd92931321e73404e145cafcc47f5f75a417f239292504e579f0f",
+        "translated_deck_sha256": "b9341de8afd70d0ae095762260a38c6447925a56d6490ce558dc6c437308ad68",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 15,
+              "data": "1010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000"
+            },
+            {
+              "op": "write",
+              "row": 15,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "1010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000"
+            }
+          ],
+          "column_sequence": [
+            3,
+            2,
+            2,
+            3,
+            3,
+            2,
+            2,
+            3
+          ]
+        },
+        "max_read_delay_ps": 1070.958,
+        "max_write_occupancy_ps": 1545.21,
+        "max_read_occupancy_ps": 1682.566,
+        "restore_bound_ps": 1417.04
+      },
+      {
+        "case": "SFc_seq",
+        "period_ns": 5.75,
+        "deadline_ns": 4.15,
+        "corner": "SF",
+        "vdd": 0.9,
+        "celsius": -40,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 1609,
+        "failures": [],
+        "model_sha256": "6d98211e064cd92931321e73404e145cafcc47f5f75a417f239292504e579f0f",
+        "translated_deck_sha256": "a7b740dd861b1815680f53153df42122c52ad4452b4a6eee0f5717d5ecee4f43",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write"
+        },
+        "max_read_delay_ps": 1105.361,
+        "max_write_occupancy_ps": 1546.205,
+        "max_read_occupancy_ps": 1683.398,
+        "restore_bound_ps": 1418.806
+      },
+      {
+        "case": "SS_idle",
+        "period_ns": 5.75,
+        "deadline_ns": 4.15,
+        "corner": "SS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 8,
+        "waveform_passed": false,
+        "passed": false,
+        "strict_passed": false,
+        "checks": 3020,
+        "failures": [
+          "cycle1_idle_SEL0_settled",
+          "cycle1_idle_SEL0_line_tap2_settled",
+          "cycle1_idle_SEL1_settled",
+          "cycle1_idle_SEL1_line_tap2_settled",
+          "cycle3_idle_SEL0_settled",
+          "cycle3_idle_SEL0_line_tap2_settled",
+          "cycle3_idle_SEL1_settled",
+          "cycle3_idle_SEL1_line_tap2_settled"
+        ],
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "translated_deck_sha256": "60b35b6d22301d5e0ccae293c806d0c334ca70b057e47757a2a0b138e7307d4b",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 15,
+              "data": "1010"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "0000"
+            },
+            {
+              "op": "write",
+              "row": 15,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "1010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000"
+            }
+          ],
+          "column_sequence": [
+            3,
+            2,
+            2,
+            3,
+            3,
+            2,
+            2,
+            3
+          ]
+        },
+        "idle_audit": {
+          "passed": true,
+          "global_waveform_checks": 3020,
+          "original_failures": [
+            "cycle1_idle_SEL0_settled",
+            "cycle1_idle_SEL0_line_tap2_settled",
+            "cycle1_idle_SEL1_settled",
+            "cycle1_idle_SEL1_line_tap2_settled",
+            "cycle3_idle_SEL0_settled",
+            "cycle3_idle_SEL0_line_tap2_settled",
+            "cycle3_idle_SEL1_settled",
+            "cycle3_idle_SEL1_line_tap2_settled"
+          ],
+          "unexpected_failures": [],
+          "idle_cycles": [
+            {
+              "cycle": 1,
+              "csb_inactive_error_vdd": 0.0,
+              "quiet_peak_vdd": 0.018202044022222225,
+              "out_hold_excursion_vdd": 0.0003057291533111111,
+              "retained_cell_max_error_vdd": 0.0008626576666667107,
+              "select_settled_error_vdd": 3.244444444439054e-06
+            },
+            {
+              "cycle": 3,
+              "csb_inactive_error_vdd": 0.0,
+              "quiet_peak_vdd": 0.017868387488888887,
+              "out_hold_excursion_vdd": 0.00022738111111111594,
+              "retained_cell_max_error_vdd": 0.0008630847777778561,
+              "select_settled_error_vdd": 7.720666666766185e-06
+            }
+          ],
+          "rows_probed": 16,
+          "cells_probed": 64,
+          "scope": "All original pulse, WL, write, sense, retention, output and restore checks; CSB high sampled by the edge; no active WL, W_EN, s_en, access_phase or access_admit throughout idle, output and cell hold (0.1 VDD), and SEL stable from 0.15 period after the idle edge through the next capture."
+        }
+      },
+      {
+        "case": "SS_mixed",
+        "period_ns": 5.75,
+        "deadline_ns": 4.15,
+        "corner": "SS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 1625,
+        "failures": [],
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "translated_deck_sha256": "9b6661233a81514c838ac0de92b4caccacccd85feb35b2c78c13f5b2fd6a0601",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 15,
+              "data": "1010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000"
+            },
+            {
+              "op": "write",
+              "row": 15,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "1010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000"
+            }
+          ],
+          "column_sequence": [
+            3,
+            2,
+            2,
+            3,
+            3,
+            2,
+            2,
+            3
+          ]
+        },
+        "max_read_delay_ps": 3107.188,
+        "max_write_occupancy_ps": 4449.552,
+        "max_read_occupancy_ps": 4855.257,
+        "restore_bound_ps": 4019.358
+      },
+      {
+        "case": "SS_reads",
+        "period_ns": 5.75,
+        "deadline_ns": 4.15,
+        "corner": "SS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 8,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 3091,
+        "failures": [],
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "translated_deck_sha256": "0f4fe7cf31e1ebb2980f259474ca0bd59384fcd54efd1f78c1dd54f969a1bf59",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 15,
+              "data": "1010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "1111"
+            }
+          ],
+          "column_sequence": [
+            3,
+            2,
+            2,
+            3,
+            3,
+            2,
+            2,
+            3
+          ]
+        },
+        "max_read_delay_ps": 3227.395,
+        "max_write_occupancy_ps": 4449.552,
+        "max_read_occupancy_ps": 4855.641,
+        "stream": {
+          "passed": true,
+          "tolerance_ps": 40.0,
+          "uncertainty_basis": "two crossings bounded by the 20 ps maximum solver step",
+          "same_row_phase_growth": [
+            {
+              "first": 2,
+              "last": 4,
+              "growth_ps": -2.8102098474982995
+            },
+            {
+              "first": 2,
+              "last": 6,
+              "growth_ps": -2.767608524654179
+            },
+            {
+              "first": 3,
+              "last": 5,
+              "growth_ps": -0.018083608927327077
+            },
+            {
+              "first": 3,
+              "last": 7,
+              "growth_ps": 0.21984867740252412
+            },
+            {
+              "first": 4,
+              "last": 6,
+              "growth_ps": 0.04260132284412066
+            },
+            {
+              "first": 5,
+              "last": 7,
+              "growth_ps": 0.2379322863298512
+            }
+          ],
+          "stalled_recovery_to_admit_ps": [],
+          "scope": "finite six-read stream; not a proof for arbitrary stream length"
+        },
+        "restore_bound_ps": 4020.311
+      },
+      {
+        "case": "SS_seq",
+        "period_ns": 5.75,
+        "deadline_ns": 4.15,
+        "corner": "SS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 1609,
+        "failures": [],
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "translated_deck_sha256": "82230f550bd6039adeead7d212382a32ee6e44c54530a72717e75b12f828883b",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write"
+        },
+        "max_read_delay_ps": 3231.461,
+        "max_write_occupancy_ps": 4453.055,
+        "max_read_occupancy_ps": 4851.584,
+        "restore_bound_ps": 4016.445
+      },
+      {
+        "case": "SS_hold",
+        "period_ns": 5.75,
+        "deadline_ns": 4.15,
+        "corner": "SS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 8,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 3020,
+        "failures": [],
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "translated_deck_sha256": "6c289b928183e58d2a2b63855e82ea7d548e920399dd9a7475be4c4a885aa477",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 15,
+              "data": "1010"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "0000"
+            },
+            {
+              "op": "write",
+              "row": 15,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "1010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000"
+            }
+          ],
+          "column_sequence": [
+            3,
+            3,
+            2,
+            2,
+            3,
+            2,
+            2,
+            3
+          ]
+        },
+        "max_read_delay_ps": 3230.069,
+        "max_write_occupancy_ps": 4454.024,
+        "max_read_occupancy_ps": 4855.335,
+        "restore_bound_ps": 4019.679
+      },
+      {
+        "case": "SS_masked",
+        "period_ns": 5.75,
+        "deadline_ns": 4.15,
+        "corner": "SS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 8,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 3039,
+        "failures": [],
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "translated_deck_sha256": "cb38eab860dfafdc9c0bc56ff5bb7732e28d160b1d119ac24bf4a13cf61db561",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 15,
+              "data": "1010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "1010",
+              "masked_write": true
+            },
+            {
+              "op": "write",
+              "row": 15,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "1010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000"
+            }
+          ],
+          "column_sequence": [
+            3,
+            2,
+            2,
+            2,
+            3,
+            2,
+            2,
+            3
+          ]
+        },
+        "max_read_delay_ps": 3229.373,
+        "max_write_occupancy_ps": 4455.678,
+        "max_read_occupancy_ps": 4855.027
+      },
+      {
+        "case": "SS_stopped",
+        "period_ns": 5.75,
+        "deadline_ns": 4.15,
+        "corner": "SS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 1686,
+        "failures": [],
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "translated_deck_sha256": "897246850cb018e1445a4d78a32446342a199763754207f7f5432be6a0ef6828",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 15,
+              "data": "1010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "0101"
+            },
+            {
+              "op": "read",
+              "row": 15,
+              "data": "1111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "0000"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "0000"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "0000"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "0000"
+            }
+          ],
+          "column_sequence": [
+            3,
+            2,
+            2,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "stop_clock_after": 4
+        },
+        "max_read_delay_ps": 3109.08,
+        "max_write_occupancy_ps": 4449.891,
+        "max_read_occupancy_ps": 4856.707
+      }
+    ]
+  },
+  "64x256": {
+    "macro": {
+      "layout_sha256": "085b36be645c00bbc89a44bec324cf53f10ea4a81085dcba06dd9d89cb4e03cd",
+      "dspf_sha256": "9aa6cf310ec5c8ac2293c1daedcdbd64c927c37768fe487c0fd4b044bd8d898e",
+      "schematic_source_sha256": "6f814d856ab68944a4332e6afd9835882098918ea4b73b0b9a90abcd4c9d7dd2",
+      "drc_violations": 0,
+      "lvs": "CORRECT",
+      "extraction": "distributed R+C+CC",
+      "width_um": 346.39250000000004,
+      "height_um": 46.4175,
+      "area_um2": 16078.6739
+    },
+    "base_devices": 116274,
+    "sizing_lookup_sha256": "b40136e430462fe2f915428a1373f03fa726805190567896efe59489e8c51591",
+    "original_campaign": "w10o_c64x256_C13p05",
+    "independent_stream_check": {
+      "passed": true,
+      "tolerance_ps": 40.0,
+      "uncertainty_basis": "two crossings bounded by the 20 ps maximum solver step",
+      "same_row_phase_growth": [
+        {
+          "first": 2,
+          "last": 4,
+          "growth_ps": -16.429795387700096
+        },
+        {
+          "first": 2,
+          "last": 6,
+          "growth_ps": -16.196508002657765
+        },
+        {
+          "first": 3,
+          "last": 5,
+          "growth_ps": 0.21594387791583358
+        },
+        {
+          "first": 3,
+          "last": 7,
+          "growth_ps": 0.11884348522062282
+        },
+        {
+          "first": 4,
+          "last": 6,
+          "growth_ps": 0.23328738504233115
+        },
+        {
+          "first": 5,
+          "last": 7,
+          "growth_ps": -0.09710039269521076
+        }
+      ],
+      "stalled_recovery_to_admit_ps": [],
+      "scope": "finite six-read stream; not a proof for arbitrary stream length"
+    },
+    "incumbent_period_ns": 14.75,
+    "candidate_period_ns": 13.05
+  },
+  "128x256": {
+    "macro": {
+      "layout_sha256": "2e38f7f73dededb77c284dfd8e8368b0af13ba8286a8feee0dbf4bad818272e1",
+      "dspf_sha256": "367f3d2923c095c88c8a683ad6636344c83f1dd92c71cca93533fec916541e84",
+      "schematic_source_sha256": "2dfe6b84d93bb57b1db34f6fd1b1572baf6de3d890d794cd7ee6aee0234cf495",
+      "drc_violations": 0,
+      "lvs": "CORRECT",
+      "extraction": "distributed R+C+CC",
+      "width_um": 351.81250000000006,
+      "height_um": 72.9975,
+      "area_um2": 25681.433
+    },
+    "base_devices": 216700,
+    "sizing_lookup_sha256": "b40136e430462fe2f915428a1373f03fa726805190567896efe59489e8c51591",
+    "original_campaign": "x10o_c128x256_C14p00",
+    "independent_stream_check": {
+      "passed": true,
+      "tolerance_ps": 40.0,
+      "uncertainty_basis": "two crossings bounded by the 20 ps maximum solver step",
+      "same_row_phase_growth": [
+        {
+          "first": 2,
+          "last": 4,
+          "growth_ps": 1.2572734475209018
+        },
+        {
+          "first": 2,
+          "last": 6,
+          "growth_ps": 1.3368426709946561
+        },
+        {
+          "first": 3,
+          "last": 5,
+          "growth_ps": 0.05176648732026479
+        },
+        {
+          "first": 3,
+          "last": 7,
+          "growth_ps": -0.0015834300706956128
+        },
+        {
+          "first": 4,
+          "last": 6,
+          "growth_ps": 0.07956922347375439
+        },
+        {
+          "first": 5,
+          "last": 7,
+          "growth_ps": -0.0533499173909604
+        }
+      ],
+      "stalled_recovery_to_admit_ps": [],
+      "scope": "finite six-read stream; not a proof for arbitrary stream length"
+    },
+    "incumbent_period_ns": 14.75,
+    "candidate_period_ns": 14.0,
+    "additional_runs": []
+  }
+}
