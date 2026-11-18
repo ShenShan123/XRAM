@@ -166,7 +166,7 @@ class DriverSizes:
                 raise ValueError('Frozen driver sizes require the current delay sizing profile')
         requested_speedup = _self_timed_control(options, cell_type, mux)
         if (requested_speedup != self.access_speedup
-                or _recovery_overlap(options, requested_speedup) != self.recovery_overlap):
+                or _recovery_overlap(options, requested_speedup, cell_type) != self.recovery_overlap):
             raise ValueError('Frozen driver sizes belong to a different control architecture')
         if 'compact_control' in options:
             if options['compact_control'] != self.compact_control:
@@ -331,14 +331,14 @@ def _replica_reference(value: object, where: str) -> dict:
     return value
 
 
-def _recovery_overlap(options: dict, access_speedup: bool, table: dict | None = None) -> bool:
-    """The explicit option, else on for compact self-timed lookups with overlap references."""
+def _recovery_overlap(options: dict, access_speedup: bool, cell_type: str, table: dict | None = None) -> bool:
+    """Only 6T defaults to its characterized compact overlap references."""
     if 'recovery_overlap' in options:
         value = options['recovery_overlap']
         if type(value) is not bool:
             raise ValueError('recovery_overlap must be boolean')
         return value
-    if not (access_speedup is True and options.get('compact_control') is True
+    if not (cell_type == 'SRAM_6T_CELL' and access_speedup is True and options.get('compact_control') is True
             and options.get('mode', 'lookup') == 'lookup'):
         return False
     table = load_lookup(options.get('lookup')) if table is None else table
@@ -645,7 +645,7 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
     k_w = _positive("k_w", options.get("k_w", _RULES['k_w']))
     pre_min = _positive("pre_min", options.get("pre_min", _RULES['pre_min']))
     access_speedup = _self_timed_control(options, cell_type, mux, lookup)
-    recovery_overlap = _recovery_overlap(options, access_speedup, lookup)
+    recovery_overlap = _recovery_overlap(options, access_speedup, cell_type, lookup)
     replica = dict(_mapping(options.get("replica", {})))
     if replica.keys() - {"K", "N", "matched", "cell_type"}:
         raise ValueError("replica accepts only K, N, matched and cell_type")
