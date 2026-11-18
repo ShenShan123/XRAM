@@ -914,9 +914,17 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
 # Routed frames for the taller 10T array, keyed by the unchanged controller.
 # The other characterized shapes retain their existing frame selection.
 _10T_AREA_FRAMES = {
-    (32, 32, '6cc8553f5d6bcfdafabd667857fda8d43dcbe560035c569ff0e8d5d5197c091d'): (3400., 0., 2200.),
     (64, 64, '4d898ed926de436dde9f96f827f0e185d7e177547419b5fdef531092fcd23a37'): (3500., 0., 7000.),
     (256, 256, '9b94196439c710a22fb52bf9457d4743c51591e77cc726b98324b2e7cbb34506'): (0., 4500., 8000.),
+}
+
+
+# At 32x32 both controller and peripheral geometry determine the narrow frame.
+_10T_32_FRAMES = {
+    ('6cc8553f5d6bcfdafabd667857fda8d43dcbe560035c569ff0e8d5d5197c091d',
+     'e355abcbbf329bc62a07949b21ec038747bee54070f25a7eeabd09f748d44a9b'): (3400., 0., 2200.),
+    ('4787c6a873c6191894df57605f06171df4292890a2b4aa0477e5787327f81618',
+     '53923a22fde0ee8a397f09d43ae877b85965b75f53e18dc7ecced90ec2b15359'): (3400., 0., 1700.),
 }
 
 
@@ -925,11 +933,8 @@ def _source_area_frame(component: Component, rows: int, cols: int, ten: bool,
     if ten:
         # A new 10T controller must fit against its actual bank geometry.
         # The 6T recipe has different array pitch and replica clearance.
-        # The 32x32 completion controller also fits a narrow frame with the
-        # 270 nm column mux. The 135 nm bank shares its controller identity.
-        if (component.identity == '4787c6a873c6191894df57605f06171df4292890a2b4aa0477e5787327f81618'
-                and bank_identity == '53923a22fde0ee8a397f09d43ae877b85965b75f53e18dc7ecced90ec2b15359'):
-            return 3400., 0., 1700.
+        if (rows, cols) == (32, 32):
+            return _10T_32_FRAMES.get((component.identity, bank_identity))
         return _10T_AREA_FRAMES.get((rows, cols, component.identity))
     return _area_frame(component, rows, cols)
 
