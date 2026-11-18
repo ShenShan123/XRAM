@@ -1,344 +1,295 @@
-# V2.2.9 overlapped-recovery TIME_CONTROL (cycle = access time)
+# V2.2.9 overlapped-recovery TIME_CONTROL (cycle ≈ access time)
 
-**Status: in progress, not released (November 2026).** The `ov12` overlap
-macros (read-completion latch, array VDD strap) pass their full
-post-layout matrices at 6.55 / 4.25 ns (32×32), 7.70 / 5.10 ns (64×64) and
-10.20 / 7.15 ns (128×128) and 16.90 / 12.20 ns (256×256, with the
-0.97 VDD restore level adopted for the leakage-limited 125 °C plateau that
-V2.2.9 shares); both 512-row macros are physically verified and untimed. Production timing and sizing tables are unchanged, and overlap
-stays off by default (see [open items](#open-items-next-round)).
+**Status (2026-11-14): default controller for compact 2:1-mux 6T layouts.**
+Every joint timing class from 32×32 to 512×256 has a post-layout clock measured
+on an extracted macro (FineSim `spicexd`, nominal devices, finite corner
+screen). `sizing.recovery_overlap: false` keeps the V2.2.9
+recovery-before-capture controller. The result is a functional/timing screen
+of the stated scope, not foundry signoff or yield qualification.
 
-The user directed that the compact 6T clock equal the actual access time:
-an access completes in one cycle and the clock's low phase is no longer
-spent idle on recovery. The V2.2.9 self-timed controller completes an
-access independently of clock fall, but its clock budget still requires the
-bitlines, enables and every completion timer to be recovered **before the
-next capture**. In the extracted 32×32 macro at SS 0.9 V 125 °C, read data
-reach OUT about 3.5 ns after capture, while bitline restore ends about
-6.1 ns after capture (6.90 ns clock). At 128×128 the shipped 15.85 ns clock
-leaves about 5 ns idle after restore.
+The user directed that the compact 6T clock follow the actual access time: an
+access completes in one cycle and the clock's low phase is no longer spent idle
+on recovery. The V2.2.9 self-timed controller completes an access independently
+of clock fall, but its clock budget still requires the bitlines, enables and
+every completion timer to be recovered **before the next capture**. The
+overlapped-recovery controller lets the next capture, decode and setup proceed
+while the previous access recovers, and admits the next access to the array
+only once it has recovered.
 
-`recovery_overlap=True` (sizing option; architecture
-`v2.2.9-overlapped-recovery-1:compact`) lets the next capture follow an
-access's completion while its recovery continues. A write starts its bitline
-restore as soon as its WL is physically off. A read starts it once its sense
-amplifiers are released. The V2.2.9 controller, its decks, its circuit
-parameters and its generated layouts are unchanged when the option is false.
+Reads still limit the cycle: a read restores its bitlines only after sensing,
+so the clock is 1.3–1.6× the read deadline (V2.2.9: 1.7–2.0×). Against the
+V2.2.9 table the clock is 4% shorter at 32×32, 26% at 64×64, 37% at 128×128,
+37% at 256×256 and 30% at 512×256.
 
 ## Architecture
 
 | Signal | Role |
 |---|---|
-| `access_phase` | Unchanged register: captured on rising `clk_buf`, cleared by `access_done`. Decoder setup (`access_settled`) still starts from it, so it overlaps the previous access's recovery. |
+| `access_phase` | Register captured on rising `clk_buf`, cleared by `access_done`. Decoder setup (`access_settled`) starts from it, so it overlaps the previous access's recovery. |
 | `recovered` | NOR set/reset latch. Reset by the `access_done` pulse; set by `recovery_ready`. |
-| `recovery_ready` | `restore_ready & pre_on_settled & iso_released`: the replica bitline back high (`rbl_delay` low) for `restore_stages`, far PRE on for the PRE-off guard's stages (that guard's settled-on node, so it has reset), and far ISO released. |
-| `access_admit` | `access_phase & recovered`. Everything that touches the array starts here: PRE release, write isolation, the request. |
-| `access_request` | The PRE-off guard of `access_admit` (far PRE observed off). It falls when PRE turns on again mid-access, so every state that must outlive it is latched. |
-| `read_done`, `read_end`, `write_done` | NOR latches. `read_done` (replica trigger) stops the read WL and asserts ISO; `read_end` (far `s_en` resolution timer) ends `s_en`; `write_done` (far-WL completion timer) stops the write WL. They clear with the admitted phase. |
-| `PRE` | On when `!(access_phase & recovered & !write_done) & pre_ready & sense_released`, with `sense_released = !read_done & !sen_far`. A write's PRE turns on as soon as its WL is physically off (`pre_ready`), while the write drivers release. A read's PRE waits until `read_done` has cleared and far `s_en` is off. PRE turns off when the next access is admitted. |
-| `W_EN` | `(we & request & pre_off_ready) | (write_tail & iso_ready)`, with `write_tail = write_done & !wl_en & pre_ready`: drive from far PRE off, then through the observed WL tail. |
-| `access_done` | `(read_complete | write_complete) & access_admit`. A read completes once far `s_en` has fired and its WL is physically off; a write once `write_done` and its WL is off. Clearing the phase drops `access_admit`, which ends the pulse before the next capture. |
-
-The replica column swings fully in every access and its precharge sits at
-the far end of the PRE line. In the extracted 32×32 macro it restores no
-earlier than any data bitline at every corner; `rbl_delay` falls 14–64 ps
-before the last data bitline reaches 98 %. `restore_stages` covers only that
-gap, so restore detection tracks the physical restore instead of a fixed
-worst-corner chain. A fixed PRE-on chain would need about 20 delay stages at
-FF −40 °C (wire-limited restore) and waste about 0.45 ns at SS.
+| `recovery_ready` | `restore_ready & pre_on_settled & iso_released`: the replica bitline back high (`rbl_delay` low) for `restore_stages`, far PRE on for the PRE-off guard's stages, and far ISO released. |
+| `access_admit` | `access_phase & recovered`. PRE release, write isolation and the request start here. |
+| `access_request` | The PRE-off guard of `access_admit` (far PRE observed off). It falls when PRE turns on again mid-access, so state that must outlive it is latched. |
+| `read_done`, `read_end`, `write_done`, `read_fired_held` | NOR latches. `read_done` (replica trigger) stops the read WL and asserts ISO; `read_end` (far `s_en` resolution timer) ends `s_en`; `write_done` stops the write WL; `read_fired_held` keeps the far `s_en` firing until completion. They clear with the admitted phase. |
+| `PRE` | On when `!(access_phase & recovered & !write_done) & pre_ready & sense_released`, with `sense_released = !read_done & !sen_far`. A write's PRE turns on once its WL is physically off; a read's once far `s_en` is off. PRE turns off at the next admission. |
+| `W_EN` | `(we & request & pre_off_ready) | (write_tail & iso_ready)`: drive from far PRE off, then through the observed WL tail. |
+| `access_done` | `(read_complete | write_complete) & access_admit`. A read completes from the held far `s_en` firing once its WL is off; a write once `write_done` and its WL are off. |
 
 Validation in `TIME_CONTROL`: overlap requires compact self-timed control;
 `restore_stages` is a positive even integer; the isolation guard may not be
-longer than the PRE-off guard (a following write settles PRE off at least as
-long as ISO assertion); the write-drive guard may not exceed twice the PRE-off
-guard (it must reset within the PRE-on and PRE-off settling before the next
-drivers).
+longer than the PRE-off guard; the write-drive guard may not exceed twice the
+PRE-off guard.
 
-## Hazards closed by construction
+**Read-completion latch.** The first 256×256 FF 1.1 V −40 °C sequence hung on
+both reads: `read_complete` was AND(read_fired, pre_ready, we_bar), and the far
+`s_en` pulse (345 ps) ended before the 44-stage WL-off guard released. The
+fired state is now latched. The shipped V2.2.9 controller had the same gate on
+`read_resolved`; it carries the equivalent `read_held` latch.
 
-* **Lost or merged accesses.** The completion pulse ends before the next
-  capture can be accepted; a capture during an unfinished access is reported
-  by the scorer (`admitted_before_next_capture`).
-* **Address/data/write-request change during the previous access.** Both
-  wordlines are physically off at completion; write drive lives inside the
-  admitted request, so a new `we`, data or address cannot drive the old row.
-* **Stale completion timers.** Completion guards reset immediately when their
-  sources fall, and completion is qualified by the admitted phase.
+## Hazards and what holds them
+
+* **Lost or merged accesses.** The completion pulse ends before the next capture
+  can be accepted; the scorer reports a capture during an unfinished access.
+* **Address, data or request change during the previous access.** Both
+  wordlines are physically off at completion, and write drive lives inside the
+  admitted request.
 * **Guards reused before reset.** The next admission waits for the PRE-off
-  guard's settled-on node; the isolation and write-drive guards are bounded
-  by the PRE-off settling (validation above).
-* **Sensing during restore.** PRE never overlaps an on WL or `s_en`.
-  `sense_released` holds PRE off until the sense amplifiers are released.
-  An earlier netlist (ov9) turned PRE on mid-sense with ISO asserted. That
-  passed at 32 and 64 rows. In the extracted 128×128 macro at SS, the
-  precharge current compressed the sense amplifiers' local supply by 155 mV
-  (V2.2.9: 35 mV). Resolution slowed about six times, and read completion
-  margin fell to −115 ps (SS seq and mixed at 13 ns). Writes keep the
-  overlap of PRE with the write-driver release.
+  guard's settled-on node; the isolation and write-drive guards are bounded by
+  the PRE-off settling.
+* **Sensing during restore.** PRE never overlaps an on WL or `s_en`
+  (`sense_released`). An earlier netlist turned PRE on mid-sense; at 128×128 SS
+  the precharge current compressed the sense amplifiers' supply by 155 mV and
+  read completion margin fell to −115 ps.
+* **Restore before the next access — held by the clock from 256 rows.**
+  `recovered` follows the replica bitline. Through 128 rows it implies restored
+  data bitlines (stalled read streams pass every restore-level check). At 256
+  rows a stalled admission found the far bitlines at 0.952–0.959 VDD: the
+  replica detector (`rbl_delay` plus 16 stages) fires before the RC tail ends.
+  Reads still sense correctly and the 0.95 VDD contract holds there
+  (0.002–0.009 VDD above it); the clock budget adds the measured restore to
+  0.96 VDD (below). Longer `restore_stages` for tall classes are an open item.
 
-## Waveform contract (scorer)
+## Waveform contract
 
-`tests/spice/phased_waveforms.py` keeps every V2.2.9 predicate; with
-`recovery_overlap` it changes only where the contract moved:
+`tests/spice/phased_waveforms.py` scores every trace twice.
 
-* array, enable, retention and pulse checks use access windows from capture
-  to the next access's admission; clock and phase checks keep capture windows;
-* the phase register and `access_done` are idle at every capture; the
-  previous access's recovery state, guards and bitline restore are checked at
-  the next admission (restore within 0.03 VDD; 0.02 until the 256-row
-  hot-corner plateau finding below);
-* PRE never overlaps a WL or `s_en`, and may overlap `W_EN` only with no WL
-  on (the ov9 ISO exception is removed; as a negative control, an ov9
-  32×32 SS trace fails this rule with six PRE-exclusion failures);
-* read resolution and hold are measured at `read_end`;
-* the access deadline is the cycle itself.
+* **Strict pass** (0.1 / 0.9 VDD), unchanged. Its verdict is kept under
+  `strict`, and its metrics (margins, crossings) are the published metrics.
+* **Contract pass** (the verdict). Control-signal ordering, settlement and pulse
+  counts use the device-off level `CONTROL_OFF` = 0.2 VDD (0.8 VDD for
+  PMOS-gated controls). At FF 1.1 V 125 °C a 180 nm/50 nm device conducts 1% of
+  its on-current at 0.20 VDD overdrive (NMOS) and 0.18 VDD (PMOS); the strict
+  0.1 VDD level is 0.1%. Small overlaps and unsettled tails on slow edges
+  therefore pass. Examples: ISO releasing while a far `W_EN` tail is still at
+  0.11 V; a 0.107 VDD coupling bump on a far ISO tap; PRE rippling about
+  0.9 VDD.
+* **Strict in both passes:** unselected wordlines (0.1 VDD), `W_EN`/`s_en`
+  exclusion, write-completion WL edges, cell retention, OUT and sense data,
+  and bitline restore (far bitlines within 0.05 VDD at the next admission;
+  replica reset 0.95 VDD).
+* **Edge hysteresis.** A repeat crossing counts only after the waveform returns
+  0.05 VDD past the level, so a tail rippling a few mV about a threshold is one
+  edge. Example: `access_phase` clearing at 512×64 SS (0.091 → 0.122 VDD).
+* **Restore level.** The precharged far-bitline plateau at 125 °C is
+  leakage-limited to 0.980–0.985 VDD at 256 rows and 0.964–0.970 VDD at 512
+  rows, and a coupling dip of about 4 mV lasting about 100 ps reaches the next
+  admission (512×256 FF 125 °C mixed: 0.9599 VDD there, 0.9640 VDD 0.2 ns
+  before). The precharge is kept as is, and restore is checked at 0.95 VDD
+  (user decisions; the cycle budget keeps the 0.96 VDD crossing).
 
-V2.2.9 traces rescore identically (checks, failures and metrics). Negative
-controls: bypassing the `recovered` interlock, and clocks shorter than the
-access occupancy, fail.
+This follows the user's direction (2026-11-13): *"loose some guards that are
+not critical, which we allow to small overlap or unstable settlement. We hope
+the TIME_CONTROL design should be as simple as possible."* No controller logic
+was added for the contract change; only per-class stage counts and sizing.
+
+Negative controls still fail under the contract: overlap 32×256 with the
+square-anchor sizing (unselected WL glitch), the 512×256 controller with a
+22-stage enable-off guard (ISO release 25 ps before far `W_EN` off at
+FF −40 °C) and overlap 64×256 / 128×256 with row-class sizing (ISO release
+170 / 95 ps early). V2.2.9 traces simulated before the
+`read_held` latch (and the ov11 overlap traces) lack that probe and keep their
+original scorer verdicts.
+
+## Sizing references
+
+`layout_sizing_lookup.json` carries `overlapped_recovery_references`; an array
+takes the smallest covering class:
+
+| Class | Read / write completion | Restore | WL-off / enable-off guards |
+|---|---|---|---|
+| 32×32 | 12 / 4 | 8 | 2 / 2 |
+| 64×64 | 12 / 4 | 10 | 4 / 4 |
+| 128×128 | 12 / 4 | 12 | 8 / 8 |
+| 256×256 | 12 / 30 | 16 | 22 / 22 |
+| 512×32, 512×64, 512×128 | 12 / 30 | 16 | 22 / 22 |
+| 512×256 | 12 / 30 | 16 | 22 / **30** |
+| 512×512 (outside the envelope) | 12 / 30 | 16 | 32 / 32 |
+
+The explicit 512×32/64/128 entries keep those classes at their former
+(512×256-derived) values. The 512×256 enable-off guard grew from 22 to 30
+stages for its ISO-release margin (above); it also covers 264×132, 384×192 and
+504×252.
+
+Peripheral sizing (`self_timed_joint_sizing`) is shared with the V2.2.9
+controller. 64×256 and 128×256 now use the 256×256 square's PRE2,
+write-driver input 1 / output 4 and two-unit delay drivers. With the row-class
+PRE4 / 2 / 8 their 256-column PRE and `W_EN` edges were slow enough that ISO
+released 95–170 ps before far `W_EN` was off at FF −40 °C. The override also
+shortens read occupancy (20% in a 32×256 test). Short wide classes keep row-class sizes:
+applied to 32×256, the faster delay chain let unselected wordlines glitch with
+only two decoder setup stages.
 
 ## Layout
 
-The overlap controller has more latches and settled guards than the V2.2.9
-controller. Through 256 rows (≤ 8 address bits), its whole feedback graph
-stays in the band below the array instead of spilling into decoder lanes.
-With lane spill, the 64/128/256-row frames did not route in 8 h.
+The overlap controller has more latches and settled guards than V2.2.9. Its
+whole feedback graph stays in the band below the array through 512 rows (lane
+spill did not route). Band cells keep 80 nm spacing through 256 rows (130 nm at
+16 rows, 30 nm at 512 rows). The frame is at least 24.5 µm wide: narrower
+16–32-row frames (22.2–23.6 µm) needed 400–500 rip-ups and did not finish
+within 90 min, while at 24.5 µm they route in under 60. If a frame candidate
+fails to route, generation tries the next candidate by estimated area. A
+256×64 frame failed its first two candidates on one `clk_buf` terminal and
+routed in the third.
 
-In that band, logic cells keep `time_control.OVERLAP_CELL_SPACE` = 80 nm
-between neighbours (V2.2.9: 30 nm). The gap is filled with wells and M1
-rails. Packed at 30 nm, the PRE-after-sense netlist (ov10) routed at 128 and
-256 rows, but the 32- and 64-row controllers did not route in 42 h
-(22 and 15 restarts of 400 rip-ups). The 64-row case alternated between two
-nets of one gate, `Xwrite_prepare`. That gate sat at the frame's right edge
-beside a blockage, so its `access_admit` input and `write_prepare_bar`
-output competed for the same few escape tracks. The 25 extra frame tracks
-that ov9 used are removed; the spacing gives the room instead. Every macro
-below routes in its first deterministic attempt. Each passes DRC 0, LVS
-CORRECT and R+C+CC extraction (Calibre, unchanged kit deck):
+The size sweep ([LAYOUT_SIZE_SWEEP_V2_2_9.json](../../data/LAYOUT_SIZE_SWEEP_V2_2_9.json))
+covers 47 sizes per controller: rows 16–512, columns 4–512, every power-of-two
+class and off-grid sizes. All 94 complete macros pass DRC 0 / LVS CORRECT with
+R+C+CC extraction in their first routing attempt (at most 90 rip-ups). Square
+anchors:
 
-| Array | V2.2.9 area (µm²) | Overlap area (µm²) | Change | Rip-ups | Layout time |
-|---|---:|---:|---:|---:|---:|
-| 32×32 | 2,216.93 | 2,264.63 | +2.2% | 154 | 23 min |
-| 64×64 | 5,105.64 | 5,081.58 | −0.5% | 76 | 18 min |
-| 128×128 | 13,782.03 | 14,157.62 | +2.7% | 23 | 13 min |
-| 256×256 | 43,857.04 | 44,630.51 | +1.8% | 12 | 27 min |
+| Array | V2.2.9 area (µm²) | Overlap area (µm²) | Change |
+|---|---:|---:|---:|
+| 32×32 | 2,216.93 | 2,295.25 | +3.5% |
+| 64×64 | 5,105.64 | 5,081.58 | −0.5% |
+| 128×128 | 13,782.03 | 14,157.62 | +2.7% |
+| 256×256 | 43,857.04 | 44,630.51 | +1.8% |
+| 512×256 | 81,750.6 | 88,502.2 | +8.3% |
 
-The 64×64 overlap macro comes out smaller than the V2.2.9 build; the frame
-difference was not analysed. The gap filler has to match the
-spacing. A first build kept the 30 nm well/rail filler with 80 nm spacing;
-it failed Well.2, Well.4 and Metal1.2 (987–2,243 results per macro).
-
-Spacings of 100, 130 and 230 nm also routed at 32 and 64 rows, at equal or
-larger area. 130 nm without extra tracks failed the macro route-spacing
-check at 64 rows.
-
-The pin-access reservation (all accesses first, then a free M5 point
-above each M4 pin) was scoped to overlap controllers while the V2.2.9
-layouts were frozen (with it the V2.2.9 128×128 build diverged by one
-rip-up, and the earlier tree reproduced the ccd45b4 32/64/128 layouts
-geometrically). The V2.2.9 controller now carries the read-completion
-latch, so its layouts change anyway, and under the in-order rule its 64-
-and 128-row frames raised a fixed-access conflict (`A_dff3` against
-`Xpre/b0`); both controllers now use the reserve-all-first rule.
-
-**512 rows route in the band.** With lane spill the ov10 512×256
-controller restarted twice in 42 h without routing (512×512: eight
-restarts), and ov9 512×256 had not finished after 11 h. The band rule now
-covers nine address bits (`_place_centre`, 30 nm spacing from
-`_band_space`): the whole 512×256 controller sits in the band, routes in
-67 min with no rip-ups, and the macro passes DRC 0, LVS CORRECT and R+C+CC
-extraction. Its frame is 74.2 µm wide and 43.7 µm tall; the macro is
-88,013.3 µm², **+7.7%** vs V2.2.9 (81,750.6). The cost is the frame height:
-the 43.7 µm frame reaches 10.1 µm below the column periphery, which adds
-height across the full macro width, and the centre band widens by 11.0 µm.
-An earlier experiment with 25 extra routing tracks gave 88,609 µm². Under
-the same rule 512×512 routes in 115 min with 7 rip-ups and passes DRC 0,
-LVS CORRECT and extraction at 164,521.9 µm², **+6.3%** vs V2.2.9
-(154,730.9). Both macros carry the array VDD strap of the 512×256 supply
-fix (see [ACCESS_SPEEDUP_V2_2_9.md](ACCESS_SPEEDUP_V2_2_9.md); 64 and 128
-stacks). No 512-row overlap transient has run, because the V2.2.9 512×256
-supply and restore fix is verified first.
-
-## Read-completion latch (ov12)
-
-The first 256×256 post-layout FF 1.1 V −40 °C sequence hung on both reads:
-`read_complete` was AND(read_fired, pre_ready, we_bar), where `read_fired`
-follows the far `s_en` pulse (345 ps at this corner, 4.70–5.04 ns after
-capture) and `pre_ready` is the WL-off guard (44 stages for 256 columns,
-released at 5.16 ns). The pulse ended before the guard released, so the
-read never completed and the controller stalled until the next write. At
-32/64/128 the guard releases only about 150 ps before the sense fires. The
-`ov12` netlist latches the fired state (`read_fired_held`, set by
-`read_fired`, cleared by `access_admit_bar`) and completes from the latch;
-SS timing is unchanged (64×64 occupancy 6.70 ns before and after). The
-shipped V2.2.9 controller has the same gate on `read_resolved`
-(`pre_ready` and `we_bar`); its 256×256 and 512×256 FF-cold cases were
-never simulated and are expected to hang the same way, so that fix is a
-release item. The scorer's "PRE low at admission" check became an ordering
-check (PRE's release must follow the admission), because PRE release and
-the admit latch derive from one condition and differ by a layout-dependent
-40–120 ps; the `ov12` 64×64 layout had 41 ps.
+The V2.2.9 areas are the shipped macros. Both controllers' current macros also
+carry the array VDD strap and, for V2.2.9, the `read_held` latch.
 
 ## Simulation method
 
-PrimeSim HSPICE `-hpp -mt 8` on the unchanged extracted decks, validated
-against Xyce on all 22 V2.2.9 32×32 post-layout decks (identical verdicts and
-check counts; phase margins within 10 ps, restore within 33 ps, sense margin
-within 1.4 mV). From the 256×256 cases on, FineSim V-2023.12-SP1 `spicexd`
-mode runs the same translated decks (8 threads, 20 ps maximum step): on the
-32×32 and 128×128 SS cases it reproduces every HSPICE verdict and check count
-with timing margins within 10 ps and sense margins within 0.2 mV at four
-times the speed ([FINESIM_VALIDATION_V2_2_9.json](../../data/FINESIM_VALIDATION_V2_2_9.json));
-each case's `metadata.json` names its solver. The schematic `.IC` operating point is solved by HSPICE
-(within 63 µV of Xyce on every node). Every case below uses the ov11
-production macros above with nominal devices, the 20 Ω / 1 Ω / 10 aF
-reduction, every supply pin fed, and the evidence sizing lookup
-`lookup_c8` (sha256 `0fcb361d…`; 32-class read/write completion 12/4
-stages, restore 8 stages).
+FineSim V-2023.12-SP1 `spicexd` (8 threads, 20 ps maximum step) runs the
+translated extracted decks. On the 32×32 and 128×128 SS cases it reproduces
+every HSPICE verdict and check count, with timing within 10 ps and sense
+margin within 0.2 mV
+([FINESIM_VALIDATION_V2_2_9.json](../../data/FINESIM_VALIDATION_V2_2_9.json)).
+The reduction is 20 Ω / 1 Ω / 10 aF, with every supply pin fed. The schematic
+`.IC` operating point is solved by HSPICE. Each case's `metadata.json` names its
+solver, model, lookup and RC identities.
 
 ## Clock policy
 
-An access is admitted only after the previous one has recovered. If the
-clock is shorter than occupancy (admit → `recovered`) plus the
-recovered → admit delay, admission falls behind the capture by the
-difference on **every** access. The V2.2.9 four-access patterns (W R W R,
-W W R R) recover between reads, so they hide that drift. At 32×32 SS they
-passed down to 5.35 ns, while the sustained read limit is 5.92 ns. A
-read-stream case was therefore added: two writes, then six back-to-back
-reads alternating rows (eight accesses). At 5.35 ns it aborts the scorer
-(the access windows collapse). At 5.90 ns the read admission lag still
-grows by 18 ps per read, although the case passes. Pass/fail alone is not
-enough; the lag must stay flat.
+An access is admitted only after the previous one has recovered. If the clock
+is shorter than occupancy plus the recovered → admit delay, admission falls
+behind the capture by the difference on every access. Four-access patterns
+hide that drift; a read stream (two writes, six back-to-back reads) exposes it.
 
-* cycle budget = longest measured occupancy (read, SS 0.9 V 125 °C) + the
-  measured recovered → admit delay, confirmed by a read stream whose
-  admission lag stays flat;
-* access budget = worst capture → OUT (with every selected latch settled)
-  near that clock;
-* one 10% margin, rounded up to 50 ps, as in V2.2.9.
+* **cycle budget** = the larger of
+  * the longest SS 0.9 V 125 °C read occupancy (admission → `recovered`) plus
+    the recovered → admit delay measured in a stalled read stream, and
+  * the restore-limited spacing: admission to the last far bitline (and RBL)
+    back at 0.96 VDD, at the worst measured corner (SS, FS 125 °C or FF 125 °C).
+* **access budget** = the worst CLK → OUT at that spacing.
+* **one 10% margin**, rounded up to 50 ps, as in V2.2.9. The grid may not
+  decrease with either dimension: 64×256 (13.05 ns measured) and 128×256
+  (14.00 ns) take 32×256's budget, and each class's confirmation ran at its
+  published clock.
 
-| Array | SS occupancy read / write (ns) | Recovered → admit (ns) | Read stream: lag grows / flat (ns) | Cycle / access budget (ns) | Clock / read deadline (ns) | V2.2.9 (ns) |
-|---|---|---:|---|---|---|---|
-| 32×32 | 5.73 / 4.92 | 0.19 | 5.90 / 5.95 | 5.92 / 3.86 | **6.55 / 4.25** | 6.90 / 4.10 (post-layout) |
-| 64×64 | 6.71 / 5.66 | 0.26 | 6.85 / 7.00 | 6.98 / 4.59 | **7.70 / 5.10** | 10.60 / 6.00 (extrapolated) |
-| 128×128 | 8.90 / 6.79 | ≈0.3 (read stream at 9.25 ns flat) | 9.25 flat | 9.20 / 6.46 | **10.20 / 7.15** | 15.85 / 9.35 (post-layout) |
-| 256×256 | 14.89 / 13.73 | ≈0.35 (extrapolated) | 16.90 flat (1,238–1,240 ps) | 15.36 / 11.05 | **16.90 / 12.20** (14/14 with the 0.97 VDD restore level) | 27.00 / 14.80 (SS post-layout) |
+Restore binds at 256×256 and at 512×128 / 512×256. At 512×256 it binds at
+FS 125 °C (slow precharge PMOS). The other classes are recovered-limited.
 
-Reads limit the overlap clock: a read restores only after sensing, so its
-occupancy is about 0.8 ns (32) to 1.0 ns (64) longer than a write's. At
-32×32 the overlap clock is only 5.1% shorter than V2.2.9, with a 0.15 ns
-later read deadline. The earlier ov9 netlist (PRE during sense) reached
-5.80 / 4.30 ns at 32×32, but the sense-supply collapse at 128 rows rules it
-out.
+| Class | SS read occupancy | Stalled recovered → admit | Restore limit | Binds | Cycle / access budget | Clock / read deadline | V2.2.9 clock / deadline |
+|---|---:|---:|---:|---|---|---|---|
+| 32×32 | 5.73 | 0.23 | 4.81 | recovered | 5.96 / 3.75 | **6.60 / 4.15** | 6.90 / 4.10 (postlayout) |
+| 32×64 | 6.48 | 0.22 | 5.51 | recovered | 6.70 / 4.33 | **7.40 / 4.80** | 10.60 / 5.50 (extrapolated) |
+| 32×128 | 7.66 | 0.21 | 6.70 | recovered | 7.87 / 5.21 | **8.70 / 5.75** | 15.45 / 7.40 (extrapolated) |
+| 32×256 | 13.04 | 0.33 | 12.29 | recovered | 13.36 / 9.02 | **14.75 / 9.95** | 26.20 / 12.10 (extrapolated) |
+| 64×32 | 6.23 | 0.25 | 5.35 | recovered | 6.48 / 4.28 | **7.15 / 4.75** | 9.55 / 5.55 (extrapolated) |
+| 64×64 | 6.74 | 0.33 | 5.94 | recovered | 7.07 / 4.53 | **7.80 / 5.00** | 10.60 / 6.00 (extrapolated) |
+| 64×128 | 8.56 | 0.24 | 7.73 | recovered | 8.80 / 6.01 | **9.70 / 6.65** | 15.50 / 7.80 (extrapolated) |
+| 64×256 | 11.49 | 0.34 | 10.89 | recovered | 11.84 / 8.72 | **14.75 / 9.95** (own 13.05 / 9.60) | 26.25 / 12.50 (extrapolated) |
+| 128×32 | 7.77 | 0.28 | 6.93 | recovered | 8.05 / 5.61 | **8.90 / 6.20** | 12.75 / 7.85 (extrapolated) |
+| 128×64 | 8.09 | 0.26 | 7.37 | recovered | 8.34 / 5.84 | **9.20 / 6.45** | 13.10 / 8.15 (extrapolated) |
+| 128×128 | 8.90 | 0.23 | 8.50 | recovered | 9.13 / 6.46 | **10.05 / 7.15** | 15.85 / 9.35 (extrapolated) |
+| 128×256 | 12.44 | 0.24 | 12.14 | recovered | 12.69 / 9.32 | **14.75 / 10.30** (own 14.00 / 10.30) | 26.40 / 13.15 (extrapolated) |
+| 256×32 | 9.84 | 0.27 | 8.90 | recovered | 10.11 / 7.12 | **11.15 / 7.85** | 16.65 / 10.55 (extrapolated) |
+| 256×64 | 10.40 | 0.31 | 9.66 | recovered | 10.71 / 7.44 | **11.80 / 8.20** | 16.90 / 10.80 (extrapolated) |
+| 256×128 | 11.54 | 0.27 | 11.13 | recovered | 11.81 / 8.33 | **13.00 / 9.20** | 18.75 / 11.70 (extrapolated) |
+| 256×256 | 14.89 | 0.27 | 15.34 | restore | 15.34 / 11.02 | **16.90 / 12.15** | 27.00 / 14.80 (extrapolated) |
+| 512×32 | 13.05 | 0.29 | 12.63 | recovered | 13.34 / 10.11 | **14.70 / 11.15** | 16.65 / 11.05 (postlayout) |
+| 512×64 | 14.26 | 0.33 | 14.07 | recovered | 14.58 / 10.61 | **16.05 / 11.70** | 17.25 / 11.55 (postlayout) |
+| 512×128 | 16.96 | — | 17.67 (FS 125 °C 16.47) | restore | 17.69 / 12.20 | **19.50 / 13.45** | 24.30 / 15.10 (postlayout) |
+| 512×256 | 20.66 | — | 22.77 (FS 125 °C 22.91) | restore (FS 125 °C) | 22.91 / 14.69 | **25.20 / 16.20** | 35.95 / 17.75 (postlayout) |
+
+Times in ns. The clock column is the published table entry; 64×256 and
+128×256 take 32×256's 13.36 / 9.02 ns budget where it is larger. 512×128
+and 512×256 have no stalled run: restore binds there by more than 0.5 ns.
 
 ## Evidence
 
-**32×32 at 6.55 / 4.25 ns: 14/14 pass.** The matrix covers SS, FS
-125 °C, FF 125 °C, SF −40 °C and FF −40 °C × seq/mixed, FF/SF −40 °C first
-reads, and SS/FF −40 °C read streams (13,092–24,912 checks per case). The
-tightest margins are: sense 0.811 V (SS read stream), read output 434 ps
-(SS seq), read completion 151 ps (FF −40 °C read stream), write
-completion 202 ps (FF −40 °C seq), and bitline restore 1.57 ns before the
-next admission (SS seq). First-read decoder reserve: +85 ps (FF −40 °C) and
-+103 ps (SF −40 °C); the whole-window and settle-before-`WL_EN` formulas
-agree. The read stream's admission delay stays at 670–679 ps for all six
-reads. Relaxed screens (6.90 ns 32×32, 10.60 ns 64×64; SS seq/mixed, SF and
-FF −40 °C seq) pass 8/8. The SS sweep at 32×32 fails at 5.10, 5.25 and
-5.30 ns: an unfinished access at the next capture, `access_done` still high
-at capture, and `s_en` still on in the following write window. It passes at
-5.35–5.75 ns (four accesses only; see the clock policy).
+Each class has the following runs:
 
-**64×64 at 7.70 / 5.10 ns: 14/14 pass**, with the same case set
-(10,948–22,112 checks). The tightest margins are: sense 0.857 V (SS read
-stream), read output 514 ps (SS seq), read completion 151 ps (FF −40 °C read
-stream), write completion 237 ps (FF −40 °C seq), and restore 1.55 ns
-before the next admission (SS read stream). The SS read stream's admission
-delay stays at 817–846 ps. The first-read decoder reserve
-(settle before `WL_EN`) is +71 ps (FF −40 °C) and +84 ps (SF −40 °C). The
-whole-window formula gives −334 / −405 ps for the same reason as V2.2.9
-128×128: its slowest row is the selected row 63, whose own `DEC_WL` is
-kicked after `WL_EN`. Selected `DEC_WL` stays ≥ 0.77 V, and unselected rows
-stay ≤ 30 mV.
+* a relaxed round 1: SS seq, SS read stream, FF/FS 125 °C and FF −40 °C seq,
+  at the V2.2.9 table clock;
+* a stalled SS read stream, unless restore binds by more than 0.5 ns. It runs
+  below the sustained cycle on purpose, so admission lag accumulates. Five of
+  them (32×32, 64×32, 64×64, 32×256, 64×256) fail only the per-clock-window
+  PRE edge count (`restore_once`; at 64×256 also one `access_done` reset)
+  once the lag moves a restore edge out of its window; restore levels, sensing
+  and data pass;
+* a confirmation at the published clock.
 
-**128×128 relaxed screen at 15.85 ns (V2.2.9 clock): 4/4 pass** (SS seq
-and mixed, SF and FF −40 °C seq; 21,636–22,804 checks). The PRE-after-sense
-netlist fixes the ov9 failure: SS read completion margin +478 ps (ov9:
-−115 ps), and the sense amplifiers' local supply compression is 34 mV (ov9:
-155 mV; V2.2.9: 35 mV). SS read / write occupancy is 8.96 / 6.78 ns and
-CLK→OUT 6.50 ns. The ov11 read streams at 9.25 and 9.50 ns both pass with a
-flat admission lag, which sets the cycle budget at 9.20 ns.
+Confirmations use the full 14-case matrix for the squares and 512×256
+(5 corners × seq/mixed, FF/SF −40 °C first reads, SS/FF −40 °C read streams).
+For the other classes they use SS seq and read stream plus FF −40 °C,
+FF 125 °C and FS 125 °C seq.
 
-**ov12 re-verification (FineSim `spicexd`, same case sets).** With the
-read-completion latch and the array VDD strap, 32×32 at 6.55 / 4.25 ns
-passes 14/14 (13,101–24,929 checks; sense 0.819 V, read output 304 ps,
-read completion 152 ps, write completion 215 ps, restore 1.32 ns before
-admission, first-read reserve +99 / +123 ps); 64×64 at 7.70 / 5.10 ns
-passes 14/14 (10,957–22,129 checks; sense 0.865 V, read output 574 ps,
-read completion 146 ps, write completion 215 ps, restore 1.56 ns, reserve
-+55 / +65 ps); and **128×128 at 10.20 / 7.15 ns passes 14/14**
-(21,645–43,729 checks; sense 0.814 V, read output 691 ps, read completion
-146 ps, write completion 318 ps, restore 1.44 ns, reserve +130 / +167 ps).
-The 128×128 SS read stream's admission lag stays at 857–877 ps for all six
-reads. **256×256 at the relaxed 27.00 / 14.80 ns passes SS and FF −40 °C
-sequences and read streams (43,021–86,929 checks)**: the FF-cold reads that
-hung with the pulse now complete with a 152 ps read-completion margin; SS
-read / write occupancy is 14.89 / 13.73 ns and CLK→OUT 11.05 ns (FF −40 °C:
-6.18 ns and 4.58 ns), sense margin 0.796 V, supply compression 52 mV (SS)
-and 117 mV (FF −40 °C). **At the derived 16.90 / 12.20 ns the full matrix
-passes 10/14** (43,021–86,929 checks): all SS, SF −40 °C and FF −40 °C
-cases including both read streams and both first reads, with the SS read
-stream's admission lag flat at 1,238–1,240 ps. The four 125 °C cases
-(FF 1.1 V and FS 0.9 V, seq and mixed) fail only far-bitline restore
-checks: their precharged far-bitline plateau is leakage-limited to
-0.980–0.985 VDD (FF: 1.078–1.083 V; FS: 0.884–0.887 V), at the scorer's
-0.98 VDD criterion, while SS reaches 0.990–0.992 VDD and 128 rows reach
-0.993–0.996 VDD at FF 125 °C. The level is reached 6 ns before the next
-admission and does not rise further, so it is a DC property of the
-256-row bitline (cell leakage against the 256-column precharge class)
-rather than a clock or controller effect; the shipped V2.2.9 256×256
-macro was never simulated at these corners and shares it. Decision: the
-precharge stays as it is and the far-bitline restore criterion (and the
-replica reset level) is 0.97 VDD, which differential sensing tolerates;
-the four cases pass when rescored (no re-simulation). SS occupancy is unchanged by the latch (64×64: 6.70 ns before and
-after). The 64×64 SS and FS 125 °C cases first failed only the "PRE low at
-admission" check with PRE releasing 41 ps after the admission; that check
-is now the ordering check described above.
+| Class | Confirmation runs (published clock unless noted) |
+|---|---|
+| 32×32, 64×64, 128×128, 256×256 | 14/14 each |
+| 512×256 | 14/14 |
+| 32×64, 32×128, 64×32, 64×128, 128×32, 128×64, 256×32, 256×64, 256×128, 512×32, 512×64 | 5/5 each |
+| 32×256 | 5/5 (also 5/5 at 14.70 ns) |
+| 64×256 | 5/5 (also 5/5 at its own 13.05 / 9.60 ns) |
+| 128×256 | 5/5 (also 5/5 at its own 14.00 / 10.30 ns) |
+| 512×128 | 5/5 (also 5/5 at 19.45 ns, before the restore recheck) |
 
-The ov9 32×32 matrix (5.80 / 4.30 ns, 12/12) and the 64-row ov9 sweeps are
-superseded by the PRE-after-sense netlist. A 5.90 / 4.65 ns 32×32 matrix,
-derived from the four-access sweep before the read-stream finding, was
-stopped unrun.
+All confirmations are scored by the final contract scorer (0.95 VDD restore).
+The 256×256 matrix ran with a 12.20 ns read deadline. The deadline sets only
+measurement times, and every read output settles at least 1,181 ps before it,
+so the published 12.15 ns holds.
+
+At 256×256 the unmargined budget (15.35 ns) was bracketed with an SS read
+stream. It passes every 0.96 VDD restore check with 13 ps to spare and a flat
+admission lag (1,204–1,237 ps). At 15.05 ns the far bitlines are at
+0.952–0.959 VDD at admission: below the 0.96 VDD budget crossing, above the
+0.95 VDD contract level. ISO-release margin at the
+strict levels (signed, negative = overlap) is 90–100 ps at 32–128 rows
+(FF −40 °C) and 55–65 ps at 256×256; at the contract level it is
+≥ +230 ps at 256×256.
 
 Protocol: [v229_overlapped_recovery_cases.json](../../../tests/spice/v229_overlapped_recovery_cases.json).
 Records: [OVERLAPPED_RECOVERY_V2_2_9.json](../../data/OVERLAPPED_RECOVERY_V2_2_9.json)
-(case verdicts, margins, per-access admission/occupancy/CLK→OUT, macro
+(case verdicts both ways, margins, per-access admission/occupancy/CLK→OUT, macro
 receipts, solver/model/RC provenance).
 
-## Open items (next round)
+## Open items
 
-1. **256×256 hot corners.** The 128×128 matrix passes 14/14 at
-   10.20 / 7.15 ns and 256×256 passes 14/14 at 16.90 / 12.20 ns with the
-   0.97 VDD restore criterion (the 125 °C precharged plateau is
-   leakage-limited to 0.980–0.985 VDD; the precharge is kept as is).
-2. **512 rows.** The 512×256 overlap macro now routes in the band at +7.7%
-   area (accepted as a small overhead) and is physically verified; its
-   transient waits for the V2.2.9 512×256 supply and restore verification
-   (M8 array VDD strap, 35.50 ns clock). 512×512 routes under the same rule
-   at +6.3% and is physically verified.
-3. **Production tables.** The plan is unchanged.
-   `layout_sizing_lookup.json` gets `overlapped_recovery_references` as a
-   byte copy of `lookup_c8`, so driver keys match the evidence.
-   `layout_timing_lookup.json` gets an `overlapped_recovery` block from the
-   measured anchors (`dev/large_postlayout/overlap_table.py`), and the
-   self-timed baseline sizing hash is updated. This waits for anchors at
-   every square size; until then `recovery_overlap` defaults off, because
-   the production lookup has no references.
-4. **Read occupancy sets the clock.** Restoring during sensing (ov9) is
-   faster but collapsed the 128-column sense supply. A faster read recovery
-   needs a restore that does not share that supply path. This is design
-   work, not yet started.
-5. **Method.** Overlap clocks need the read-stream case and the flat-lag
-   check; the four-access patterns alone accept clocks below the sustained
-   limit. The local
-   campaign tool now also runs the first-read decoder reserve on overlap
-   traces; before, it ran only for V2.2.9 traces.
+1. **Restore detection at ≥ 256 rows.** `recovered` precedes the data-bitline
+   restore there (above). Longer `restore_stages` for tall classes would let
+   the interlock hold the 0.96 VDD budget level on its own (512×128 and
+   512×256 have no stalled run). The clock holds it now.
+2. **Read recovery still sets the cycle.** A read restores only after
+   sensing; restoring during sensing collapsed the 128-column sense supply.
+   A restore path that does not share that supply is design work.
+3. **32×256 speed.** The square-anchor sizing would make 32×256 about 20%
+   faster (and with it 64×256/128×256, which the monotonic grid holds at
+   32×256's clock). It needs more decoder setup stages for that class.
+4. **Guard simplification.** Under the relaxed contract some settle guards may
+   be shorter than needed today (the margins above). Shortening them changes
+   every netlist and needs the full re-verification.
+5. **512×512** is outside the supported envelope: its macros are built and
+   verified physically, and V2.2.9 passes SS at 62.75 ns, but it has no table
+   entry.

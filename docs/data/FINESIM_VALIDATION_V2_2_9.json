@@ -5,7 +5,7 @@
   "cases": [
     {
       "case": "c32_SS_seq",
-      "reference": "/proj/workarea/user5/OpenYield/outputs/pl_large/runs/ov11_c32_T6p55/c32_SS_seq",
+      "reference": "outputs/pl_large/runs/ov11_c32_T6p55/c32_SS_seq",
       "hspice_seconds": 308.6501749958843,
       "hspice_passed": true,
       "hspice_checks": 13092,
@@ -130,7 +130,7 @@
     },
     {
       "case": "c128_SS_seq",
-      "reference": "/proj/workarea/user5/OpenYield/outputs/pl_large/runs/v229_c128/c128_SS_seq",
+      "reference": "outputs/pl_large/runs/v229_c128/c128_SS_seq",
       "hspice_seconds": 5290.070080872625,
       "hspice_passed": true,
       "hspice_checks": 19951,

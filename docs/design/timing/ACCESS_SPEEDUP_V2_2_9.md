@@ -257,9 +257,14 @@ times the speed; FineSim's Pro (FastSPICE) mode is not used for evidence
 (100 ps, 20 mV at 128×128). The comparison is recorded in
 [FINESIM_VALIDATION_V2_2_9.json](../../data/FINESIM_VALIDATION_V2_2_9.json). Until it
 is the evidence for the table entry; the earlier 30.10 ns clock was too
-short for the restore. The 512×32/64/128 joint classes remain
-extrapolated and shorter than this measured 512-row cycle, so they are
-not to be trusted until measured. 512×512 has no automatic clock; its
+short for the restore. The 512×32/64/128 joint classes are now measured as
+well, on macros with the `read_held` latch, the strap and the 512-row band
+placement. SS sequences at a relaxed 35.95 ns gave capture-to-full-recovery /
+capture-to-data of 14,764 / 10,017, 15,679 / 10,490 and 22,054 / 13,695 ps. The
+table clocks 16.65 / 17.25 / 24.30 ns (512×32 raised to the 256×32 cycle) pass
+SS, SF −40 °C, FS / FF 125 °C and FF −40 °C sequences (5/5 each).
+The earlier extrapolations (25.25 / 25.55 / 26.45 ns) were conservative, not
+short. 512×512 has no automatic clock; its
 strap macro is built and verified (area unchanged, 128 stacks). Its SS
 diagnostic at 40.0 / 22.0 ns fails for a different reason: the 512-column
 class is guard-dominated. W_EN turns on 12.0 ns after capture, the WL at
@@ -283,7 +288,29 @@ VDD, at the 0.98 VDD restore criterion (SS: 0.990–0.992; 128 rows at FF
 125 °C: 0.993–0.996). The shipped 256×256 macro was simulated only at SS;
 its hot-corner restore checks would fail by 1–3 mV for the same DC reason.
 Decision: the precharge is kept and the scorer's far-bitline restore and
-replica-reset levels are 0.97 VDD (differential sensing tolerates it).
+replica-reset levels are 0.97 VDD (differential sensing tolerates it). At 512
+rows the plateau is 0.964–0.970 VDD (FF 1.1 V 125 °C), so the level is now
+0.95 VDD (overlap 512×256 also shows a 4 mV coupling dip at admission); the
+V2.2.9 512×256 FF/FS 125 °C sequences pass at it (sense margin 0.784 /
+0.672 V).
+
+**Read-completion latch.** `read_complete` was AND(`read_resolved` pulse,
+WL-off guard, `we_bar`). On 256-column arrays at FF −40 °C the far `s_en` pulse
+ends before the 44-stage WL-off guard releases, and the read never completes.
+The controller now latches the resolved state (`read_held`). With it, V2.2.9
+passes at its table clocks: 32×32 12/12 and 64×64 / 128×128 12/12 each
+(5 corners × seq/mixed plus FF/SF −40 °C first reads),
+and 256×256 8/8 at 27.00 / 14.80 ns (SS seq/mixed, the other four corners
+seq, FF/SF −40 °C first reads).
+
+**Waveform contract and wide arrays.** The scorer now judges control-signal
+ordering at the 0.2 VDD device-off level (see the
+[overlapped-recovery record](OVERLAPPED_RECOVERY_V2_2_9.md)). Short wide
+classes (32×256, 64×256), never simulated before, failed strict FF −40 °C
+enable-ordering checks with the row-class sizing; at the device-off level the
+V2.2.9 controller passes them. 64×256 and 128×256 now use the 256×256
+peripheral sizing. Every non-square class passes SS and FF −40 °C / 125 °C
+sequences at its table clock (3/3 for each of the 12 classes).
 See [OVERLAPPED_RECOVERY_V2_2_9.md](OVERLAPPED_RECOVERY_V2_2_9.md). The case records, provenance and final-sample levels are in
 [ACCESS_SPEEDUP_LARGE_POSTLAYOUT_V2_2_9.json](../../data/ACCESS_SPEEDUP_LARGE_POSTLAYOUT_V2_2_9.json).
 
