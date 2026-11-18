@@ -791,6 +791,61 @@
           "28/0": 0,
           "29/0": 0
         }
+      },
+      "finesim_waveforms": {
+        "TT_sequence": {
+          "corner": "TT",
+          "vdd": 1.0,
+          "temperature_c": 25,
+          "period_ns": 30.0,
+          "cycles": 8,
+          "checks": 40943,
+          "waveform_passed": true,
+          "passed": true,
+          "source_and_solver_files": {
+            "metadata.json": "f06cbfbfba9e47de655f28514a322d4e75121c73b8645caa952f4c8bc5e8c81b",
+            "result.json": "dbaf21c8a03d94a09b5e1279a9caee1421f3a641bbd6c733d4c3850fe7bd0baf",
+            "completion.json": "6af5291d120f3029277adf1b1b6d38bcb20c29fc89193239f03f35163d87bcbd",
+            "execution_summary.json": "80f702c35b3eb91e2540dd187533234081bf90d2a0e175f9a3b508238fe61848"
+          },
+          "min_sense_margin_v": 0.87275032354463,
+          "max_access_ps": 3223.795086585085,
+          "max_recovered_ps": 4727.803722393016
+        },
+        "SS_read_stream": {
+          "corner": "SS",
+          "vdd": 0.9,
+          "temperature_c": 125,
+          "period_ns": 13.0,
+          "cycles": 8,
+          "checks": 43729,
+          "waveform_passed": true,
+          "passed": true,
+          "source_and_solver_files": {
+            "metadata.json": "ba22c371cbff7bc2b2fbb69f79cf4e434b1ca48ba4c80080c7404e3c58ffeb6e",
+            "result.json": "378324c940f1cd5aa162df201c6029310a3846bc86e66d693c74fbb675100d6b",
+            "completion.json": "5e3c9cdc524eab2d597dcef0e2bf03e385f9e5e2d806132a5c9d1f0dd003fdef",
+            "execution_summary.json": "c885931eb13c9918f55c9975776a43a6edd0d16b56f795fc2f8d928aa08ae7af"
+          },
+          "stream_lag_passed": true
+        },
+        "FF_first_read": {
+          "corner": "FF",
+          "vdd": 1.1,
+          "temperature_c": -40,
+          "period_ns": 13.0,
+          "cycles": 4,
+          "checks": 23134,
+          "waveform_passed": true,
+          "passed": true,
+          "source_and_solver_files": {
+            "metadata.json": "f827104980347c9c39f1dd63728909ce8dec814db76afd0fa94fea44a38cba0c",
+            "result.json": "e7d56e6da23db90aab742714703d50ce5f72950c489aabbc952f8359ca45688f",
+            "completion.json": "f93eb550ad833d3c66284199e820844fe2099633cbeeb958246c9c6971241878",
+            "execution_summary.json": "57e1f7f4c1ed10de73a05e60a4c061c5f4a2cd07aaa5c243f5438de8475b1712"
+          },
+          "decoder_reserve_ps": 78.83134173179154
+        }
       }
     }
   ],

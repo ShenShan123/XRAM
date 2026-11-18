@@ -102,7 +102,10 @@ CORRECT and distributed R+C+coupling extraction. In a matched TT, 1 V, 25 °C
 FineSim replay at 30 ns, DIN0 remains at or above 0.98317 V while the first
 write wordline conducts. The minimum across all 128 columns is 0.92698 V at
 column 87 on the right half. The sampled conducting window runs from 9.240
-to 9.935 ns. This measurement covers the first all-ones write.
+to 9.935 ns. The full eight-access replay passed all 40,943 waveform checks.
+At 13 ns the same extracted layout passed the SS-hot six-read stream
+(43,729 checks and the admission-lag check) and FF-cold first read (23,134
+checks and 78.83 ps of decoder-setup reserve).
 
 The compiler applies these buses to the measured bank and controller
 identities. Regeneration reproduced all polygons, labels and placements in
