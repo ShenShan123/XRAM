@@ -711,5 +711,28 @@
       "write_data_ps": 1688.6286298856055
     }
   ],
-  "limitation": "A completed waveform and any required decoder-setup and sustained-read checks are distinct verdicts. Independent idle assertions supplement preserved primary scores."
+  "limitation": "A completed waveform and any required decoder-setup and sustained-read checks are distinct verdicts. Independent idle assertions supplement preserved primary scores.",
+  "refined_SF_first_read": {
+    "decoder_setup_1_5_margin_ps": 3.858225038380227,
+    "decoder_setup_reserve_passed": true,
+    "phase_s": 2.9435560287667564e-09,
+    "wordline_enable_10_s": 3.44074582696856e-09,
+    "decoder_settle_after_phase_ps": 328.88771544228223,
+    "slowest_row": 47,
+    "selected_decoder_min_after_wl_en_v": 0.7921183218,
+    "unselected_decoder_max_after_wl_en_v": 0.02205739609,
+    "whole_window_margin_ps": -421.23916659599513,
+    "whole_window_slowest_row": 63,
+    "formula": "WL_EN10 - access_phase50 - 1.5*(last DEC_WL selected90/unselected10 settle before WL_EN10 - access_phase50); after WL_EN10 selected DEC_WL >= 0.5 VDD and unselected <= 0.1 VDD to the window end",
+    "scope": "first-capture numerical decoder-reserve diagnostic only",
+    "solver": "FineSim V-2023.12-SP1 linux64",
+    "max_step_s": 5e-13,
+    "output_interval_s": 2.5e-13,
+    "parent_deck_sha256": "ade3e65478682875f4e723e6adff791e7b13905a5fdce42e5df03bd6dbbcd567",
+    "diagnostic_deck_sha256": "973713be64a0c3eb3a24a1129e613034357f2b303ecdda02c47184bde5fe8fd6",
+    "waveform_sha256": "a9300d0f41265c22ffa83c4a56d3d60d1499bc0c2a0fcc14dda50b8eab8b0be5",
+    "macro_sha256": "c3f216bff3b29a4b440b29732ecaf0f9043bc67a4714aca5e340f39fa13bd007",
+    "model_sha256": "6d98211e064cd92931321e73404e145cafcc47f5f75a417f239292504e579f0f",
+    "seconds": 3671.1062165386975
+  }
 }

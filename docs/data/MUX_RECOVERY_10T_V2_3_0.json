@@ -911,6 +911,195 @@
         "full_recovery": true,
         "access_ps": 3912.402072291123,
         "cycle_ps": 6909.5975308490415
+      },
+      "TT_seq": {
+        "passed": true,
+        "failures": [],
+        "checks": 10103,
+        "full_recovery": true,
+        "access_ps": 2120.3430656179635,
+        "cycle_ps": 3877.697631388195
+      },
+      "screen_FFc_reads": {
+        "passed": true,
+        "failures": [],
+        "checks": 22134,
+        "full_recovery": true,
+        "access_ps": 1365.2552556738556,
+        "cycle_ps": 5888.501735260627
+      },
+      "SFh_seq": {
+        "passed": true,
+        "failures": [],
+        "checks": 10103,
+        "full_recovery": true,
+        "access_ps": 4017.3890137115086,
+        "cycle_ps": 6964.829722672521
+      },
+      "SSh_seq": {
+        "passed": true,
+        "failures": [],
+        "checks": 10103,
+        "full_recovery": true,
+        "access_ps": 1875.3995953687186,
+        "cycle_ps": 3431.976552695792
+      },
+      "FSc_seq": {
+        "passed": true,
+        "failures": [],
+        "checks": 10103,
+        "full_recovery": true,
+        "access_ps": 1731.1749991696136,
+        "cycle_ps": 3221.772818063174
+      },
+      "TT_masked": {
+        "passed": true,
+        "failures": [],
+        "checks": 21455,
+        "full_recovery": true,
+        "access_ps": 2118.018560334978,
+        "cycle_ps": 5896.516337235819
+      },
+      "SS_parked": {
+        "passed": true,
+        "failures": [],
+        "checks": 13535,
+        "full_recovery": true,
+        "access_ps": 4435.741652576669,
+        "cycle_ps": 7781.389432118666
+      }
+    },
+    "rescored_read_deadline_ps": 5000,
+    "rescored_verdicts": {
+      "screen_SS_seq": {
+        "passed": true,
+        "checks": 10103,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 5e-09,
+        "worst_output_slack_ps": 482.5148039262782,
+        "original_result_sha256": "10ab3a0b7f16ff48b85a42606161c45063978b4bbddc52545ea3eca09982872a",
+        "rescore_sha256": "78138376846df0e76b835b9791ebccbd4e97d0229d6dc8530629b88ffae26fb6"
+      },
+      "screen_SFc_first_read": {
+        "passed": true,
+        "checks": 10792,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 5e-09,
+        "worst_output_slack_ps": 3296.224122700841,
+        "original_result_sha256": "516739d657049d4f63385d2306c07bd690e9a4bdb46e24887e7770f288f020da",
+        "rescore_sha256": "6ddfead77d13ef652f826d9adacdeb16b066c74242f87b0ef38ac7b358677656"
+      },
+      "screen_FFc_first_read": {
+        "passed": true,
+        "checks": 10792,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 5e-09,
+        "worst_output_slack_ps": 3656.3940267371363,
+        "original_result_sha256": "24d6ca9825652af75435c98c0371b9a80ace470905e35a8fcc4c52242f73a723",
+        "rescore_sha256": "cf59a943ba36e8da1a6d9d0ff529804a63179d2b586f2d959dfe3a993293f4cc"
+      },
+      "screen_FFh_seq": {
+        "passed": true,
+        "checks": 10103,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 5e-09,
+        "worst_output_slack_ps": 2158.293941414443,
+        "original_result_sha256": "d311531d701691cd1934f4643379c75e8056b8fd6690c06e4defcfaf524d356b",
+        "rescore_sha256": "f3b46520860f93bcb2bdb0d0d32dcce5835d35440a8408b5b58bb32e7a837b10"
+      },
+      "screen_SS_reads": {
+        "passed": true,
+        "checks": 22102,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 5e-09,
+        "worst_output_slack_ps": 479.39517157245007,
+        "original_result_sha256": "32a4a151f0a99b11a4269cf79e76349605be8a2c7902b5173fc319fe990a39f3",
+        "rescore_sha256": "01f7823da473c52fbe04adc21b4d6f17af30f6ccdc6d4342e076aa7db4b6a115"
+      },
+      "screen_FSh_mixed": {
+        "passed": true,
+        "checks": 21780,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 5e-09,
+        "worst_output_slack_ps": 1087.3479277088945,
+        "original_result_sha256": "8fd6c73e9ecc70cf73d8411347a4ee9cc8b8c412d1dc3823d7de0c8cd130f95b",
+        "rescore_sha256": "8969b7a8efb7a6f9b42c94e9457b70bd79fa5d307bac5fbca1e097d90b66ab9b"
+      },
+      "TT_seq": {
+        "passed": true,
+        "checks": 10103,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 5e-09,
+        "worst_output_slack_ps": 2879.4069343803008,
+        "original_result_sha256": "4cdf6de9a7c41c5328858948eadc2a567c70997f7f2402eaa6d6f7f4ff179e12",
+        "rescore_sha256": "ab2eb880186bc6eaa3ee4628b6b5c829ed39db98830ed03a7298c2cc0a3ee51b"
+      },
+      "SFh_seq": {
+        "passed": true,
+        "checks": 10103,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 5e-09,
+        "worst_output_slack_ps": 982.3609862884964,
+        "original_result_sha256": "6001ef72645221528c3d70bec4a9a848a7cc8049d8eebc6d6c5812d523405ab3",
+        "rescore_sha256": "10dfd22c5109099b1df54b8ba7e6fc001ec316260a65bd72672ba131b59dd212"
+      },
+      "SSh_seq": {
+        "passed": true,
+        "checks": 10103,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 5e-09,
+        "worst_output_slack_ps": 3124.3504046312864,
+        "original_result_sha256": "e683dd5078269c8e197a15c47dbfcfe7093c7732903ca1c16b70618a366d2161",
+        "rescore_sha256": "05bc798f555fb59c8cf6d0ba5339b65eabe93b4ac8fd3a1561d8a89efd2430d2"
+      },
+      "screen_FFc_reads": {
+        "passed": true,
+        "checks": 22134,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 5e-09,
+        "worst_output_slack_ps": 3634.4947443229926,
+        "original_result_sha256": "e30e51c34414d74dce24adc8b3f62ccb8c41c9fc8c5d2d94b8b88e75acc9d1dd",
+        "rescore_sha256": "6c2e92ecf199b29525212b2777d3e4cfc57212106b018f8273d47483cd3b77e1"
+      },
+      "FSc_seq": {
+        "passed": true,
+        "checks": 10103,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 5e-09,
+        "worst_output_slack_ps": 3268.575000830391,
+        "original_result_sha256": "722edf25de55e34447d773eb3a4330e542c9af35e6c0248b094219cfbc28a218",
+        "rescore_sha256": "677305bf9a9aa714b60927705d818afdc393bea8bdebe3f21122a92432660a29"
+      },
+      "SS_parked": {
+        "passed": true,
+        "checks": 13535,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 5e-09,
+        "worst_output_slack_ps": 564.0083474233319,
+        "original_result_sha256": "8107a5f742256fb1288cb91d9b7edd198e32d026aef2b28c4c478a693655ca61",
+        "rescore_sha256": "e5eda47149887cf0cbcc65716a0215273d950da1d411937a247c625f8cee719c"
+      },
+      "TT_masked": {
+        "passed": true,
+        "checks": 21455,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 5e-09,
+        "worst_output_slack_ps": 2881.7314396632996,
+        "original_result_sha256": "178187926fb4a16e82a49c37d4a9dcf70956cac18467da33cbb973a699a269f8",
+        "rescore_sha256": "bc54143d291a9ed57827b20d61594e34791d2b99268ec0e7f45204b8f447e740"
       }
     }
   }

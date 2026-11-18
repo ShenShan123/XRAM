@@ -6,6 +6,8 @@ On `main` at `0282153`, V2.2.9 captures and decodes the next request while the p
 
 V2.3.0 keeps those class clocks for uncharacterized shapes. An exact geometry can use its own confirmed clock. At 16×4, **5.75 ns (173.91 MHz)** replaces the 6.60 ns covering-class period. The absolute read deadline is 4.15 ns. The source transistor inventory, footprint and polygons on all 28 GDS layers match the extracted baseline. [Exact 6T clocks, waveforms and larger-array results](EXACT_6T_CLOCKS_V2_3_0.md)
 
+At 32×32, selecting `--compact-control --restore-stages 6` removes two delay stages (eight MOS). Seventeen extracted FineSim cases passed at **6.50 ns (153.85 MHz)** with a 4.20 ns read deadline. The 2,312.25 µm² layout is 0.74% larger than the 2,295.25 µm² eight-stage layout. Omitting the option keeps its 6.60 ns period and 4.15 ns deadline. [6T measurements and normal CLI reproduction](EXACT_6T_CLOCKS_V2_3_0.md)
+
 ## Shared control on 10T
 
 The compact 10T bank uses a Schmitt-trigger data cell (PD/PG/FD/PU widths of 287.5/135/135/90 nm, length 50 nm), a physical 6T replica, differential bitlines and a 2:1 read mux. Both cell types use the same TIME_CONTROL circuit generator and layout implementation. Cell type, replica, periphery and extracted wiring remain part of the hardware identity. The default schematic 10T profile keeps its existing controller. For fixed-clock 10T experiments, `access_speedup: true` selects completion control and `recovery_overlap: true` explicitly enables overlap.
@@ -27,7 +29,7 @@ The comparison used eight consecutive accesses at the same 8 ns period, SS 0.9 V
 
 The compact 32×32 270 nm mux option measures **5,393.63 µm²** and passes the same 13 nominal corner/function cases at **7.15 ns** with the 4.15 ns deadline. The compiler reproduces all 28 GDS layers and 3,092 pin labels. At the same 7.15 ns SS-hot clock, full recovery measured 6.342 ns on that layout and 6.663 ns on the 135 nm comparison layout (5,366.77 µm²). Both contain 13,736 source MOS and the same 1,372-MOS completion controller. This option keeps the original controller topology; the separately measured 6.50 ns option uses the shared overlapped-recovery controller.
 
-At 64×64, both layouts contain 47,328 source MOS and have identical controller circuit identities. At the same 10 ns SS-hot clock, widening the mux cut complete recovery from 7.995 ns to 7.818 ns and read access from 4.603 ns to 4.520 ns. The footprint grew from 14,543.79 to 14,590.82 µm² (+0.32%). The minimum clock must also cover the other transistor corners and back-to-back access sequences.
+At 64×64, both layouts contain 47,328 source MOS and have identical controller circuit identities. At the same 10 ns SS-hot clock, widening the mux cut complete recovery from 7.995 ns to 7.818 ns and read access from 4.603 ns to 4.520 ns. The footprint grew from 14,543.79 to 14,590.82 µm² (+0.32%). The 270 nm mux then passed 13 FineSim cases at **8.65 ns** (115.61 MHz), including consecutive reads, cold first reads, write inhibit and stopped-high hold. Rescoring those same trace files at a 5.00 ns read deadline passed all 13 cases.
 
 ## Post-layout screens
 
