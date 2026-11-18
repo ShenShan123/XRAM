@@ -1,221 +1,51 @@
-# V2.3.0 integration: 10T overlapped recovery
+# V2.3.0 compact SRAM access timing
 
-Status: diagnostic implementation in progress; not released or qualified.
+## 6T baseline and exact clocks
 
-## Branch review
+On `main` at `0282153`, V2.2.9 captures and decodes the next request while the previous access restores its bitlines. The shared TIME_CONTROL holds admission until the replica, PRE and isolation signals permit a new access. The read-completion latch preserves a short far-end sense pulse while the wordline finishes releasing. Compact layouts select this controller by default. The recovery-before-capture implementation remains available through `sizing.recovery_overlap: false`. The original record covers every joint class through 512×256, with nominal transistor corners, extracted supply impedances and a single 10% timing margin. [V2.2.9 circuit, timing and waveform record](OVERLAPPED_RECOVERY_V2_2_9.md)
 
-The initial `feat/overlapped-recovery` worktree was based on `ccd45b4`, with
-uncommitted controller, sizing, routing, supply-grid and evidence changes.
-Snapshot `89640ed` preserves that work. Snapshot `92a247d` preserves the
-existing 10T work from main. Integration is isolated in `feat/v230-integration`
-while the original worktrees' simulation campaigns continue.
+V2.3.0 keeps those class clocks for uncharacterized shapes. An exact geometry can use its own confirmed clock. At 16×4, **5.75 ns (173.91 MHz)** replaces the 6.60 ns covering-class period. The absolute read deadline is 4.15 ns. The source transistor inventory, footprint and polygons on all 28 GDS layers match the extracted baseline. [Exact 6T clocks, waveforms and larger-array results](EXACT_6T_CLOCKS_V2_3_0.md)
 
-The inherited 6T record reports passing overlap matrices through 256×256.
-Its production lookup does not yet enable overlap by default. The inherited
-512-row simulation campaigns are still running; physical receipts alone do
-not qualify their clocks. The earlier 10T complete-macro work uses completion
-control with recovery before capture, not the new overlap strategy.
+## Shared control on 10T
 
-## 10T control and layout strategy
+The compact 10T bank uses a Schmitt-trigger data cell (PD/PG/FD/PU widths of 287.5/135/135/90 nm, length 50 nm), a physical 6T replica, differential bitlines and a 2:1 read mux. Both cell types use the same TIME_CONTROL circuit generator and layout implementation. Cell type, replica, periphery and extracted wiring remain part of the hardware identity. The default schematic 10T profile keeps its existing controller. For fixed-clock 10T experiments, `access_speedup: true` selects completion control and `recovery_overlap: true` explicitly enables overlap.
 
-The Schmitt-trigger 10T data cell retains the shared differential bitlines
-and wordline interface. Reuse the completion controller's `access_phase`
-capture and `access_admit` recovery interlock. Decode the next request while
-previous bitlines recover; admit it only after replica restoration, PRE
-settling and isolation release. Complete writes after physical wordline
-release; begin read recovery only after sense release. Hold completion events
-in latches so short sense pulses cannot be lost while wordline release waits.
+V2.2.9's earlier 32×32 10T completion-controlled macro passed nine nominal PVT points and three access patterns in Spectre at a 7.30 ns period with a 4.15 ns read deadline. Its 5,159.37 µm² GDS and 13,728 source MOS provide a historical area reference. The first 32×32 overlap layout measures 5,927.90 µm² (+14.9%) and contains 13,814 source MOS, including the same physical data cells. A rerouted 32×32 candidate fits that same controller in 5,393.75 µm² (+4.54% against the historical macro) and passes DRC, LVS and extraction. Its SF-cold first read meets the decoder setup reserve by 50.98 ps at 6.65 ns. Frequency comparisons on the same extracted macro preserve its actual area and devices. [Historical 10T completion-controlled macro](../layout/TEN_T_DENSITY_ACCESS_V2_2_9.md) · [Complete macro areas and controller MOS counts](../layout/V2_3_0_PHYSICAL_COMPARISON.md)
 
-The first physical candidate retains PD/PG/FD/PU widths of
-287.5/135/135/90 nm and L=50 nm. It explicitly uses the existing physical 6T
-replica. That replica must be checked against the slowest 10T data bitline;
-its restoration is not assumed conservative. The initial 12/4/8-stage
-read/write/restore settings are diagnostic starting values, not 10T timing
-evidence. Driver sizes remain fixed during PVT comparisons.
+The archived 64×64 recovery-before-capture macro subsequently passed nine Spectre corner confirmations and three functional patterns at 8.95 ns, with a 5.20 ns read deadline. Its 14,543.79 µm² outline matches the first 64×64 overlap layout. The V2.3.0 overlap screen uses FineSim on its own extraction. [64×64 comparison and confirmation receipts](../../data/ACCESS_10T_64_V2_3_0.json)
 
-The new controller is fitted against the actual 10T bank dimensions. Unknown
-10T controller identities cannot borrow 6T floorplan recipes. Old 10T
-geometry is not a preservation constraint: routing, replica placement and
-supply distribution may change to satisfy the new controller. Historical
-receipts remain bound to their historical layouts.
+## Column-mux recovery experiment
 
-## Timing promotion contract
+On the 32×32 recovery-before-capture macro, the last signal to recharge after each access was a sense node. Widening the existing mux devices reduces the resistance between that node and the precharged bitline. Both variants use the same TIME_CONTROL, bitcell, replica and number of source transistors. Each variant has its own routed GDS, clean DRC, LVS CORRECT and distributed RC extraction.
 
-Clock approximately equals sustained access occupancy, not merely the first
-CLK-to-output crossing. Measure read and write occupancy, recovery admission
-lag and data-valid delay separately. Use read streams to reject clocks that
-accumulate recovery stalls. Include first reads, alternating operations,
-address changes, mux changes, masked writes and idle requests.
+| 32×32 10T mux width | Area (µm²) | Total source MOS | Worst CLK to full restore | Worst read access |
+|---|---:|---:|---:|---:|
+| 135 nm | 5,927.90 | 13,736 | 6.799 ns | 3.796 ns |
+| 270 nm | 5,957.57 | 13,736 | 6.472 ns | 3.748 ns |
 
-Use FineSim `spicexd` for the new extracted evaluation. Require clean DRC,
-LVS CORRECT, unchanged-deck R+C+CC extraction, all physical supply pins fed,
-and source/layout/model/solver/RC identities in each result. Check controller
-inputs and outputs, far wordlines, PRE, write enables, isolation, sense nodes,
-data stability and retention. Preserve failed traces. A schematic pass cannot
-qualify an extracted clock; a passing measure cannot replace waveform checks.
+The comparison used eight consecutive accesses at the same 8 ns period, SS 0.9 V and 125 °C. The last sense node had to reach 0.98 VDD. The 327 ps reduction in worst recovery cost 0.50% in macro area. The 270 nm variant is under confirmation at 7.15 ns with a 4.20 ns absolute read deadline. Both FineSim traces passed the corrected native-stimulus checker. The original checker misidentified the final partial write as a read. Its original verdict, the external pin levels and the rescored result are retained. [Matched mux waveforms and physical identities](../../data/MUX_RECOVERY_10T_V2_3_0.json)
 
-Characterize 32×32, 64×64, 128×128, 256×256 and 512×256 within the supported
-envelope. Keep fixed diagnostic clocks until corresponding 10T evidence
-supports production budgets; never copy 6T clock budgets into 10T entries.
-Clock margin and rounding must be applied once to measured sustained bounds.
-Larger unsupported geometries need separately declared coverage.
+## Post-layout screens
 
-## Current work and remaining gates
+FreePDK45 Calibre DRC, LVS and distributed R+C+CC extraction precede each candidate simulation. FineSim V-2023.12-SP1 runs in `spicexd` mode with a 20 ps maximum step. All source transistors and the physical supply feeds are present. The overlap campaign uses the V2.2.9 reduction policy (20 Ω series reduction, shorts below 1 Ω, coupling below 10 aF grounded). Device corners share one nominal RC extraction per layout. These are deterministic nominal-device measurements. The case receipts identify models, extracted deck, solver, reductions and waveform checker. [10T case receipts](../../data/OVERLAPPED_RECOVERY_10T_V2_3_0.json) · [Access protocol](../../../tests/spice/v230_10t_overlapped_recovery_cases.json)
 
-- Integrated the existing 10T physical implementation and overlap controller.
-- Preserved replica identity and the fixed-clock guard on unqualified 10T.
-- Generated a 32×32 diagnostic deck at 20 ns and started a FineSim schematic
-  run plus a new complete-macro layout build under ignored `outputs/v230/`.
-- Pending: schematic waveform scoring, new macro DRC/LVS/PEX, FineSim extracted
-  waveform validation, sustained-clock characterization and PVT confirmation.
-- Pending: production timing/sizing table promotion, release/version updates,
-  final diff and regressions, integration into `feat/overlapped-recovery`,
-  and merge into main. No V2.3.0 release or merge is claimed yet.
+| 10T overlap macro | Original waveform screen |
+|---|---|
+| 32×32 | TT 20 ns pilot passed 24,751 checks. TT 2.75 ns passed sequential access and six consecutive reads. At 6.65 ns the SF-cold first read returned correct data but missed the 1.5× decoder setup reserve by 1.42 ps. |
+| 64×64 | TT at 20 ns passed. SS-hot sequential, FS-hot mixed and FF-hot sequential passed. FF-cold first read produced four select-settlement violations across the four-access sequence. At 8.40 ns with a 5.25 ns read deadline, the FF-cold first read passed with 12.49 ps decoder setup margin and the SS-hot six-read stream passed. |
+| 128×128 | TT at 30 ns produced 96 write-data stability failures. The buffered write data dipped during active wordline windows. |
+| 256×256 | TT at 60 ns produced 2,587 failures, including retained data and sense polarity. During the first write at 1.0 V, DIN_BUF0 reached 0.434 V. After wordline release, cells that should have flipped still stored zero. |
+| 512×256 | No 10T overlap access clock established. The 6T class clock applies to its own circuit. |
+| 512×512 | DRC 0, LVS CORRECT and extraction completed. The transient was stopped for runtime before a final waveform verdict. The user excluded this geometry from the V2.3.0 release. |
 
-Local helpers: `dev/v230/prepare.py`, `dev/v230/schematic.py`.
+A first read tests decoder setup and the far-end sense differential. Alternating writes and reads check both polarities, write drive through wordline release, unselected wordlines, stored data and output deadlines. Address and mux changes, deselected writes, idle cycles and stopped-high clocks exercise retention and autonomous recovery. The current interface writes every column of a selected row. A deselected write means CSB is high while WEB requests a write.
 
-## Integration checkpoint
+A sustained-clock measurement also checks restored data and replica bitlines at the next admission. Two writes followed by six alternating reads expose cumulative admission delay that a single access can hide. The maximum observed read/write occupancy, recovery-to-admission delay, far-bitline restore and absolute read deadline bound the reported clock. Each promoted budget receives one 10% reserve and rounds up to 50 ps.
 
-The focused integration suite passed 18 tests with no skips, and the additional
-post-layout overlap-evidence contract test passed. Python compilation and
-`git diff --check` passed. The broader sizing/timing/reference suite was still
-running at this checkpoint; no overall pass is claimed.
+## Local reproduction and progress
 
-The post-layout reference loader now distinguishes overlap from legacy
-completion control. In addition to the existing nominal-PVT and back-to-back
-proof, overlap records require `sustained_reads_passed` and
-`recovery_before_admission_passed`. These are required producer evidence, not
-flags that a timing estimate may set without waveform results.
+Start with the corresponding tracked protocol and the exact source and extraction IDs in its evidence. The local runners and raw traces live in ignored `dev/` and `outputs/` directories. An ordinary clone contains the case protocols, compiler and compact receipts. FineSim and Calibre require local installations and licenses.
 
-The first schematic FineSim attempt used HSPICE `delmax`, which FineSim
-ignored. It was stopped, marked invalid and retained as
-`outputs/v230/source32/finesim_ignored_delmax/`. Its replacement uses
-`finesim_delmax=20 ps`; the native simulator log confirms the setting. A
-16×4 diagnostic also runs with the corrected setting. Neither incomplete
-trace is qualification evidence.
-
-`dev/v230/continue_pilot.py` waits for a complete 32×32 trace, scores it, then
-waits for the new layout. Only after both succeed does it invoke
-`dev/v230/postlayout.py` for DRC/LVS/PEX and FineSim extracted evaluation.
-It records its stage in `outputs/v230/pilot_status.json` and stops on failure.
-The continuation does not publish timing tables or merge branches.
-
-The tracked protocol is
-[`v230_10t_overlapped_recovery_cases.json`](../../../tests/spice/v230_10t_overlapped_recovery_cases.json).
-
-## Completed 32×32 pilot and characterization follow-up
-
-The new 32×32 complete macro passes DRC with zero violations, LVS CORRECT,
-and R+C+CC extraction. FineSim `spicexd` at TT, 1.0 V, 25 °C and the fixed
-20 ns diagnostic clock passes 24,751 waveform checks, including the strict
-verdict. The source and extraction retain 13,814 base MOS devices (14,307
-extracted fingers). Observed maximum CLK-to-data is 1.738 ns; capture-to-
-recovered is 2.932 ns; admit-to-recovered occupancy is 2.587 ns. The FineSim
-transient took 2,085 seconds. These measurements at a relaxed clock do not
-establish a sustained clock or PVT qualification. The scoped record is
-[OVERLAPPED_RECOVERY_10T_V2_3_0.json](../../data/OVERLAPPED_RECOVERY_10T_V2_3_0.json).
-
-The original 90-test run finished with one failure and five errors. The
-failure expected the retired 6T-frame fallback; the errors referenced local
-fixtures absent from the new worktree. Restoring the fixtures exposed two
-old-source comparisons that predated the read-completion latch. The local
-software-contract fixtures now compare generated overlap hardware with the
-newly extracted source; their fabricated qualification flags remain confined
-to temporary software tests. All 20 affected reference/layout/clock-contract
-tests pass, with no skips. Three additional stream-check tests pass, including
-a growing-lag negative control.
-
-Next, `dev/v230/characterize32.py` runs the same physical macro and sizing at
-TT and FF-cold with 3.0 ns read streams, and SS-hot with 10 ns sequential and
-read-stream cases. Two FineSim jobs run concurrently, four threads each.
-All candidate clocks are diagnostic. `dev/v230/stream_check.py` compares
-admission lag at the same alternating-row phase; growth above 40 ps (two
-20 ps maximum-step crossings) fails. This is a finite six-read check, not a
-claim about arbitrary stream length.
-
-A separate 64×64 diagnostic source/layout is in progress. It keeps the
-287.5/135/135/90 nm device widths, uses read/write/restore stages 12/4/10,
-and retains the existing geometry-dependent guard policy. The ten restore
-stages are a starting candidate requiring waveform validation. Its lookup
-is separate from the immutable 32×32 candidate.
-
-The smaller 16×4 TT schematic diagnostic also completed and passed 3,039
-waveform checks at 10 ns. It does not qualify a physical macro.
-`dev/v230/finish_characterization.py` records independent stream verdicts in
-`outputs/v230/characterize32/checked_results.json`; it does not convert a
-waveform pass into a sustained-clock pass if admission lag grows.
-`dev/v230/continue64.py` waits for the 64×64 layout and then performs physical
-verification, extraction and the TT FineSim diagnostic, stopping on failure.
-All candidate widths, source identities and extracted RC remain frozen within
-each campaign.
-
-## Requested large-square checks
-
-The user explicitly added 512×512 to the 64×64, 128×128 and 256×256 checks.
-The legacy 512-row × 256-column automatic timing envelope is unchanged.
-The 512×512 experiment uses the existing 512-column sizing class with fixed
-initial diagnostic timing; it needs its own source, layout, extraction and
-waveform evidence before any exact post-layout timing entry is published.
-
-At launch, 64×64 has DRC 0 and LVS CORRECT, with extraction in progress.
-The new square candidates are:
-
-| Shape | Initial diagnostic period | Read/write/restore stages |
-| --- | ---: | --- |
-| 64×64 | 20 ns | 12 / 4 / 10 |
-| 128×128 | 30 ns | 12 / 4 / 12 |
-| 256×256 | 60 ns | 12 / 30 / 16 |
-| 512×512 | 100 ns | 12 / 30 / 16 |
-
-These are starting configurations, not qualified clocks or a minimum-period
-claim. The longer write timers on the two largest candidates are explicit;
-no transistor widths change. Each geometry keeps its own frozen lookup.
-
-`dev/v230/check_large.py` runs source generation, controller-inclusive layout,
-DRC/LVS/PEX and a FineSim TT physical pilot for each new size. Status and
-failure stage are retained under `outputs/v230/pilot{size}_status.json`.
-`dev/v230/check_corners.py` waits for that pilot to pass, then screens SS-hot
-sequential and read streams, FF-hot sequential, FS-hot mixed, FF-cold first
-read and read streams, and SF-cold first read. Cases retain all MOS devices,
-the same extracted RC and the same sizing. First-read and sequential stress
-cases use four checked accesses; mixed and stream cases use eight.
-A failure stops that size's screen and is retained for diagnosis. It does
-not block independent sizes or publish timing tables. Finite stream verdicts
-remain separate from the waveform verdicts.
-
-The matrix software check passes for all four shapes, including preservation
-of the 10T data-cell/6T-reference topology and fixed clock configuration.
-This test is a software check only. Large-array physical and timing results
-are pending, not inferred from the 32×32 pass.
-
-## Persistent progress monitor
-
-`dev/v230/monitor.py` runs detached and polls the 64, 128, 256 and 512-square
-pipelines every 60 seconds. The current dashboard is
-`outputs/v230/monitor/status.md`; machine-readable state and heartbeat are in
-`status.json`, current alerts in `alerts.json`, and state/progress transitions
-in the append-only `events.jsonl` in that directory. `pid.json` identifies
-the monitor process. A file lock prevents duplicate monitor writers.
-
-The monitor combines pipeline receipts, live parent/child processes, CPU
-activity, bounded log tails and artifact size/mtime changes. It parses
-FineSim's native simulation percentage, but never treats 100% as a waveform
-pass. A 30-minute quiet period raises an inspection advisory, not a claim
-that the solver is hung. Missing pipeline processes receive a two-minute
-grace period. A live downstream waiter cannot hide a missing upstream
-pilot. Partial JSON writes retain the last valid state and surface a read
-error. Five focused monitor tests pass; duplicate-writer rejection and live
-heartbeat updates were also checked. The monitor writes only its own status
-files and does not signal, restart, or modify campaign jobs. It reports
-locally; it does not send chat, email, or external notifications.
-
-The initial scan detected source-integrity stops in 64×64 deck preparation
-and 512×512 source generation: the protocol manifest had been edited while
-those workers held imported source hashes. These were preparation failures,
-not circuit or waveform failures. Failed artifacts, statuses and logs were
-preserved under `outputs/v230/recovery_20261115T031055Z/`. A separate, explicit
-recovery restarted 64×64 preparation using the existing verified extraction,
-regenerated the incomplete 512×512 source, and refreshed the idle PVT
-watchers. Corner workers now import the source-checking preparation module
-after the TT pilot finishes. No source-integrity guard was bypassed, and no
-transistor size, solver setting or RC value changed during recovery.
+- `dev/v230/monitor.py` reports the original 64–512-square physical and simulation campaigns in `outputs/v230/monitor/status.md`. Check the native solver log and waveform verdict for any reported failure.
+- `dev/v230/watch_timing.py` writes the active exact-clock and mux-width dashboard to `outputs/v230/timing_watch.md`. Individual runs retain `metadata.json`, `result.json` and `execution_summary.json`. Stream cases additionally have a lag assessment.
+- The original interrupted preparation attempts are preserved under `outputs/v230/recovery_20261115T031055Z/`. The 32×32 schematic trial using an ignored HSPICE `delmax` option is excluded. FineSim's own `finesim_delmax` is recorded in the replacement decks.

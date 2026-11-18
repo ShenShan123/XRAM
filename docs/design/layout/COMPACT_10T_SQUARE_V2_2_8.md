@@ -45,7 +45,7 @@ The largest remaining rail deviation at 20 ns is 0.627584 mV.
 
 Halving the wordline timestep changes its peak by at most 0.667%. All 30 local regressions pass with no skips. `git diff --check` passes.
 
-![Conditional wire-screen comparison](../../../outputs/layout/compact_10t/requested_sizes/comparison.png)
+Local figure for Conditional wire-screen comparison is stored at `outputs/layout/compact_10t/requested_sizes/comparison.png`.
 <!-- /RESULTS -->
 
 ## Power-delivery finding
@@ -78,7 +78,7 @@ checks compare exact gate counts, GDS/source hashes, Calibre DRC and LVS,
 and distributed R+C+CC extraction. Extraction logs retain the obsolete
 `PEX RESISTANCE LUMPED` rule warnings; the parsed networks retain
 distributed resistors and coupling capacitors. Array peripherals and TIME_CONTROL are
-outside this physical implementation. The [256×256 GDS preview](../../../outputs/layout/compact_10t/requested_sizes/256x256/layout.png)
+outside this physical implementation. The 256×256 GDS preview (`outputs/layout/compact_10t/requested_sizes/256x256/layout.png`)
 was visually inspected: two regularly tiled halves occupy the array, with
 a narrow central routing channel and edge straps. This view does not
 establish a minimum-area optimum.

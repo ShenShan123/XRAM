@@ -23,10 +23,10 @@ This is not a density optimum or a timing-matched replica qualification.
 
 ## Generated 128×128 macro
 
-The [GDS](../../../outputs/layout/compact_10t/full_peripherals/128x128/final/full_macro.gds),
-[native preview](../../../outputs/layout/compact_10t/full_peripherals/128x128/final/layout.png),
-[placement preview](../../../outputs/layout/compact_10t/full_peripherals/128x128/final/placement.png),
-and [controller detail](../../../outputs/layout/compact_10t/full_peripherals/128x128/final/time_control.png)
+The GDS (`outputs/layout/compact_10t/full_peripherals/128x128/final/full_macro.gds`),
+native preview (`outputs/layout/compact_10t/full_peripherals/128x128/final/layout.png`),
+placement preview (`outputs/layout/compact_10t/full_peripherals/128x128/final/placement.png`),
+and controller detail (`outputs/layout/compact_10t/full_peripherals/128x128/final/time_control.png`)
 are under ignored `outputs/`. The tracked
 [evidence record](../../data/COMPACT_10T_BANK_V2_2_8.json) binds these artifacts by hash.
 

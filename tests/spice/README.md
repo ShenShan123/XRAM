@@ -1,5 +1,10 @@
 # Phased SRAM access integration checks
 
+The [V2.3.0 shared-controller protocol](v230_10t_overlapped_recovery_cases.json)
+covers nominal transistor corners on complete extracted 10T SRAMs. The
+[V2.3.0 record](../../docs/design/timing/OVERLAPPED_RECOVERY_V2_3_0.md) links
+waveform outcomes and the compact 6T comparison.
+
 [`v229_area_speedup_cases.json`](v229_area_speedup_cases.json) specifies the area-constrained V2.2.9 continuation, including all four required sizes. The [final evidence](../../docs/data/ACCESS_SPEEDUP_AREA_V2_2_9.json) and [design record](../../docs/design/timing/ACCESS_SPEEDUP_AREA_V2_2_9.md) record results; the manifest itself is a protocol, not a pass receipt.
 
 [`v229_access_speedup_cases.json`](v229_access_speedup_cases.json) specifies

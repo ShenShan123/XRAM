@@ -7,6 +7,7 @@ for current limits and [design records](../design/README.md) for the circuit cha
 
 | Report | Scope |
 |---|---|
+| [V2.3.0 compact SRAM FineSim screens](../design/timing/OVERLAPPED_RECOVERY_V2_3_0.md) | Exact 6T clocks and shared-controller 10T access waveforms by geometry |
 | [V2.2.5 simulation summary](V2_2_5_SIMULATION_SUMMARY.md) | Reconciles the unfinished screen with corrected-model and diagnostic results |
 | [Corrected-model corner cases](V2_2_5_CORRECTED_CORNER_CASES.md) | Selected boundary configurations and waveform checks on corrected model hashes |
 | [Negative controls](V2_2_5_NEGATIVE_CONTROL_EVALUATION.md) | Short-clock waveform rejections and matched positive references |

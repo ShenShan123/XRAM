@@ -11,7 +11,7 @@ proposals and that circuit review were purged after V2.2.6; retrieve them with
 
 ## V2.3.0 — in development
 
-The integration branch adds compact 10T layouts and tests shared overlapped-recovery control on extracted macros. The 10T clock remains experimental. [Timing and validation record](design/timing/OVERLAPPED_RECOVERY_V2_3_0.md)
+The compact 16×4 6T clock improves from 6.60 to 5.75 ns with identical GDS geometry. V2.3.0 also adds compact 10T banks and evaluates the shared completion and overlapped-recovery controllers in extracted FineSim simulations. Faster 10T periods remain experimental. [Timing and validation record](design/timing/OVERLAPPED_RECOVERY_V2_3_0.md)
 
 ## V2.2.9 — 2026-11-06 — self-timed 6T access within the V2.2.8 area
 

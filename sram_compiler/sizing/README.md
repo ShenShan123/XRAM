@@ -1,4 +1,4 @@
-# Driver sizing and timing — V2.2.9
+# Driver sizing and timing — V2.3.0
 
 The compiler resolves critical driver widths and the clock **before** a cell candidate or PVT sample is evaluated. Keep that baseline fixed across those evaluations. A changed peripheral, model file, physical RC context, or control architecture needs a new baseline and functional evidence; stale qualified records are rejected.
 
@@ -31,9 +31,11 @@ cycle/access table. It rejects missing shapes, changed peripherals or PDKs,
 changed source/RC interfaces, and stale implementation/evidence hashes. It does
 not interpolate or fall back to estimated sizes. These nominal PVT budgets are
 separate from the local-mismatch-qualified `sizing_table.json` records.
-The [five-size 10T campaign](../../docs/design/layout/TEN_T_DENSITY_ACCESS_V2_2_9.md)
-is still running; its lookup files are withheld until the required post-layout
-checks complete. The existing 6T tables remain unchanged.
+The [10T completion-controlled baseline](../../docs/design/layout/TEN_T_DENSITY_ACCESS_V2_2_9.md)
+and [shared-controller study](../../docs/design/timing/OVERLAPPED_RECOVERY_V2_3_0.md)
+identify each tested geometry. Set `timing.mode: fixed` for diagnostic 10T
+hardware. With `access_speedup: true`, 10T uses the recovery-before-capture
+controller unless `sizing.recovery_overlap: true` explicitly selects overlap.
 
 A class table may carry four optional fields (V2.2.8 layout candidate 3,
 [`layout_sizing_lookup.json`](layout_sizing_lookup.json)): a row class may set
@@ -107,6 +109,13 @@ sizes: with only two decoder setup stages, the faster override delay chain
 let unselected 32×256 wordlines glitch.
 A sizing entry is not timing or area qualification;
 characterize it at a fixed diagnostic clock before publishing new budgets.
+
+### Exact compact 6T clocks
+
+A geometry listed in `overlapped_recovery.exact_shapes` uses its own measured
+budget at the characterized hardware settings. Other shapes round up to the
+existing row/column class. The [exact clock record](../../docs/design/timing/EXACT_6T_CLOCKS_V2_3_0.md)
+documents source equivalence, clock rounding, area and access coverage.
 
 ### Overlapped recovery (default compact 6T controller)
 

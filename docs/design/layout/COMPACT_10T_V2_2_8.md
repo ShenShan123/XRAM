@@ -21,9 +21,9 @@ periphery and controller integration are not part of this 10T result.
 | Half including straps and supply trunk | 129.110 × 121.240 µm | width/height 1.06491 |
 | Complete 128×128 array bounds | 259.760 × 121.240 µm | two halves and 2.010 µm routing channel |
 
-The generated [bitcell PNG](../../../outputs/layout/compact_10t/final/bitcell.png),
-[half-array PNG](../../../outputs/layout/compact_10t/final/half_array.png) and
-[array PNG](../../../outputs/layout/compact_10t/final/array.png) were reviewed
+The generated bitcell PNG (`outputs/layout/compact_10t/final/bitcell.png`),
+half-array PNG (`outputs/layout/compact_10t/final/half_array.png`) and
+array PNG (`outputs/layout/compact_10t/final/array.png`) were reviewed
 at equal x/y scale. These generated files live in ignored `outputs/`.
 
 The design follows the existing 6T style: point symmetry, alternating row

@@ -1,0 +1,418 @@
+{
+  "compiler_version": "V2.3.0",
+  "status": "diagnostic",
+  "shape": [
+    64,
+    64
+  ],
+  "solver": "FineSim V-2023.12-SP1 spicexd",
+  "scope": "Nominal process corners using one physical RC extraction, full transistor mode. No local mismatch.",
+  "physical": {
+    "status": "extracted",
+    "source_sha256": "b779d8a43cce54f953d706572c805bc97d1ce99224af59d3ad26d309f1325106",
+    "layout_sha256": "dbd4211cb1bc6f16934bc1b37a8af3c33c60ab5a86e092306070d18f9d2929ab",
+    "dspf_sha256": "f2464bd5572f5e9b7de0138e0b2586c1e5bd14e661e6b3ac8b3eca94eb71e806",
+    "drc_violations": 0,
+    "lvs": "CORRECT"
+  },
+  "original_macro_area_um2": 14543.7853125,
+  "reference_recovery_before_capture_spectre": [
+    {
+      "archive_path": "outputs/layout/compact_10t/density_access/full64_tt_cycle8950_spectre",
+      "period_s": 8.949999999999999e-09,
+      "access_s": 5.2e-09,
+      "corner": "TT",
+      "temperature_c": 25.0,
+      "vdd": 1.0,
+      "passed": true,
+      "checks": 19845,
+      "result_sha256": "a24fe88f019bea3f801e87d04df3222935d50e126f6e9cb2eb0602d8e9dcb84c",
+      "dspf_sha256": "09ae27019fcb8d976741dfd90ac058b0caa44d4c939d2d214bf3534ac081f5dc"
+    },
+    {
+      "archive_path": "outputs/layout/compact_10t/density_access/full64_ss_hot_cycle8950_spectre",
+      "period_s": 8.949999999999999e-09,
+      "access_s": 5.2e-09,
+      "corner": "SS",
+      "temperature_c": 125.0,
+      "vdd": 0.9,
+      "passed": true,
+      "checks": 19845,
+      "result_sha256": "413f73973364ba8aae69eefbff01bfed711106abe508fb81e4908f76974603bb",
+      "dspf_sha256": "09ae27019fcb8d976741dfd90ac058b0caa44d4c939d2d214bf3534ac081f5dc"
+    },
+    {
+      "archive_path": "outputs/layout/compact_10t/density_access/full64_ss_cold_cycle8950_parallel_spectre",
+      "period_s": 8.949999999999999e-09,
+      "access_s": 5.2e-09,
+      "corner": "SS",
+      "temperature_c": -40.0,
+      "vdd": 0.9,
+      "passed": true,
+      "checks": 19845,
+      "result_sha256": "2fc320c7d477f287ffdfa37b20747b3baf88d3238931dabfb2d45fcd69018180",
+      "dspf_sha256": "09ae27019fcb8d976741dfd90ac058b0caa44d4c939d2d214bf3534ac081f5dc"
+    },
+    {
+      "archive_path": "outputs/layout/compact_10t/density_access/full64_sf_hot_cycle8950_parallel_spectre",
+      "period_s": 8.949999999999999e-09,
+      "access_s": 5.2e-09,
+      "corner": "SF",
+      "temperature_c": 125.0,
+      "vdd": 0.9,
+      "passed": true,
+      "checks": 19845,
+      "result_sha256": "0c3d3800d9891aba3364b966dbcd53940ea0bca4dcf39a8d2695ae516bdb16b5",
+      "dspf_sha256": "09ae27019fcb8d976741dfd90ac058b0caa44d4c939d2d214bf3534ac081f5dc"
+    },
+    {
+      "archive_path": "outputs/layout/compact_10t/density_access/full64_sf_cold_cycle8950_parallel_spectre",
+      "period_s": 8.949999999999999e-09,
+      "access_s": 5.2e-09,
+      "corner": "SF",
+      "temperature_c": -40.0,
+      "vdd": 0.9,
+      "passed": true,
+      "checks": 19845,
+      "result_sha256": "8a431246451c176274531bc892366e23363e6f79af947e6ea43ef43316b06f85",
+      "dspf_sha256": "09ae27019fcb8d976741dfd90ac058b0caa44d4c939d2d214bf3534ac081f5dc"
+    },
+    {
+      "archive_path": "outputs/layout/compact_10t/density_access/full64_fs_hot_cycle8950_parallel_spectre",
+      "period_s": 8.949999999999999e-09,
+      "access_s": 5.2e-09,
+      "corner": "FS",
+      "temperature_c": 125.0,
+      "vdd": 0.9,
+      "passed": true,
+      "checks": 19845,
+      "result_sha256": "ea3950fa4db2ac5c96a45470dbec97e87eed6d2f8ad62c39ff7e98de86f10414",
+      "dspf_sha256": "09ae27019fcb8d976741dfd90ac058b0caa44d4c939d2d214bf3534ac081f5dc"
+    },
+    {
+      "archive_path": "outputs/layout/compact_10t/density_access/full64_fs_cold_cycle8950_parallel_spectre",
+      "period_s": 8.949999999999999e-09,
+      "access_s": 5.2e-09,
+      "corner": "FS",
+      "temperature_c": -40.0,
+      "vdd": 0.9,
+      "passed": true,
+      "checks": 19845,
+      "result_sha256": "4a4825af553f29fb3fa07dff94d5d999ebdbfcc15eed083691788281403e65f3",
+      "dspf_sha256": "09ae27019fcb8d976741dfd90ac058b0caa44d4c939d2d214bf3534ac081f5dc"
+    },
+    {
+      "archive_path": "outputs/layout/compact_10t/density_access/full64_ff_hot_cycle8950_parallel_spectre",
+      "period_s": 8.949999999999999e-09,
+      "access_s": 5.2e-09,
+      "corner": "FF",
+      "temperature_c": 125.0,
+      "vdd": 1.1,
+      "passed": true,
+      "checks": 19845,
+      "result_sha256": "4ec252c5953323dc87cce4b6a305107b816d1b5bff2d92545eaf98274173e1f5",
+      "dspf_sha256": "09ae27019fcb8d976741dfd90ac058b0caa44d4c939d2d214bf3534ac081f5dc"
+    },
+    {
+      "archive_path": "outputs/layout/compact_10t/density_access/full64_ff_cold_cycle8950_parallel_spectre",
+      "period_s": 8.949999999999999e-09,
+      "access_s": 5.2e-09,
+      "corner": "FF",
+      "temperature_c": -40.0,
+      "vdd": 1.1,
+      "passed": true,
+      "checks": 19845,
+      "result_sha256": "4ee67ecbdf37783549bfe4b4bd54fde67b4cd68dbcf0a6c59acc9e1881db6efd",
+      "dspf_sha256": "09ae27019fcb8d976741dfd90ac058b0caa44d4c939d2d214bf3534ac081f5dc"
+    },
+    {
+      "archive_path": "outputs/layout/compact_10t/density_access/pattern64_tt_spectre",
+      "period_s": 8.949999999999999e-09,
+      "access_s": 5.2e-09,
+      "corner": "TT",
+      "temperature_c": 25.0,
+      "vdd": 1.0,
+      "passed": true,
+      "checks": 22753,
+      "result_sha256": "f932355b18206f0747a8b62a51acf8ef85072f51dc928546540abe5548264665",
+      "dspf_sha256": "09ae27019fcb8d976741dfd90ac058b0caa44d4c939d2d214bf3534ac081f5dc"
+    },
+    {
+      "archive_path": "outputs/layout/compact_10t/density_access/pattern64_ss_hot_spectre",
+      "period_s": 8.949999999999999e-09,
+      "access_s": 5.2e-09,
+      "corner": "SS",
+      "temperature_c": 125.0,
+      "vdd": 0.9,
+      "passed": true,
+      "checks": 22753,
+      "result_sha256": "11b35055821d10e2f93e26b6a40255fe0c58441c66e9612064c78c2181c3a099",
+      "dspf_sha256": "09ae27019fcb8d976741dfd90ac058b0caa44d4c939d2d214bf3534ac081f5dc"
+    },
+    {
+      "archive_path": "outputs/layout/compact_10t/density_access/pattern64_ff_cold_spectre",
+      "period_s": 8.949999999999999e-09,
+      "access_s": 5.2e-09,
+      "corner": "FF",
+      "temperature_c": -40.0,
+      "vdd": 1.1,
+      "passed": true,
+      "checks": 22753,
+      "result_sha256": "0a1121beda7406fcfd9baaca3229c785768445c73ec192a2f78c0b443f5f20bc",
+      "dspf_sha256": "09ae27019fcb8d976741dfd90ac058b0caa44d4c939d2d214bf3534ac081f5dc"
+    }
+  ],
+  "confirmation": [
+    {
+      "name": "screen_FFc_first_read",
+      "corner": "FF",
+      "vdd": 1.1,
+      "temperature_c": -40,
+      "clock_s": 8.4e-09,
+      "access_deadline_s": 5.25e-09,
+      "case_sha256": "89c1d858d0a3db604bb79b9346719a2c307de01cb595348a07f0b61df365c813",
+      "path": "outputs/v230/confirm64_T8p40/screen_FFc_first_read",
+      "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+      "full_source_mos": 47414,
+      "retained_mos": 47414,
+      "solver": "FineSim V-2023.12-SP1 linux64",
+      "solver_options": [
+        "-mode",
+        "spicexd",
+        "-format",
+        "psfascii",
+        "-mt",
+        "4"
+      ],
+      "solver_returncode": 0,
+      "solver_concluded": true,
+      "deck_sha256": "e343c537eec2af66cbb702608d2c35b5bba9dbc5451fedc934c8ebe0598072b8",
+      "result_sha256": "5fe582051c7abc18fdd87e74c99123d272b22552080fa04ba12902aab59f8530",
+      "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+      "waveform_passed": true,
+      "passed": true,
+      "checks": 11710,
+      "failures": [],
+      "strict": {
+        "passed": true,
+        "checks": 11710,
+        "failure_count": 0,
+        "failures": []
+      },
+      "decoder_setup_1_5_margin_ps": 12.490970566973377,
+      "access_ps": 1375.7209416778453,
+      "occupancy_ps": 1984.627289924397,
+      "recovered_ps": 2224.740248629536,
+      "write_data_ps": 1090.4499380772822
+    },
+    {
+      "name": "screen_FSh_mixed",
+      "corner": "FS",
+      "vdd": 0.9,
+      "temperature_c": 125,
+      "clock_s": 8.4e-09,
+      "access_deadline_s": 5.25e-09,
+      "case_sha256": "6e94105929ee0b95c14629b6592ad4c6230a434811de6618e89a5f247baf306d",
+      "path": "outputs/v230/confirm64_T8p40/screen_FSh_mixed",
+      "model_sha256": "a52b2628861d90234cbac3b3a563936b3b6a7ac7aa06c4c79d8b0d5572793817",
+      "full_source_mos": 47414,
+      "retained_mos": 47414,
+      "solver": "FineSim V-2023.12-SP1 linux64",
+      "solver_options": [
+        "-mode",
+        "spicexd",
+        "-format",
+        "psfascii",
+        "-mt",
+        "4"
+      ],
+      "solver_returncode": 0,
+      "solver_concluded": true,
+      "deck_sha256": "a1c792034b602d9afa9538715deb1168b11683c08041e586230d743ad098348e",
+      "result_sha256": "7dd33fb59b197254c8ee62c11677b9b8aae88641a891ed4ff11508cacc422d10",
+      "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+      "waveform_passed": true,
+      "passed": true,
+      "checks": 21807,
+      "failures": [],
+      "strict": {
+        "passed": true,
+        "checks": 21807,
+        "failure_count": 0,
+        "failures": []
+      },
+      "access_ps": 4048.0159244376428,
+      "occupancy_ps": 5901.8735558615945,
+      "recovered_ps": 6528.040695430051,
+      "write_data_ps": 3088.517185535642
+    },
+    {
+      "name": "screen_SS_reads",
+      "corner": "SS",
+      "vdd": 0.9,
+      "temperature_c": 125,
+      "clock_s": 8.4e-09,
+      "access_deadline_s": 5.25e-09,
+      "case_sha256": "f991fd0c2358f6500ac9ba18a4ab89fb618b15455cba9ba982ffad41f70fa9da",
+      "path": "outputs/v230/confirm64_T8p40/screen_SS_reads",
+      "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+      "full_source_mos": 47414,
+      "retained_mos": 47414,
+      "solver": "FineSim V-2023.12-SP1 linux64",
+      "solver_options": [
+        "-mode",
+        "spicexd",
+        "-format",
+        "psfascii",
+        "-mt",
+        "4"
+      ],
+      "solver_returncode": 0,
+      "solver_concluded": true,
+      "deck_sha256": "ab6231d096c352c10a0564e524e3970db4862287b5dc1f70fd580da615c6deea",
+      "result_sha256": "46afa5c0f214ad39deda5224af2de98f08d777bbf8a7fcdd636d0df4474db0b4",
+      "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+      "waveform_passed": true,
+      "passed": true,
+      "checks": 22129,
+      "failures": [],
+      "strict": {
+        "passed": true,
+        "checks": 22129,
+        "failure_count": 0,
+        "failures": []
+      },
+      "sustained_reads": {
+        "passed": true,
+        "tolerance_ps": 40.0,
+        "uncertainty_basis": "two crossings bounded by the 20 ps maximum solver step",
+        "same_row_phase_growth": [
+          {
+            "first": 2,
+            "last": 4,
+            "growth_ps": 2.8407681319426956
+          },
+          {
+            "first": 2,
+            "last": 6,
+            "growth_ps": 2.8868226952059786
+          },
+          {
+            "first": 3,
+            "last": 5,
+            "growth_ps": -0.10773906445103876
+          },
+          {
+            "first": 3,
+            "last": 7,
+            "growth_ps": 0.15459217977786466
+          },
+          {
+            "first": 4,
+            "last": 6,
+            "growth_ps": 0.046054563263282944
+          },
+          {
+            "first": 5,
+            "last": 7,
+            "growth_ps": 0.2623312442289034
+          }
+        ],
+        "stalled_recovery_to_admit_ps": [],
+        "scope": "finite six-read stream; not a proof for arbitrary stream length"
+      },
+      "access_ps": 4691.479440424055,
+      "occupancy_ps": 6891.154463643076,
+      "recovered_ps": 7592.888070448364,
+      "write_data_ps": 3536.101375466268
+    },
+    {
+      "name": "screen_SS_seq",
+      "corner": "SS",
+      "vdd": 0.9,
+      "temperature_c": 125,
+      "clock_s": 8.4e-09,
+      "access_deadline_s": 5.25e-09,
+      "case_sha256": "b1a98e59af57716af85017d1295f061340ef1cfbfee2b05be1adec1ef6a38094",
+      "path": "outputs/v230/confirm64_T8p40/screen_SS_seq",
+      "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+      "full_source_mos": 47414,
+      "retained_mos": 47414,
+      "solver": "FineSim V-2023.12-SP1 linux64",
+      "solver_options": [
+        "-mode",
+        "spicexd",
+        "-format",
+        "psfascii",
+        "-mt",
+        "4"
+      ],
+      "solver_returncode": 0,
+      "solver_concluded": true,
+      "deck_sha256": "0f9c4976fffbd1e48a583de17af5fd4668227fb6de4ebe44d33c5674527dbec2",
+      "result_sha256": "88fdadcd51e9ff07eb9e81bae86cb16a7be9d5562fea1779a0b1dbe073bc8e10",
+      "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+      "waveform_passed": true,
+      "passed": true,
+      "checks": 10957,
+      "failures": [],
+      "strict": {
+        "passed": true,
+        "checks": 10957,
+        "failure_count": 0,
+        "failures": []
+      },
+      "access_ps": 4691.876730743883,
+      "occupancy_ps": 6888.6648477210165,
+      "recovered_ps": 7588.456198408299,
+      "write_data_ps": 3549.121895127266
+    },
+    {
+      "name": "SS_masked_write",
+      "corner": "SS",
+      "vdd": 0.9,
+      "temperature_c": 125,
+      "clock_s": 8.4e-09,
+      "access_deadline_s": 5.250000000000001e-09,
+      "case_sha256": "9bbfe3291bb5520953e60a577ad5ae4c1ba07e20c03bb9dc8f1b45e083c4ac71",
+      "path": "outputs/v230/confirm64_disabled_park/SS_masked_write",
+      "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+      "full_source_mos": 47414,
+      "retained_mos": 47414,
+      "solver": "FineSim V-2023.12-SP1 linux64",
+      "solver_options": [
+        "-mode",
+        "spicexd",
+        "-format",
+        "psfascii",
+        "-mt",
+        "4"
+      ],
+      "solver_returncode": 0,
+      "solver_concluded": true,
+      "deck_sha256": "cc793d39c435a361a459c095ca6550ce1c26b8b4fdf42546c36fea4ad6dd4035",
+      "result_sha256": "c9fd22c33f05023d95ae5488d8d74729a9c017b1c3223e753f029d85cf859843",
+      "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+      "waveform_passed": true,
+      "passed": true,
+      "checks": 21447,
+      "failures": [],
+      "strict": {
+        "passed": true,
+        "checks": 21447,
+        "failure_count": 0,
+        "failures": []
+      },
+      "independent_idle_audit": {
+        "passed": true,
+        "sha256": "cf622346bdb8575a556b1d0288ee241d0411c1640738211d428ebabc2852c37e",
+        "scope": "Deselected access and following selected access. Primary waveform verdict retained."
+      },
+      "access_ps": 4688.476463101051,
+      "occupancy_ps": 6891.149335819665,
+      "recovered_ps": 15046.373878273575,
+      "write_data_ps": 3540.414827167163
+    }
+  ],
+  "limitation": "A completed waveform and any required decoder-setup and sustained-read checks are distinct verdicts. Independent idle assertions supplement preserved primary scores."
+}

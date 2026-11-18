@@ -23,7 +23,13 @@ extracted macro, for example 6.60 / 7.80 / 10.05 / 16.90 / 25.20 ns at 32×32 /
 16.20 ns). `sizing.recovery_overlap: false` keeps the V2.2.9
 recovery-before-capture controller
 ([area and timing record](docs/design/timing/ACCESS_SPEEDUP_AREA_V2_2_9.md)).
-10T retains its earlier controller. The supported timing envelope is 512 rows
+V2.3.0 adds [exact 6T clocks](docs/design/timing/EXACT_6T_CLOCKS_V2_3_0.md), including
+5.75 ns at 16×4 on the same layout, and a compact 10T bank with a physical 6T reference. It can use the same
+TIME_CONTROL as 6T with an explicit diagnostic clock. The default schematic
+10T profile keeps its original timing. See the
+[extracted FineSim results and area comparisons](docs/design/timing/OVERLAPPED_RECOVERY_V2_3_0.md).
+
+The supported class-based timing envelope is 512 rows
 by 256 columns. Complete macros of 47 sizes per controller pass DRC/LVS and
 extraction. The post-layout screens use nominal devices at finite corners and
 do not establish yield qualification. Earlier incomplete release campaigns

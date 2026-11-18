@@ -37,7 +37,7 @@ stop after DRC/LVS; their receipts do not claim extraction. The current
 128×128 array remains two tightly tiled 128×64 data frames, each with
 width/height ratio 1.069. Its full bounding box includes both power trunks.
 
-![128×128 layout](../../../outputs/layout/compact_10t/multisize_v2/128x128/layout.png)
+Local figure for 128×128 layout is stored at `outputs/layout/compact_10t/multisize_v2/128x128/layout.png`.
 
 Calibre extraction reports zero xRC errors. Its two rule warnings concern
 the existing obsolete `PEX RESISTANCE LUMPED` directive; these are preserved
@@ -75,7 +75,7 @@ undershoot on the observed bitlines/wordlines. These are waveform excursions,
 not added DC rail losses. Both writes, both reads, continuous retention and
 bitline recovery pass in this case.
 
-![8×4 extracted waveforms](../../../outputs/layout/compact_10t/electrical_v2/8x4_waveforms.png)
+Local figure for 8×4 extracted waveforms is stored at `outputs/layout/compact_10t/electrical_v2/8x4_waveforms.png`.
 
 The conditional DC rail loads show the scaling concern directly:
 
@@ -103,7 +103,7 @@ rising. Array VDD energy is 186.54 fJ over 13 ns; peak drawn current is
 431.69 µA, with a 1.930 mA peak returned-current pulse. The ideal supply can
 absorb this charge; an integrated/package supply needs separate validation.
 
-![16×8 extracted waveform envelopes](../../../outputs/layout/compact_10t/electrical_v2/16x8_waveforms.png)
+Local figure for 16×8 extracted waveform envelopes is stored at `outputs/layout/compact_10t/electrical_v2/16x8_waveforms.png`.
 
 The **8×32 R-plus-ground-C control** passes the same functional checks,
 with 32.778 mV sampled VDD droop, 60.778 mV VDD overshoot, 59.268 mV ground

@@ -1,4 +1,4 @@
-# SRAM compiler tutorial — V2.2.9
+# SRAM compiler tutorial — V2.3.0
 
 The compiler builds 6T or 10T transistor-level SRAM arrays with distributed wordline and bitline RC, a replica column, address and control logic, and column periphery. Generate SRAM macros through [`main_sram.py`](../main_sram.py). Run commands from the repository root.
 
@@ -108,7 +108,7 @@ frozen sizing contexts; keep them fixed across candidate comparisons.
 
 ## 5. Read the results
 
-The main entrance records configuration, timing and sizing identities, model hash, seed, and variation metadata in `summary.json` for every run. It also records solver path and run status for simulations and retains failed attempts separately. Simulation results and logs are saved beside the deck. Inspect the `.prn` data for `clk`, `clk_buf`, `cs`, `we`, `wl_en`, `rbl`, `rbl_delay`, `s_en`, `w_en`, `PRE`, and `sa_iso` first when an access fails. V2.2.9 6T control also exposes `access_phase` and `access_done`: physical completion ends access and starts recovery, independently of CLK falling. 10T retains clock-high access and clock-low recovery.
+The main entrance records configuration, timing and sizing identities, model hash, seed, and variation metadata in `summary.json` for every run. It also records solver path and run status for simulations and retains failed attempts separately. Simulation results and logs are saved beside the deck. Inspect the `.prn` data for `clk`, `clk_buf`, `cs`, `we`, `wl_en`, `rbl`, `rbl_delay`, `s_en`, `w_en`, `PRE`, and `sa_iso` first when an access fails. V2.2.9 6T control also exposes `access_phase` and `access_done`: physical completion ends access and starts recovery, independently of CLK falling. The default schematic 10T profile retains clock-high access and clock-low recovery. The physical 10T candidate can select the shared compact controller at a fixed clock. The [V2.3.0 timing record](../docs/design/timing/OVERLAPPED_RECOVERY_V2_3_0.md) identifies its reference cell, layout and tested access sequences.
 
 The [V2.2.9 area/timing record](../docs/design/timing/ACCESS_SPEEDUP_AREA_V2_2_9.md)
 separates the measured extracted 32×32 anchor, schematic reference and

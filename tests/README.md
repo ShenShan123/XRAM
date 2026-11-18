@@ -1,4 +1,8 @@
-# Local checks for V2.2.9 and preserved earlier manifests
+# Local checks for V2.3.0 and preserved earlier manifests
+
+The [10T shared-controller protocol](spice/v230_10t_overlapped_recovery_cases.json)
+lists the requested geometry, patterns and corners. The [V2.3.0 timing record](../docs/design/timing/OVERLAPPED_RECOVERY_V2_3_0.md)
+reports which physical access tests passed and which runs failed or stopped.
 
 The [V2.2.9 area protocol](spice/v229_area_speedup_cases.json) covers 32×32 / 64×64 / 128×128 / 256×256. The [final record](../docs/design/timing/ACCESS_SPEEDUP_AREA_V2_2_9.md) separates physical checks, measured 32×32 waveforms, native 64×64 conditional coupons and larger-array timing estimates.
 

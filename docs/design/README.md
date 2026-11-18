@@ -1,5 +1,9 @@
 # Design records
 
+- [V2.3.0 complete macro area and controller inventories](layout/V2_3_0_PHYSICAL_COMPARISON.md)
+- [V2.3.0 compact 6T and 10T FineSim timing study](timing/OVERLAPPED_RECOVERY_V2_3_0.md)
+- [V2.2.9 compact 6T overlapped-recovery class clocks](timing/OVERLAPPED_RECOVERY_V2_2_9.md)
+
 - [V2.2.9 area-constrained 6T frequency revision](timing/ACCESS_SPEEDUP_AREA_V2_2_9.md): four routed area ceilings, measured 32×32 timing and conditional larger-array estimates.
 
 Records are grouped by subject. Version labels and validation limits remain

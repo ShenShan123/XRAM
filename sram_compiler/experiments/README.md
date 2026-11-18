@@ -1,4 +1,4 @@
-# Unified experiments — V2.2.9
+# Unified experiments — V2.3.0
 
 Use [`main_sram.py`](../../main_sram.py) for all supported experiments. Simulation uses the script settings as defaults; explicit command-line options override them. From the repository root, generate a full-transistor deck without Xyce:
 
@@ -40,7 +40,7 @@ The runner supports `read`, `write`, `read&write`, `hold_snm`, `read_snm`, and `
 Standard 2:1-mux 6T sources use self-timed access/recovery and a separate
 absolute read deadline. `--compact-control` selects the matching compact
 sizing and clock lookups; explicit `--sizing-lookup`, `--timing-lookup` and
-`--period` requests take precedence. 10T retains its earlier controller.
+`--period` requests take precedence. The default schematic 10T profile retains its earlier controller. The physical 10T experiments select the shared controller in the source configuration and use explicit fixed clocks. See the [V2.3.0 timing study](../../docs/design/timing/OVERLAPPED_RECOVERY_V2_3_0.md).
 The [timing record](../../docs/design/timing/ACCESS_SPEEDUP_V2_2_9.md) states
 which clocks have measured anchors and which use larger-array estimates.
 

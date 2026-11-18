@@ -23,7 +23,9 @@ existing source-owned column peripherals, registers, TIME_CONTROL, replica
 wordline driver and output latch. The source's 6T replica now sits beside
 the data, with a separately strapped dummy-load row above it. The
 [V2.2.9 density and complete-access campaign](../../docs/design/layout/TEN_T_DENSITY_ACCESS_V2_2_9.md)
-records the area reduction and ongoing full-macro post-layout characterization.
+records the first completion-controlled macros. The
+[V2.3.0 FineSim study](../../docs/design/timing/OVERLAPPED_RECOVERY_V2_3_0.md)
+compares their areas with the shared overlapped-recovery design and reports access results by size.
 Timing/sizing promotion requires completed extracted simulations for each
 requested size. The [first integration record](../../docs/design/layout/COMPACT_10T_BANK_V2_2_8.md)
 preserves the earlier upper-band floorplan and its verification limits.
@@ -52,6 +54,36 @@ python main_sram.py layout verify-full --layout-dir outputs/layout/compact/macro
   --pdk-dir "$PDK_DIR" --output-dir outputs/layout/compact/macro_128x128_verify
 python main_sram.py layout preview --layout-dir outputs/layout/compact/macro_128x128
 ```
+
+To reproduce the 32×32 10T column-mux experiment from a fresh checkout,
+generate its source with the compiler API. This example selects the 270 nm
+mux and the recovery-before-capture controller at the 8 ns comparison clock.
+It reproduced all 13,736 MOS device records in the extracted layout source.
+
+```python
+from sram_compiler.config_yaml.loader import load_config
+from sram_compiler.experiments.simulation import build_testbench, write_deck
+
+cfg = load_config(32, 32, 'TT')
+cfg.global_config.sram_cell_type = 'SRAM_10T_CELL'
+cfg.global_config.choose_columnmux = True
+cfg.global_config.sizing = dict(
+    mode='lookup', lookup='sram_compiler/sizing/layout_sizing_lookup.json',
+    compact_control=True, access_speedup=True, recovery_overlap=False,
+    replica=dict(cell_type='SRAM_6T_CELL'))
+cfg.global_config.timing = dict(mode='fixed', t_period=8e-9)
+cfg.sram_10t_cell.nmos_width.value = [287.5e-9, 135e-9, 135e-9]
+cfg.column_mux.nmos_width.value = 270e-9
+cfg.column_mux.pmos_width.value = 270e-9
+bench = build_testbench(cfg, 'outputs/layout/compact/10t_mux32', variation_mode='nominal',
+                        real_cell_mode=0, w_rc=False)
+deck = write_deck(bench, 'read&write', 31, 31, 1, None)
+```
+
+Pass the resulting `outputs/layout/compact/10t_mux32/deck.sp` to
+`layout bank --with-controller`, then `layout verify-full` as above.
+The [matched-macro results](../../docs/design/timing/OVERLAPPED_RECOVERY_V2_3_0.md)
+give the tested period and access conditions.
 
 Output directories must be new. Generation requires KLayout; verification
 requires installed Calibre and an external FreePDK45 kit at `PDK_DIR`.

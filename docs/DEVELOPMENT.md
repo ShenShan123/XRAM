@@ -1,4 +1,9 @@
-# OpenYield V2.2.9 development tools
+# OpenYield V2.3.0 development tools
+
+The [V2.3.0 timing record](design/timing/OVERLAPPED_RECOVERY_V2_3_0.md) links the
+extracted access checks, tested clocks, area baselines and local progress monitors.
+The [compact 6T class characterization](design/timing/OVERLAPPED_RECOVERY_V2_2_9.md)
+documents the controller and timing tables inherited from V2.2.9 on `main`.
 
 The [V2.2.9 area revision](design/timing/ACCESS_SPEEDUP_AREA_V2_2_9.md) uses ignored `dev/area_speedup/` helpers and `tests/test_area_*.py`. These cover source-scoped sizing, decoder/completion floors, placement, native delay geometry, routing retries and stale-baseline rejection. `integration_collect.py` binds the four physical receipts, final system-margin rescoring, selected-period confirmations and conditional event model before emitting draft tables. `archive_final_evidence.py` writes the tracked [final evidence](data/ACCESS_SPEEDUP_AREA_V2_2_9.json). Raw decks, waveforms and failed alternatives remain under ignored `outputs/area_speedup/`; a fresh clone does not contain these Python runners or raw artifacts.
 
