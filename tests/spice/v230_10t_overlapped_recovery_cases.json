@@ -36,10 +36,6 @@
     [
       512,
       256
-    ],
-    [
-      512,
-      512
     ]
   ],
   "corners": [
@@ -108,7 +104,7 @@
     "margin": 0.1,
     "round_up_ps": 50
   },
-  "release_gate": "All required artifacts and waveform verdicts must exist before table promotion and merging V2.3.0",
+  "release_gate": "Require the physical and waveform evidence for the in-scope geometries before publishing clocks and merging V2.3.0.",
   "requested_square_checks": [
     [
       64,
@@ -121,10 +117,6 @@
     [
       256,
       256
-    ],
-    [
-      512,
-      512
     ]
   ],
   "diagnostic_periods_ns": {
@@ -138,8 +130,8 @@
       512,
       512
     ],
-    "authorization": "Explicit user request",
-    "timing_mode": "fixed diagnostic only until exact post-layout evidence is complete",
+    "status": "outside_release_scope",
+    "user_decision": "Keep the 512x512 transient stopped for runtime. Retain its completed physical checks and incomplete waveform.",
     "legacy_timing_envelope_changed": false
   },
   "large_array_screen": {
