@@ -1,0 +1,286 @@
+{
+  "compiler": "V2.3.0",
+  "shape": [
+    32,
+    32
+  ],
+  "cell": "SRAM_10T_CELL",
+  "reference": "SRAM_6T_CELL",
+  "scope": "Matched, diagnostic nominal SS 0.9 V 125 C eight-access runs on the compact recovery-before-capture controller.",
+  "measurement": "Last physical cell, sense, control or bitline to settle after capture; compared at identical period and deadline.",
+  "pex": "Unchanged kit via and contact values; 20 ohm series / 1 ohm short / 10 aF grounded coupling; all macro supplies fed.",
+  "rescore": "The original checker labelled the native ninth, partial write as a read. External WEB and CSB both request a write. Rechecking the same trace against the ninth native stimulus preserves all pulse, retention and recovery criteria.",
+  "meter_sha256": "3996645c6cc531ce4f8200c644d619d2683667fd5fb8e80897301b3a7e4377cb",
+  "alternatives": [
+    {
+      "width_nm": 135,
+      "path": "outputs/v230/mux_recovery/32x32_135/SS_seq_T8",
+      "clock_ps": 8000,
+      "deadline_ps": 4200,
+      "source_deck_sha256": "d0882c4fedcc974fa319a3c57d7b0fe776a146765b0b4bc224b41da35249a246",
+      "source_sha256": "8719d5700e72b625c959031c48a0048afe810543f8e8e17fc4249c467a68a2eb",
+      "dspf_sha256": "88a90fc6b29093882aa609f5ac7af6759d363313e55a2a8d86cbec34fe073c43",
+      "gds_sha256": "cbe200bba769bd9909b19831de8284bbadd1c710a0c934f071eb2419d44c5e30",
+      "area_um2": 5927.900962499999,
+      "source_devices": 13736,
+      "physical_fingers": 14231,
+      "lookup_sha256": "b40136e430462fe2f915428a1373f03fa726805190567896efe59489e8c51591",
+      "controller": "v2.2.9-self-timed-completion-1:compact",
+      "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+      "deck_sha256": "7896e29e2a2759b8b2450daa63bb9bc29a7ed2eade863857339437296f4b3057",
+      "waveform_sha256": "f18e3e414376b1a5dc9f36aab2fa0cfb288eba6b02351653167a76e6deb647f4",
+      "solver": {
+        "name": "FineSim V-2023.12-SP1 linux64",
+        "delmax": "2.0000e-11",
+        "options": [
+          "-mode",
+          "spicexd",
+          "-format",
+          "psfascii",
+          "-mt",
+          "4"
+        ],
+        "returncode": 0,
+        "concluded": true,
+        "executable_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7"
+      },
+      "first_score": {
+        "passed": false,
+        "failures": 64,
+        "sha256": "665ac3113b2653fc0071d720c7955f442b8b640365111f9bebcc279b59e64dce"
+      },
+      "rescored": {
+        "passed": true,
+        "strict_passed": true,
+        "checks": 24756,
+        "externally_requested_partial_cycle": {
+          "time_s": 6.66e-08,
+          "web_v": 0.0,
+          "csb_v": 0.0
+        },
+        "sha256": "a9a3b7b3dd90567321203e338fb73200a30d76157b3e9e05d40f3a7db76e2d50",
+        "scorer_sha256": "82641af2ee31aa087c180137f10cc1ab2a08e03eed3026944932f238fa26228e"
+      },
+      "full_recovery": true,
+      "recovery_ps": 6799.493220339509,
+      "access_ps": 3795.6269567205736,
+      "cycles": [
+        {
+          "cycle": 0,
+          "kind": "write",
+          "capture_s": 2.64e-09,
+          "access_done_ps": 3591.605972571714,
+          "cycle_ps": 6361.907768720263,
+          "recovery_limiting_signal": "SA_QB8",
+          "recovery_observation_end_s": 1.06e-08,
+          "write_data_ps": 3128.534058081995
+        },
+        {
+          "cycle": 1,
+          "kind": "read",
+          "capture_s": 1.064e-08,
+          "access_done_ps": 4464.570876287475,
+          "cycle_ps": 6618.7990954206525,
+          "recovery_limiting_signal": "SA_QB8",
+          "recovery_observation_end_s": 1.86e-08,
+          "access_ps": 3675.2452188392076
+        },
+        {
+          "cycle": 2,
+          "kind": "write",
+          "capture_s": 1.864e-08,
+          "access_done_ps": 3595.3399349567067,
+          "cycle_ps": 6458.999530383981,
+          "recovery_limiting_signal": "SA_Q15",
+          "recovery_observation_end_s": 2.6600000000000003e-08,
+          "write_data_ps": 3129.7080064225065
+        },
+        {
+          "cycle": 3,
+          "kind": "read",
+          "capture_s": 2.664e-08,
+          "access_done_ps": 4463.816806917732,
+          "cycle_ps": 6798.656434870358,
+          "recovery_limiting_signal": "SA_Q15",
+          "recovery_observation_end_s": 3.4600000000000005e-08,
+          "access_ps": 3795.5614832911374
+        },
+        {
+          "cycle": 4,
+          "kind": "write",
+          "capture_s": 3.464e-08,
+          "access_done_ps": 3596.9817945107898,
+          "cycle_ps": 6369.547853822447,
+          "recovery_limiting_signal": "SA_QB8",
+          "recovery_observation_end_s": 4.2600000000000004e-08,
+          "write_data_ps": 3133.325762649103
+        },
+        {
+          "cycle": 5,
+          "kind": "read",
+          "capture_s": 4.264e-08,
+          "access_done_ps": 4466.384831022362,
+          "cycle_ps": 6620.74771522566,
+          "recovery_limiting_signal": "SA_QB8",
+          "recovery_observation_end_s": 5.060000000000001e-08,
+          "access_ps": 3676.497122798319
+        },
+        {
+          "cycle": 6,
+          "kind": "write",
+          "capture_s": 5.064e-08,
+          "access_done_ps": 3595.7915297475715,
+          "cycle_ps": 6458.930231929171,
+          "recovery_limiting_signal": "SA_Q15",
+          "recovery_observation_end_s": 5.860000000000001e-08,
+          "write_data_ps": 3129.8711491221134
+        },
+        {
+          "cycle": 7,
+          "kind": "read",
+          "capture_s": 5.864e-08,
+          "access_done_ps": 4464.613058843716,
+          "cycle_ps": 6799.493220339509,
+          "recovery_limiting_signal": "SA_Q15",
+          "recovery_observation_end_s": 6.659999999999999e-08,
+          "access_ps": 3795.6269567205736
+        }
+      ]
+    },
+    {
+      "width_nm": 270,
+      "path": "outputs/v230/mux_recovery/32x32_270/SS_seq_T8",
+      "clock_ps": 8000,
+      "deadline_ps": 4200,
+      "source_deck_sha256": "7077ee89208f272d8ae4e409649ccf64490f4b33dc39de955378125862f28644",
+      "source_sha256": "0fc1bd547f6157ba37c2fb8c20c32c0cc05626e3df985ecf89674c96f0e66e31",
+      "dspf_sha256": "191d4049e8e54de3a37949079a84f10549a82a698d63dd63bb25cff5aac6c261",
+      "gds_sha256": "b98691b957ae6a47fcaa73121af1ee96d5a66784e2599e7afc4962e3a22daf74",
+      "area_um2": 5957.565187499999,
+      "source_devices": 13736,
+      "physical_fingers": 14231,
+      "lookup_sha256": "b40136e430462fe2f915428a1373f03fa726805190567896efe59489e8c51591",
+      "controller": "v2.2.9-self-timed-completion-1:compact",
+      "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+      "deck_sha256": "6e2501dd51cc88c8b60924e0062249339e135ea94cb4519d58d6772e318a7054",
+      "waveform_sha256": "83158faf1f936c1160a9714202238fadc846f9f78f21b8a743878d179f573e05",
+      "solver": {
+        "name": "FineSim V-2023.12-SP1 linux64",
+        "delmax": "2.0000e-11",
+        "options": [
+          "-mode",
+          "spicexd",
+          "-format",
+          "psfascii",
+          "-mt",
+          "4"
+        ],
+        "returncode": 0,
+        "concluded": true,
+        "executable_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7"
+      },
+      "first_score": {
+        "passed": false,
+        "failures": 64,
+        "sha256": "aa486806bc72048c47b47400483c3d9dc78f916b64116a29066538df0c4e38c8"
+      },
+      "rescored": {
+        "passed": true,
+        "strict_passed": true,
+        "checks": 24756,
+        "externally_requested_partial_cycle": {
+          "time_s": 6.66e-08,
+          "web_v": 0.0,
+          "csb_v": 0.0
+        },
+        "sha256": "9f8061986fffdd37e6c4244377215acf1590f72852ce5df7dc7eaad935b51d2f",
+        "scorer_sha256": "82641af2ee31aa087c180137f10cc1ab2a08e03eed3026944932f238fa26228e"
+      },
+      "full_recovery": true,
+      "recovery_ps": 6472.35638014312,
+      "access_ps": 3747.6942875009054,
+      "cycles": [
+        {
+          "cycle": 0,
+          "kind": "write",
+          "capture_s": 2.64e-09,
+          "access_done_ps": 3590.5758648163005,
+          "cycle_ps": 6259.39990096205,
+          "recovery_limiting_signal": "SA_QB8",
+          "recovery_observation_end_s": 1.06e-08,
+          "write_data_ps": 3129.279074340833
+        },
+        {
+          "cycle": 1,
+          "kind": "read",
+          "capture_s": 1.064e-08,
+          "access_done_ps": 4409.892686167793,
+          "cycle_ps": 6380.154686481921,
+          "recovery_limiting_signal": "SA_QB8",
+          "recovery_observation_end_s": 1.86e-08,
+          "access_ps": 3623.120446944026
+        },
+        {
+          "cycle": 2,
+          "kind": "write",
+          "capture_s": 1.864e-08,
+          "access_done_ps": 3598.545849052626,
+          "cycle_ps": 6300.812645041193,
+          "recovery_limiting_signal": "SA_Q15",
+          "recovery_observation_end_s": 2.6600000000000003e-08,
+          "write_data_ps": 3135.9507921378267
+        },
+        {
+          "cycle": 3,
+          "kind": "read",
+          "capture_s": 2.664e-08,
+          "access_done_ps": 4410.202575059227,
+          "cycle_ps": 6472.35638014312,
+          "recovery_limiting_signal": "SA_Q15",
+          "recovery_observation_end_s": 3.4600000000000005e-08,
+          "access_ps": 3747.6942875009054
+        },
+        {
+          "cycle": 4,
+          "kind": "write",
+          "capture_s": 3.464e-08,
+          "access_done_ps": 3597.8382330451523,
+          "cycle_ps": 6265.184720041032,
+          "recovery_limiting_signal": "SA_QB8",
+          "recovery_observation_end_s": 4.2600000000000004e-08,
+          "write_data_ps": 3137.0889473979987
+        },
+        {
+          "cycle": 5,
+          "kind": "read",
+          "capture_s": 4.264e-08,
+          "access_done_ps": 4409.677849148548,
+          "cycle_ps": 6380.33894379591,
+          "recovery_limiting_signal": "SA_QB8",
+          "recovery_observation_end_s": 5.060000000000001e-08,
+          "access_ps": 3622.2355877508185
+        },
+        {
+          "cycle": 6,
+          "kind": "write",
+          "capture_s": 5.064e-08,
+          "access_done_ps": 3597.3267942195102,
+          "cycle_ps": 6299.736180278918,
+          "recovery_limiting_signal": "SA_Q15",
+          "recovery_observation_end_s": 5.860000000000001e-08,
+          "write_data_ps": 3134.7804256796144
+        },
+        {
+          "cycle": 7,
+          "kind": "read",
+          "capture_s": 5.864e-08,
+          "access_done_ps": 4410.207107322391,
+          "cycle_ps": 6471.739042431652,
+          "recovery_limiting_signal": "SA_Q15",
+          "recovery_observation_end_s": 6.659999999999999e-08,
+          "access_ps": 3747.562753680812
+        }
+      ]
+    }
+  ]
+}
