@@ -3,7 +3,11 @@
 The [V2.3.0 FineSim study](../design/timing/OVERLAPPED_RECOVERY_V2_3_0.md) links the
 per-geometry clocks and access verdicts. The original
 [10T overlap receipts](OVERLAPPED_RECOVERY_10T_V2_3_0.json) and
-[6T class receipts](OVERLAPPED_RECOVERY_V2_2_9.json) identify the corresponding physical macros.
+[6T class receipts](OVERLAPPED_RECOVERY_V2_2_9.json) identify the corresponding physical macros. The
+[32×32 and 64×64 mux comparison](MUX_RECOVERY_10T_V2_3_0.json) measures
+full recovery on two mux widths at fixed controller topology. The
+[64×64 access confirmation](ACCESS_10T_64_V2_3_0.json) retains each FineSim
+verdict and its matched historical clock reference.
 
 The earlier [V2.2.9 area/timing evidence](ACCESS_SPEEDUP_AREA_V2_2_9.json) and [design record](../design/timing/ACCESS_SPEEDUP_AREA_V2_2_9.md) supersede compact default clocks and sizing in the initial V2.2.9 screen below. Original evidence remains unchanged.
 

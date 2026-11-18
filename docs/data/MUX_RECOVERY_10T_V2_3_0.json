@@ -26,6 +26,7 @@
       "physical_fingers": 14231,
       "lookup_sha256": "b40136e430462fe2f915428a1373f03fa726805190567896efe59489e8c51591",
       "controller": "v2.2.9-self-timed-completion-1:compact",
+      "controller_identity": "4787c6a873c6191894df57605f06171df4292890a2b4aa0477e5787327f81618",
       "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
       "deck_sha256": "7896e29e2a2759b8b2450daa63bb9bc29a7ed2eade863857339437296f4b3057",
       "waveform_sha256": "f18e3e414376b1a5dc9f36aab2fa0cfb288eba6b02351653167a76e6deb647f4",
@@ -161,6 +162,7 @@
       "physical_fingers": 14231,
       "lookup_sha256": "b40136e430462fe2f915428a1373f03fa726805190567896efe59489e8c51591",
       "controller": "v2.2.9-self-timed-completion-1:compact",
+      "controller_identity": "4787c6a873c6191894df57605f06171df4292890a2b4aa0477e5787327f81618",
       "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
       "deck_sha256": "6e2501dd51cc88c8b60924e0062249339e135ea94cb4519d58d6772e318a7054",
       "waveform_sha256": "83158faf1f936c1160a9714202238fadc846f9f78f21b8a743878d179f573e05",
@@ -282,5 +284,514 @@
         }
       ]
     }
-  ]
+  ],
+  "confirmation": {
+    "clock_ps": 7150,
+    "deadline_ps": 4200,
+    "verdicts": {
+      "screen_SS_seq": {
+        "passed": true,
+        "failures": [],
+        "checks": 11831,
+        "full_recovery": true,
+        "access_ps": 3743.431535791456,
+        "cycle_ps": 6470.482995291592
+      },
+      "screen_SFc_first_read": {
+        "passed": true,
+        "failures": [],
+        "checks": 11928,
+        "full_recovery": true,
+        "access_ps": 1348.103081623863,
+        "cycle_ps": 4872.856645497542
+      },
+      "screen_FFc_first_read": {
+        "passed": true,
+        "failures": [],
+        "checks": 11928,
+        "full_recovery": true,
+        "access_ps": 1060.7851480563495,
+        "cycle_ps": 4862.980415286343
+      },
+      "screen_SS_reads": {
+        "passed": true,
+        "failures": [],
+        "checks": 24918,
+        "full_recovery": true,
+        "access_ps": 3738.892602227988,
+        "cycle_ps": 6461.276591887879
+      },
+      "screen_FFh_seq": {
+        "passed": true,
+        "failures": [],
+        "checks": 11831,
+        "full_recovery": true,
+        "access_ps": 2326.5694536708465,
+        "cycle_ps": 4103.01327170591
+      },
+      "screen_FSh_mixed": {
+        "passed": true,
+        "failures": [],
+        "checks": 24756,
+        "full_recovery": true,
+        "access_ps": 3238.0101213263147,
+        "cycle_ps": 5675.12868585266
+      },
+      "TT_seq": {
+        "passed": true,
+        "failures": [],
+        "checks": 11831,
+        "full_recovery": true,
+        "access_ps": 1720.7835887766776,
+        "cycle_ps": 3006.2961635384104
+      },
+      "screen_FFc_reads": {
+        "passed": true,
+        "failures": [],
+        "checks": 24934,
+        "full_recovery": true,
+        "access_ps": 1078.854760549764,
+        "cycle_ps": 4863.797834051064
+      },
+      "SSh_seq": {
+        "passed": true,
+        "failures": [],
+        "checks": 11831,
+        "full_recovery": true,
+        "access_ps": 1503.9015075864354,
+        "cycle_ps": 2608.4170087927496
+      },
+      "SFh_seq": {
+        "passed": true,
+        "failures": [],
+        "checks": 11831,
+        "full_recovery": true,
+        "access_ps": 3298.912377120284,
+        "cycle_ps": 5725.368282718142
+      },
+      "FSc_seq": {
+        "passed": true,
+        "failures": [],
+        "checks": 11831,
+        "full_recovery": true,
+        "access_ps": 1388.8829266455166,
+        "cycle_ps": 2428.6118703771485
+      },
+      "TT_masked": {
+        "passed": true,
+        "failures": [],
+        "checks": 24591,
+        "full_recovery": true,
+        "access_ps": 1716.7198028049445,
+        "cycle_ps": 4869.966928398514
+      },
+      "SS_parked": {
+        "passed": true,
+        "failures": [],
+        "checks": 15743,
+        "full_recovery": true,
+        "access_ps": 3622.0058139222997,
+        "cycle_ps": 6350.488128716752
+      }
+    },
+    "rescored_read_deadline_ps": 4150,
+    "rescored_verdicts": {
+      "screen_SFc_first_read": {
+        "passed": true,
+        "checks": 11928,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 4.150000000000001e-09,
+        "worst_output_slack_ps": 2801.646918376134,
+        "original_result_sha256": "9f34d99fcd3b312a1f86c84ee4b994cd638c88a2b80a6e1227021951cee99066",
+        "rescore_sha256": "557ae0ba7edc130faf8a7b727853fa624d6ef929da263f39136f0d745ea95dcd"
+      },
+      "screen_SS_seq": {
+        "passed": true,
+        "checks": 11831,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 4.150000000000001e-09,
+        "worst_output_slack_ps": 406.31846420854447,
+        "original_result_sha256": "8a7a72dcc042ee3251555b3b969d15a6927da3255a94f782fa2ea183625a43a7",
+        "rescore_sha256": "b80b5b8823d5f9ccb15b24791298d8a10695ecc50ec1172a08597a085eb409da"
+      },
+      "screen_FFc_first_read": {
+        "passed": true,
+        "checks": 11928,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 4.150000000000001e-09,
+        "worst_output_slack_ps": 3088.964851942341,
+        "original_result_sha256": "f6a4fc006f4ff6e09ade0696e4b00663f822215026d45df21b7826b63c2fae5d",
+        "rescore_sha256": "3bf02ea4d21878321c751a9bb6ff9e60b815e12c376692128fcea7b24168f63c"
+      },
+      "screen_FFh_seq": {
+        "passed": true,
+        "checks": 11831,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 4.150000000000001e-09,
+        "worst_output_slack_ps": 1823.1805463278472,
+        "original_result_sha256": "5a8a52f46c990e6ba041fe97ca54bcbf718ca0cce72340d18cdf9ecfa7af860a",
+        "rescore_sha256": "3126b763767e7f749c30754a90dcbfc06fcab37e6d539f5914ea2359eef86b81"
+      },
+      "screen_SS_reads": {
+        "passed": true,
+        "checks": 24918,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 4.150000000000001e-09,
+        "worst_output_slack_ps": 410.8573977720126,
+        "original_result_sha256": "dbd26c4c248e4e9c2c339b5372e8338aa0486f7545d6437bdc429ec44cf6360b",
+        "rescore_sha256": "30108ae5b9e9c4195163f4de1f7ddcb7fc74e8c0b9962b20abe4434f7db431c9"
+      },
+      "TT_seq": {
+        "passed": true,
+        "checks": 11831,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 4.150000000000001e-09,
+        "worst_output_slack_ps": 2428.9664112233227,
+        "original_result_sha256": "9a512e2305181c99828563216efba5d0a1636e4e00475e0d9018ce0fcf0d29a4",
+        "rescore_sha256": "7bbe993762632e11dc70b3ba14e44c40961cd60e2b24e02e1c0d6f81dcd4a5e3"
+      },
+      "screen_FSh_mixed": {
+        "passed": true,
+        "checks": 24756,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 4.150000000000001e-09,
+        "worst_output_slack_ps": 911.7398786736857,
+        "original_result_sha256": "f54cb12464393d43151f1f2f73e5a7f710d4ecd6eb8946e3b26883bc9c0017e1",
+        "rescore_sha256": "8db794bc2d538ea9e38f0bcba67a35ea723016ea64553687da0734d9baefe98b"
+      },
+      "SSh_seq": {
+        "passed": true,
+        "checks": 11831,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 4.150000000000001e-09,
+        "worst_output_slack_ps": 2645.848492413565,
+        "original_result_sha256": "9e0ee0803326fdbd329c4130ef1364821d4025b540a8af49c121288e95dc9176",
+        "rescore_sha256": "6ff68c963a957d700a1b8d8c17c685b056f3d4c171f8d1269a93b9386c2680dc"
+      },
+      "SFh_seq": {
+        "passed": true,
+        "checks": 11831,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 4.150000000000001e-09,
+        "worst_output_slack_ps": 850.8376228797165,
+        "original_result_sha256": "86073822824f16f66b8a1b46b9ac8da001af8c7db7db4b5764d3081b887836cf",
+        "rescore_sha256": "1f2a7aea239cd5a6dee8a168a294d296ffd30a39cab095c3d1096eaacebac738"
+      },
+      "FSc_seq": {
+        "passed": true,
+        "checks": 11831,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 4.150000000000001e-09,
+        "worst_output_slack_ps": 2760.867073354484,
+        "original_result_sha256": "870a08b7dd81865201fb080540807b2dcf8db5273b99510be6fc2944e78934d5",
+        "rescore_sha256": "e2954d1ff95274237f127a581a27e2b98c1a791db1fb2529c86fd528e1bec90e"
+      },
+      "screen_FFc_reads": {
+        "passed": true,
+        "checks": 24934,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 4.150000000000001e-09,
+        "worst_output_slack_ps": 3070.895239448926,
+        "original_result_sha256": "0aff0d046c51ccfe9411e33a51b2db8c17abbd6732c98103fab84dd6d11df4e7",
+        "rescore_sha256": "f90f0dcbe5a99b7a07cbe4646d5f11585b67e765d15e6345655ef9060928f8d3"
+      },
+      "SS_parked": {
+        "passed": true,
+        "checks": 15743,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 4.150000000000001e-09,
+        "worst_output_slack_ps": 527.7441860776977,
+        "original_result_sha256": "770c42e8f27b8440fd65a292aadee9dedc73d58d6530edbb30d22889ae4549a0",
+        "rescore_sha256": "ecdbbf184ab42d094a4de34bd59d204d65a36cb49bd4bc2e21ff233ff105a81f"
+      },
+      "TT_masked": {
+        "passed": true,
+        "checks": 24591,
+        "strict": true,
+        "failures": [],
+        "deadline_s": 4.150000000000001e-09,
+        "worst_output_slack_ps": 2433.030197195056,
+        "original_result_sha256": "3b03bcaed0ed92b42ccb144ceee97c677a2eda8d0bc80312135ce1c5367216c1",
+        "rescore_sha256": "595908428a022d43b7a53aa847a7ae6a936b6b9b0b024e644292c238194b2bc6"
+      }
+    }
+  },
+  "compact_32x32": {
+    "clock_ps": 7150,
+    "deadline_ps": 4150,
+    "gds_sha256": "44ad3d89a4f0130625a21a8b027e53c52d52228dc70d27f8d7a038ced38bd94d",
+    "area_um2": 5393.6251875,
+    "confirmation": {
+      "screen_SS_seq": {
+        "passed": true,
+        "failures": [],
+        "checks": 11831,
+        "full_recovery": true,
+        "access_ps": 3693.599568871034,
+        "cycle_ps": 6342.430759120632
+      },
+      "screen_SFc_first_read": {
+        "passed": true,
+        "failures": [],
+        "checks": 11928,
+        "full_recovery": true,
+        "access_ps": 1323.5094224274012,
+        "cycle_ps": 4871.755760702741
+      },
+      "screen_FFc_first_read": {
+        "passed": true,
+        "failures": [],
+        "checks": 11928,
+        "full_recovery": true,
+        "access_ps": 1040.147139434142,
+        "cycle_ps": 4863.339713776216
+      },
+      "screen_SS_reads": {
+        "passed": true,
+        "failures": [],
+        "checks": 24918,
+        "full_recovery": true,
+        "access_ps": 3684.944822999537,
+        "cycle_ps": 6340.319338284048
+      },
+      "screen_FFh_seq": {
+        "passed": true,
+        "failures": [],
+        "checks": 11831,
+        "full_recovery": true,
+        "access_ps": 2294.3836492461883,
+        "cycle_ps": 4076.653375411576
+      },
+      "screen_FSh_mixed": {
+        "passed": true,
+        "failures": [],
+        "checks": 24756,
+        "full_recovery": true,
+        "access_ps": 3195.9272547036253,
+        "cycle_ps": 5553.834825701924
+      }
+    }
+  },
+  "comparison_64x64": [
+    {
+      "width_nm": 135,
+      "area_um2": 14543.7853125,
+      "source_devices": 47328,
+      "physical_fingers": 48795,
+      "layout_sha256": "de3104410cbc146a1eb22250fc818e9c65dbfbb9f738e096845f3ae90b3867ba",
+      "source_sha256": "477bd8a2537e69efc3793afbe560ac2ae0bcb403eb20c7622e14222ea5edb082",
+      "dspf_sha256": "ac0a0311e00ab036b3840ed88c67bc64c0e90afb69d625e683b541c1e3622974",
+      "source_deck_sha256": "4bfa975d6a11424b43edff94de45b47213c1c9da3019a111cf2b49de0d4a6948",
+      "controller_identity": "c9eed20c9fb52589ca6d129526a227f2993d1cd0e7c745e7d623c45476b81be9",
+      "clock_ps": 10000,
+      "deadline_ps": 5300,
+      "path": "outputs/v230/mux_recovery/64x64_135/SS_seq_T10",
+      "pvt": {
+        "corner": "SS",
+        "vdd": 0.9,
+        "temperature_c": 125,
+        "variation": {
+          "variation_mode": "nominal",
+          "calibrated_rc": {
+            "applied": false,
+            "reason": "outside validated reference scope",
+            "profile_sha256": "075ad2748c4079b6a27a753a0edc33d553e005b749c1a1f46c14281aab84396c",
+            "release_qualified": false
+          }
+        }
+      },
+      "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+      "deck_sha256": "dc585c6949260aa54431ce24e88e6844ff8a785d5f77265dee4843f0ff88f36b",
+      "result_sha256": "16ac9d8df41f67bd43259e03dbb6f91c822e87e105662ca1347530cc752a0a9a",
+      "waveform_sha256": "b6e0101b0f68b5b5687f655b3424d12a401ae39c6d841db4a6ea419811293b7c",
+      "waveform_passed": true,
+      "strict": {
+        "passed": true,
+        "checks": 10103,
+        "failure_count": 0,
+        "failures": []
+      },
+      "checks": 10103,
+      "access_ps": 4603.463391918264,
+      "recovery_ps": 7995.180802362348,
+      "full_recovery": true,
+      "cycles": [
+        {
+          "cycle": 0,
+          "kind": "write",
+          "capture_s": 3.05e-09,
+          "access_done_ps": 3942.698669655663,
+          "cycle_ps": 7666.419028407929,
+          "recovery_limiting_signal": "SA_QB16",
+          "recovery_observation_end_s": 1.3e-08,
+          "write_data_ps": 3516.361714947267
+        },
+        {
+          "cycle": 1,
+          "kind": "read",
+          "capture_s": 1.305e-08,
+          "access_done_ps": 5288.163847570391,
+          "cycle_ps": 7995.180802362348,
+          "recovery_limiting_signal": "SA_QB16",
+          "recovery_observation_end_s": 2.3e-08,
+          "access_ps": 4528.183705764765
+        },
+        {
+          "cycle": 2,
+          "kind": "write",
+          "capture_s": 2.305e-08,
+          "access_done_ps": 3947.1074762549188,
+          "cycle_ps": 7672.7898766253375,
+          "recovery_limiting_signal": "SA_Q16",
+          "recovery_observation_end_s": 3.3000000000000004e-08,
+          "write_data_ps": 3519.0144645817472
+        },
+        {
+          "cycle": 3,
+          "kind": "read",
+          "capture_s": 3.305e-08,
+          "access_done_ps": 5284.900546677484,
+          "cycle_ps": 7994.535205567458,
+          "recovery_limiting_signal": "SA_Q31",
+          "recovery_observation_end_s": 4.25e-08,
+          "access_ps": 4603.463391918264
+        }
+      ]
+    },
+    {
+      "width_nm": 270,
+      "area_um2": 14590.8159375,
+      "source_devices": 47328,
+      "physical_fingers": 48795,
+      "layout_sha256": "c12b95bd3e4dd249f7424192dea0f7f77895d430c79b304ce1a89c47b6e465db",
+      "source_sha256": "1a534614ff9ae2eef1eeb823d019484f5485d7c976508b503e0424edccf2e892",
+      "dspf_sha256": "a9f85b8c1e67ea7b4b755a324e3fc709441a370633dcd22bb669077fe41e08da",
+      "source_deck_sha256": "acd34928c6c4a856ed0d032d1e04cd8a5eadb0b93c7dda2466bfc23d8217004b",
+      "controller_identity": "c9eed20c9fb52589ca6d129526a227f2993d1cd0e7c745e7d623c45476b81be9",
+      "clock_ps": 10000,
+      "deadline_ps": 5300,
+      "path": "outputs/v230/mux_recovery/64x64_270/SS_seq_T10",
+      "pvt": {
+        "corner": "SS",
+        "vdd": 0.9,
+        "temperature_c": 125,
+        "variation": {
+          "variation_mode": "nominal",
+          "calibrated_rc": {
+            "applied": false,
+            "reason": "outside validated reference scope",
+            "profile_sha256": "075ad2748c4079b6a27a753a0edc33d553e005b749c1a1f46c14281aab84396c",
+            "release_qualified": false
+          }
+        }
+      },
+      "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+      "deck_sha256": "eb8992d7934d29ae471bd5c8088d55833410afc971b0aa66e1ae65cb35a562e8",
+      "result_sha256": "338b9251af63a039ae617c3454e5dfbc198356b71bc4f7f131d129abe65d32de",
+      "waveform_sha256": "8a2fdd8c4bd26947c8df2aaa19e349f4709e85d2c83b8faf3926ff70b9107034",
+      "waveform_passed": true,
+      "strict": {
+        "passed": true,
+        "checks": 10103,
+        "failure_count": 0,
+        "failures": []
+      },
+      "checks": 10103,
+      "access_ps": 4519.545031020961,
+      "recovery_ps": 7817.777659884661,
+      "full_recovery": true,
+      "cycles": [
+        {
+          "cycle": 0,
+          "kind": "write",
+          "capture_s": 3.05e-09,
+          "access_done_ps": 3941.725547509117,
+          "cycle_ps": 7631.602994697929,
+          "recovery_limiting_signal": "SA_QB16",
+          "recovery_observation_end_s": 1.3e-08,
+          "write_data_ps": 3511.1087025081056
+        },
+        {
+          "cycle": 1,
+          "kind": "read",
+          "capture_s": 1.305e-08,
+          "access_done_ps": 5196.917620851905,
+          "cycle_ps": 7817.777659884661,
+          "recovery_limiting_signal": "SA_QB16",
+          "recovery_observation_end_s": 2.3e-08,
+          "access_ps": 4440.490551733374
+        },
+        {
+          "cycle": 2,
+          "kind": "write",
+          "capture_s": 2.305e-08,
+          "access_done_ps": 3946.7488505124406,
+          "cycle_ps": 7639.6590511114555,
+          "recovery_limiting_signal": "SA_QB16",
+          "recovery_observation_end_s": 3.3000000000000004e-08,
+          "write_data_ps": 3513.5173607424013
+        },
+        {
+          "cycle": 3,
+          "kind": "read",
+          "capture_s": 3.305e-08,
+          "access_done_ps": 5194.001129890951,
+          "cycle_ps": 7808.402030084257,
+          "recovery_limiting_signal": "SA_Q16",
+          "recovery_observation_end_s": 4.25e-08,
+          "access_ps": 4519.545031020961
+        }
+      ]
+    }
+  ],
+  "confirmation_64x64": {
+    "clock_ps": 8650,
+    "deadline_ps": 5200,
+    "verdicts": {
+      "screen_SS_seq": {
+        "passed": true,
+        "failures": [],
+        "checks": 10103,
+        "full_recovery": true,
+        "access_ps": 4517.235196073727,
+        "cycle_ps": 7820.645205519531
+      },
+      "screen_SFc_first_read": {
+        "passed": true,
+        "failures": [],
+        "checks": 10792,
+        "full_recovery": true,
+        "access_ps": 1703.525877299159,
+        "cycle_ps": 5899.945856695557
+      },
+      "screen_FFc_first_read": {
+        "passed": true,
+        "failures": [],
+        "checks": 10792,
+        "full_recovery": true,
+        "access_ps": 1343.3559732596998,
+        "cycle_ps": 5888.362956372337
+      },
+      "screen_SS_reads": {
+        "passed": true,
+        "failures": [],
+        "checks": 22102,
+        "full_recovery": true,
+        "access_ps": 4520.354828427561,
+        "cycle_ps": 7818.665190486342
+      }
+    }
+  }
 }
