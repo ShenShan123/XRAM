@@ -65,6 +65,11 @@ def _profile(config: Any, cell_type: str, mux: bool,
         raise ValueError(f'No complete post-layout reference for {key}; use fixed diagnostic timing')
     if record.get('driver_sizes') != proof.get('driver_sizes'):
         raise ValueError('Sizing vector differs from its post-layout evidence')
+    if 'layout_area_reference_sha256' in proof:
+        area_file = ROOT / 'sram_compiler/layout/freepdk45/assets/openram/area_reference.json'
+        if (not area_file.is_file()
+                or hashlib.sha256(area_file.read_bytes()).hexdigest() != proof['layout_area_reference_sha256']):
+            raise ValueError('Post-layout reference belongs to different FreePDK45 layout area ceilings')
     return table, proof, path, digest
 
 
