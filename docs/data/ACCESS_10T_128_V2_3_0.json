@@ -1,0 +1,761 @@
+{
+  "schema": 1,
+  "compiler_version": "V2.3.0",
+  "kind": "128x128-shared-controller-timing-evidence",
+  "shape": [
+    128,
+    128
+  ],
+  "status": "in_progress",
+  "table_promoted": false,
+  "scope": "Schmitt-trigger 10T differential data cells, frozen physical 6T replica, shared compact overlapped-recovery controller and 2:1 column mux.",
+  "policy": {
+    "variation": "nominal",
+    "seed": null,
+    "equivalent_mode": 0,
+    "solver": "FineSim V-2023.12-SP1 spicexd",
+    "max_step_ps": 20,
+    "nominal_rc": "Calibre xRC R+C+CC",
+    "series_merge_ohm": 20,
+    "wire_short_ohm": 1,
+    "ground_coupled_capacitance_f": 1e-17,
+    "original_cut_resistance_scale": 1,
+    "supply": "all extracted supply pins driven",
+    "data_cell_widths_nm": {
+      "pd": 287.5,
+      "pg": 135,
+      "fd": 135,
+      "pu": 90,
+      "length": 50
+    }
+  },
+  "original_physical_correction": {
+    "previous_gds_sha256": "da2021f605f29b360e113d8198186a46000a76d3eaecd41a8ce342c9b3a5442d",
+    "previous_30ns_TT_write_data_failures": 96,
+    "previous_lowest_din_v": 0.8513919185,
+    "previous_bad_columns": 32,
+    "left_grid_minimum_din_v": 0.9269780895,
+    "left_grid_bad_columns": 0,
+    "trial_supply_v": 1.0,
+    "required_din_high_v": 0.9,
+    "wordline_active_fraction": 0.2
+  },
+  "left_grid_baseline": {
+    "stages": [
+      12,
+      4,
+      12
+    ],
+    "hardware": {
+      "status": "extracted_and_matching",
+      "area_um2": 44343.43983125,
+      "source_mos": 176208,
+      "physical_fingers": 181191,
+      "pvt_rc": "nominal extracted R+C+CC",
+      "source_deck_sha256": "8cdf0c017803423783f95c682f84b48a1719590bacfc6fa895f47c05bf9a5e15",
+      "source_sha256": "eed1fc306d87dc536bc1d91542ada666adfb1c0741f96becccfed4319da925d5",
+      "gds_sha256": "aaf02dac816f577a1f010f824e1dfa408ebfddce80dd38633c779ec4742cdf89",
+      "dspf_sha256": "b7db5d3d900068521420de5fa1abae4334e221a98678a0bda4d4377bdb0feb56",
+      "drc_violations": 0,
+      "lvs": "CORRECT",
+      "same_pins": true,
+      "same_supply_connectivity": true,
+      "new_buses": [
+        {
+          "side": "left",
+          "net": "VDD",
+          "rail_y_nm": 1570.0,
+          "bus_y_nm": 1570.0,
+          "taps": 16
+        },
+        {
+          "side": "left",
+          "net": "VDD",
+          "rail_y_nm": 5560.0,
+          "bus_y_nm": 6010.0,
+          "taps": 16
+        },
+        {
+          "side": "left",
+          "net": "VDD",
+          "rail_y_nm": 9635.0,
+          "bus_y_nm": 9635.0,
+          "taps": 16
+        },
+        {
+          "side": "left",
+          "net": "VSS",
+          "rail_y_nm": 0.0,
+          "bus_y_nm": 0.0,
+          "taps": 16
+        },
+        {
+          "side": "left",
+          "net": "VSS",
+          "rail_y_nm": 4735.0,
+          "bus_y_nm": 4735.0,
+          "taps": 16
+        },
+        {
+          "side": "left",
+          "net": "VSS",
+          "rail_y_nm": 7555.0,
+          "bus_y_nm": 7555.0,
+          "taps": 16
+        }
+      ],
+      "equivalence_sha256": "b98642dc4fdfc649b0782e8ca2eecc240b6c40dc4a92b5f9f38df561825befb0",
+      "polygon_xor_dbu2": {
+        "3/0": 0,
+        "6/0": 0,
+        "4/0": 0,
+        "5/0": 0,
+        "1/0": 0,
+        "11/0": 0,
+        "10/0": 0,
+        "12/0": 0,
+        "13/0": 0,
+        "9/0": 0,
+        "235/0": 0,
+        "2/0": 0,
+        "15/0": 0,
+        "14/0": 0,
+        "16/0": 0,
+        "17/0": 0,
+        "18/0": 0,
+        "19/0": 0,
+        "20/0": 0,
+        "21/0": 0,
+        "23/0": 0,
+        "25/0": 0,
+        "27/0": 0,
+        "22/0": 0,
+        "24/0": 0,
+        "26/0": 0,
+        "28/0": 0,
+        "29/0": 0
+      },
+      "regenerated_gds_sha256": "f724b060267b145e437b93f48467b382ba614e64bb0cb81e8cab9e07fe5e5e9d"
+    },
+    "characterization": [
+      {
+        "name": "TT_seq_30ns",
+        "path": "outputs/v230/left_grid128/tt_pilot",
+        "pvt": [
+          "TT",
+          1.0,
+          25
+        ],
+        "period_ps": 30000,
+        "access_deadline_ps": 30000,
+        "passed": true,
+        "waveform_passed": true,
+        "strict": true,
+        "checks": 40943,
+        "failures": [],
+        "failure_count": 0,
+        "native_deck_sha256": "6d1035e2c47f26e38f2664141b872e29b2e79389c52a32fa2c162ee2d04335b5",
+        "model_sha256": "40fbaa38ec61aa2b3917754dfbc12ff34be47208940359acbf4a55a10ead7cc0",
+        "solver_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+        "result_sha256": "dbaf21c8a03d94a09b5e1279a9caee1421f3a641bbd6c733d4c3850fe7bd0baf",
+        "waveform_sha256": "178d51610992c5b76182f34cac265a76c84c1e77fef6a95e7e062dd1667b43aa",
+        "restore_bound_sha256": "5871fd58c60ebce13abce661d40d4ad4fcf4b5463f1bf4531501f83e1a5c3ba5",
+        "worst_read_ps": 3223.795086585085,
+        "worst_admit_to_far_restore_ps": 5815.563,
+        "min_far_restore_to_next_admit_ps": 24189.742
+      },
+      {
+        "name": "FFc_first_read_13ns",
+        "path": "outputs/v230/grid128_FFc13/FFc_first_read",
+        "pvt": [
+          "FF",
+          1.1,
+          -40
+        ],
+        "period_ps": 13000,
+        "access_deadline_ps": 8500,
+        "passed": true,
+        "waveform_passed": true,
+        "strict": true,
+        "checks": 23134,
+        "failures": [],
+        "failure_count": 0,
+        "native_deck_sha256": "ffa7e2d721a5f350aec89c74c144206c4c9431ab13afe39b02f8ac2629b01177",
+        "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+        "solver_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+        "result_sha256": "e7d56e6da23db90aab742714703d50ce5f72950c489aabbc952f8359ca45688f",
+        "waveform_sha256": "caf60e94cf5f147661497c9c67a2d64b05dd5834f0f227299fb2e79df25c070b",
+        "decoder_setup_1_5_margin_ps": 78.83134173179154,
+        "restore_bound_sha256": "54da5335c47fb370e2e0620d6754660d27e498925a79793fdff6dada20f5ed0d",
+        "worst_read_ps": 2091.004812815173,
+        "worst_admit_to_far_restore_ps": 4407.46,
+        "min_far_restore_to_next_admit_ps": 8586.404
+      },
+      {
+        "name": "SS_reads_13ns",
+        "path": "outputs/v230/grid128_SS13/SS_reads",
+        "pvt": [
+          "SS",
+          0.9,
+          125
+        ],
+        "period_ps": 13000,
+        "access_deadline_ps": 8500,
+        "passed": true,
+        "waveform_passed": true,
+        "strict": true,
+        "checks": 43729,
+        "failures": [],
+        "failure_count": 0,
+        "native_deck_sha256": "76e2c044478cd810713630c25888fd9713d5bc9a80dc98a124acd07771d95472",
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "solver_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+        "result_sha256": "378324c940f1cd5aa162df201c6029310a3846bc86e66d693c74fbb675100d6b",
+        "waveform_sha256": "5a67631c5aa726776f0cfd30209ae69eec07d7b9afdacd5933c73a76a842c161",
+        "sustained_reads_passed": true,
+        "max_same_phase_admit_lag_growth_ps": 0.25176024490326654,
+        "restore_bound_sha256": "40e1a3d43d5e4e28a5aed07909df46baab0fc2cff6c054f5d79c519d7b89f861",
+        "worst_read_ps": 6632.234310120061,
+        "worst_admit_to_far_restore_ps": 10139.052,
+        "min_far_restore_to_next_admit_ps": 2839.854
+      }
+    ],
+    "period_ps": 11200,
+    "read_deadline_ps": 7300,
+    "completed_trial": [
+      {
+        "name": "TT_seq",
+        "path": "outputs/v230/grid128_TT11p20/TT_seq",
+        "pvt": [
+          "TT",
+          1.0,
+          25
+        ],
+        "period_ps": 11200,
+        "access_deadline_ps": 7300,
+        "passed": true,
+        "waveform_passed": true,
+        "strict": true,
+        "checks": 21645,
+        "failures": [],
+        "failure_count": 0,
+        "native_deck_sha256": "b4174803f2cd93617022647f201103aaf13bc104305831e41b58026b76208853",
+        "model_sha256": "40fbaa38ec61aa2b3917754dfbc12ff34be47208940359acbf4a55a10ead7cc0",
+        "solver_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+        "result_sha256": "12e3317d06543e52f5de66803c73bbdeadc5b6a920b558c253cfcd5712f731af",
+        "waveform_sha256": "aa1bac561eaaed764cdea994fa4b7ea8d4e20f5e1eee924c7a596686a1cc2303",
+        "restore_bound_sha256": "39e1fbb3afc5e6941bb2d1c58885bb6d2eb5a5643c1c6264c4e0ed5bfaf4719a",
+        "worst_read_ps": 3197.258733078589,
+        "worst_admit_to_far_restore_ps": 5815.136,
+        "min_far_restore_to_next_admit_ps": 5389.896
+      },
+      {
+        "name": "SS_reads",
+        "path": "outputs/v230/grid128_SS11p20/SS_reads",
+        "pvt": [
+          "SS",
+          0.9,
+          125
+        ],
+        "period_ps": 11200,
+        "access_deadline_ps": 7300,
+        "passed": true,
+        "waveform_passed": true,
+        "strict": true,
+        "checks": 43729,
+        "failures": [],
+        "failure_count": 0,
+        "native_deck_sha256": "cf24dd13621f0509ac5ff7b169f7c70cf6d6c651420085a3f65ae51743bbfeed",
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "solver_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+        "result_sha256": "f6c232df50ec2ca1bfac3753bf9867815a3a6e6ec8b5050d2305478786542cc6",
+        "waveform_sha256": "b643e60245af1430981e6a223986936f883ccb6e45d76eb3d8690c60b3403827",
+        "sustained_reads_passed": true,
+        "max_same_phase_admit_lag_growth_ps": 0.7668844081430279,
+        "restore_bound_sha256": "b7943836400af0fcd7bc65a5442d55ec64d3ac3876be9f41449431c3341eb800",
+        "worst_read_ps": 6625.419559650926,
+        "worst_admit_to_far_restore_ps": 10136.181,
+        "min_far_restore_to_next_admit_ps": 1043.537
+      },
+      {
+        "name": "FFc_first_read",
+        "path": "outputs/v230/grid128_confirmA/FFc_first_read/FFc_first_read",
+        "pvt": [
+          "FF",
+          1.1,
+          -40
+        ],
+        "period_ps": 11200,
+        "access_deadline_ps": 7300,
+        "passed": true,
+        "waveform_passed": true,
+        "strict": true,
+        "checks": 23134,
+        "failures": [],
+        "failure_count": 0,
+        "native_deck_sha256": "b1e5b288f3bda4deaf52fa1477f5aa90b4c99f9115d0075833b7b1610e523d07",
+        "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+        "solver_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+        "result_sha256": "6ca8055e566e326cb93df0d0d26e3431e14239fe30032f4dd57635579972430c",
+        "waveform_sha256": "91ee61eb343a42a7193656d598dc751b0285fa41c696ddea3be1b344df1d1dcf",
+        "decoder_setup_1_5_margin_ps": 77.3728899454687,
+        "restore_bound_sha256": "68b9b9e7e3a524f41a3c750526eb20442b5e72e06eb9c1ff5e1724932522f894",
+        "worst_read_ps": 2088.888944453086,
+        "worst_admit_to_far_restore_ps": 4407.69,
+        "min_far_restore_to_next_admit_ps": 6786.707
+      },
+      {
+        "name": "FFh_seq",
+        "path": "outputs/v230/grid128_confirmA/FFh_seq/FFh_seq",
+        "pvt": [
+          "FF",
+          1.1,
+          125
+        ],
+        "period_ps": 11200,
+        "access_deadline_ps": 7300,
+        "passed": true,
+        "waveform_passed": true,
+        "strict": true,
+        "checks": 21645,
+        "failures": [],
+        "failure_count": 0,
+        "native_deck_sha256": "f6bd9fad3f098e8788003dc7527a8eafd6db930ba516908d3382f6313f2f007b",
+        "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+        "solver_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+        "result_sha256": "a2e3b00d1d98960802c4b12df81183b44931cb244bf4a3d1bc56742d0c6e6104",
+        "waveform_sha256": "b320d72b4a673e1f29c47ebc645281f3eeead7fa14601d6f9c0c5b09574ab174",
+        "restore_bound_sha256": "7819ec05440676f7a1827e3f4dc7f10d7abfbee10bd408ea4245789015ad0518",
+        "worst_read_ps": 4217.008090133113,
+        "worst_admit_to_far_restore_ps": 7459.181,
+        "min_far_restore_to_next_admit_ps": 3746.69
+      },
+      {
+        "name": "SS_seq",
+        "path": "outputs/v230/grid128_confirmA/SS_seq/SS_seq",
+        "pvt": [
+          "SS",
+          0.9,
+          125
+        ],
+        "period_ps": 11200,
+        "access_deadline_ps": 7300,
+        "passed": true,
+        "waveform_passed": true,
+        "strict": true,
+        "checks": 21645,
+        "failures": [],
+        "failure_count": 0,
+        "native_deck_sha256": "cbdd07cc522526c7b52131a1f9d20479bfd89d4c58d73bf9670a3ee433bdcfaa",
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "solver_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+        "result_sha256": "142036184e4980bde094218fb0229603c3c40a2a74d77a9f4015664cdec9efe9",
+        "waveform_sha256": "a9f0da41b12414fa727bfe812c4373860b679df4102712e9800767e3783afac5",
+        "restore_bound_sha256": "307c2b794e3f93ec4dfb10fdb96c3c0aa401b8a91379415be8c4f284c5e25254",
+        "worst_read_ps": 6635.9057946913335,
+        "worst_admit_to_far_restore_ps": 10155.38,
+        "min_far_restore_to_next_admit_ps": 1051.158
+      },
+      {
+        "name": "TT_idle",
+        "path": "outputs/v230/grid128_confirmA/TT_idle/TT_idle",
+        "pvt": [
+          "TT",
+          1.0,
+          25
+        ],
+        "period_ps": 11200,
+        "access_deadline_ps": 7300,
+        "passed": false,
+        "waveform_passed": false,
+        "strict": false,
+        "checks": 42375,
+        "failures": [
+          "min_write_completion_margin_ps_nonnegative"
+        ],
+        "failure_count": 1,
+        "native_deck_sha256": "41adea72b1e2e71795098946407e9cbefbbace3c9d4a608cc11d4e5f43a15715",
+        "model_sha256": "40fbaa38ec61aa2b3917754dfbc12ff34be47208940359acbf4a55a10ead7cc0",
+        "solver_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+        "result_sha256": "88787be2ca12f53e54f5627d873fdbcb9bb4f6834a54cac222167d2696a156c4"
+      },
+      {
+        "name": "FSh_mixed",
+        "path": "outputs/v230/grid128_confirmB/FSh_mixed/FSh_mixed",
+        "pvt": [
+          "FS",
+          0.9,
+          125
+        ],
+        "period_ps": 11200,
+        "access_deadline_ps": 7300,
+        "passed": true,
+        "waveform_passed": true,
+        "strict": true,
+        "checks": 43087,
+        "failures": [],
+        "failure_count": 0,
+        "native_deck_sha256": "3c6f1c1c50d519f11b61250c6c723e2297a144b24b736c310278f4c4812e1ec8",
+        "model_sha256": "a52b2628861d90234cbac3b3a563936b3b6a7ac7aa06c4c79d8b0d5572793817",
+        "solver_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+        "result_sha256": "64d303bc3a8f8663d9c94f0b1a075a04e535e8d4dbbc2e453d8de993486a41b4",
+        "waveform_sha256": "4df2a6e893f89419828b3695975a9f97e3b546e7e76c3b3deb138565da4c7b36",
+        "restore_bound_sha256": "016179641ae0583aa50bafdd6e91ab4695da6113bbddd618cffc29b9a5c711c4",
+        "worst_read_ps": 5727.225151471505,
+        "worst_admit_to_far_restore_ps": 9395.994,
+        "min_far_restore_to_next_admit_ps": 1790.985
+      },
+      {
+        "name": "SFc_first_read",
+        "path": "outputs/v230/grid128_confirmB/SFc_first_read/SFc_first_read",
+        "pvt": [
+          "SF",
+          0.9,
+          -40
+        ],
+        "period_ps": 11200,
+        "access_deadline_ps": 7300,
+        "passed": false,
+        "waveform_passed": false,
+        "strict": false,
+        "checks": 23134,
+        "failures": [
+          "min_write_completion_margin_ps_nonnegative"
+        ],
+        "failure_count": 1,
+        "native_deck_sha256": "cb56ad9f0e57ecb4708f0d4d50cd6bad6a94e114f68d8c885237ac33fd73e0ad",
+        "model_sha256": "6d98211e064cd92931321e73404e145cafcc47f5f75a417f239292504e579f0f",
+        "solver_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+        "result_sha256": "24b498d81ba84b393489a98401c97e2ff678a3e3b32302843a760177d9d14a81"
+      },
+      {
+        "name": "FFc_reads",
+        "path": "outputs/v230/grid128_confirmB/FFc_reads/FFc_reads",
+        "pvt": [
+          "FF",
+          1.1,
+          -40
+        ],
+        "period_ps": 11200,
+        "access_deadline_ps": 7300,
+        "passed": true,
+        "waveform_passed": true,
+        "strict": true,
+        "checks": 43729,
+        "failures": [],
+        "failure_count": 0,
+        "native_deck_sha256": "a3d2c468c117f12d87b6a18905a6054aa573ab80bb09b87497665403d0ab731b",
+        "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+        "solver_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+        "result_sha256": "16f5d75aa06629f19970e911908654acb2937467e2b14df79c0d6035f4fd5526",
+        "waveform_sha256": "53c6140f7491ed91267f21e55c5002c29d34a9d3865cc55610e1c8a2f45dce5e",
+        "sustained_reads_passed": true,
+        "max_same_phase_admit_lag_growth_ps": 0.15053756374396698,
+        "restore_bound_sha256": "8a5410b21e8bb7a3d037c6202f012d32f86ce9128ae43ce2e7fae08c565ddc5a",
+        "worst_read_ps": 2102.9793000888367,
+        "worst_admit_to_far_restore_ps": 4413.515,
+        "min_far_restore_to_next_admit_ps": 6775.93
+      },
+      {
+        "name": "SS_masked_write",
+        "path": "outputs/v230/grid128_11p20_disabled_park/SS_masked_write",
+        "pvt": [
+          "SS",
+          0.9,
+          125
+        ],
+        "period_ps": 11200,
+        "access_deadline_ps": 7300,
+        "passed": true,
+        "waveform_passed": true,
+        "strict": true,
+        "checks": 42375,
+        "failures": [],
+        "failure_count": 0,
+        "native_deck_sha256": "5d03772f85eb9e592ce0a6e1ed133b96f99482a5feedfbd7c1b7b70773f8a7a5",
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "solver_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+        "result_sha256": "7f530412b0098e7bdeb1ae65dff9c7ce7e1c15527cea4992f1ce61e9ea4d2b5d",
+        "waveform_sha256": "9da780ab08e50b30f7a5024f7fe04e5afc874e04001faffa0bd23ec6b94d0f1a",
+        "independent_idle_passed": true,
+        "restore_bound_sha256": "17e12816bf60f74e299ae1b21089bf4b44b30b65d3d8dafa733ac445d604de81",
+        "worst_read_ps": 6629.837226477967,
+        "worst_admit_to_far_restore_ps": 10131.04,
+        "min_far_restore_to_next_admit_ps": 1053.597
+      },
+      {
+        "name": "SS_parked",
+        "path": "outputs/v230/grid128_11p20_disabled_park/SS_parked",
+        "pvt": [
+          "SS",
+          0.9,
+          125
+        ],
+        "period_ps": 11200,
+        "access_deadline_ps": 7300,
+        "passed": true,
+        "waveform_passed": true,
+        "strict": true,
+        "checks": 23346,
+        "failures": [],
+        "failure_count": 0,
+        "native_deck_sha256": "a2d7a5274937c13e7e458a31f13ec885fa8352ec48152b615007344ad4e13cc9",
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "solver_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+        "result_sha256": "819053c0d810965c14a2b79fd25495c0e0fbe427c9703d170f09564197d55b23",
+        "waveform_sha256": "d18fbce76031b47a970e2eb181c095e2cd2ea0df55b44a9be5bf0f74e85883c4",
+        "restore_bound_sha256": "4ab254dd9cee5894b8bad23487b3f7efbf8c2d6c4adf1eaff56951125b77d727",
+        "worst_read_ps": 6564.706550631494,
+        "worst_admit_to_far_restore_ps": 10126.609,
+        "min_far_restore_to_next_admit_ps": 1044.339
+      }
+    ],
+    "unscored_trial": [],
+    "rejected": true,
+    "rejection": {
+      "reason": "1.5x write cell rail-settling reserve",
+      "pvt": [
+        "SF",
+        0.9,
+        -40
+      ],
+      "cycle": 1,
+      "row": 0,
+      "col": 65,
+      "written_bit": 1,
+      "minimum_1p5_reserve_ps": -60.704803161078864,
+      "wl_width_ps": 440.9889069847315,
+      "cell_to_rail_ps": 334.46247343054023,
+      "required_width_ps": 501.69371014581037,
+      "qb_at_wl_release_v": 0.03261278399531933,
+      "din_range_v": [
+        0.8704030156,
+        0.8922350166
+      ],
+      "near_sense_rails_scope": "The original deck observes neighboring extracted sense-amplifier supply terminals in the same column pair. The 10T cell source terminals were not probed.",
+      "near_sense_rails": {
+        "VDD": {
+          "nodes": [
+            "XPL:n6518",
+            "XPL:n6527"
+          ],
+          "minimum_v": 0.880575193,
+          "maximum_v": 0.8969471725,
+          "at_storage_settle_v": [
+            0.8952429689452284,
+            0.8952427859394003
+          ]
+        },
+        "VSS": {
+          "nodes": [
+            "XPL:n6493",
+            "XPL:n6501"
+          ],
+          "minimum_v": -0.007183846884,
+          "maximum_v": 0.002738371034,
+          "at_storage_settle_v": [
+            0.000966051918675105,
+            0.0009658946615072432
+          ]
+        }
+      },
+      "first_read_decoder_reserve_ps": 100.9881637392937,
+      "first_read_decoder_pass": true,
+      "native_waveform_sha256": "5fad3402510c1d56536622e7569c40ad0d659ec76a96c48f45362f76f5e62654",
+      "score_sha256": "24b498d81ba84b393489a98401c97e2ff678a3e3b32302843a760177d9d14a81"
+    },
+    "additional_tt_mixed_rejection": {
+      "cycle": 6,
+      "row": 0,
+      "column": 66,
+      "wl_width_ps": 513.0312667420498,
+      "cell_rail_settle_ps": 345.2100200109961,
+      "reserve_ps": -4.783763274444351,
+      "waveform_sha256": "a20ca2a87c70b3af454329a66feff3763bb6422db13d6ace472e225af7b38291",
+      "result_sha256": "88787be2ca12f53e54f5627d873fdbcb9bb4f6834a54cac222167d2696a156c4"
+    }
+  },
+  "candidates": [
+    {
+      "path": "outputs/v230/rebalance128_w6r10",
+      "stages": [
+        12,
+        6,
+        10
+      ],
+      "source_sha256": "8c2662eaed89b51ef236c13cc5c47665543791a79894c48b7ef984280d324da1",
+      "controller_identity": "22f078392a24e03bdcdee8881a2403918fac08e5faf860372d21dbc0afee35e3",
+      "bank_lvs_source_sha256": "91ff6ff7b19f7438263c324c52a33250b1c67e10b9eef357aaaa8db74155cc32",
+      "total_mos": 176208,
+      "time_control_mos": 4122,
+      "mos_reassignment": {
+        "Xwrite_observe": 8,
+        "Xrestore_guard": -8
+      },
+      "all_mos_models_widths_lengths_fingers_unchanged": true,
+      "area_um2": 44343.43983125,
+      "area_change_percent": 0.0,
+      "gds_sha256": "329a8068d6dcf66f759460384258199f7f4ab27e80074760ad1ce81497598b0e",
+      "physical_status": "extracted",
+      "drc_violations": 0,
+      "lvs": "CORRECT",
+      "dspf_sha256": "051a25f2137a6537de45bfe8505e627feb9b3eab75334948966d68e44ea7ca82",
+      "extracted_nets": 70978,
+      "whole_cases": [
+        {
+          "name": "SFc_first_read",
+          "path": "outputs/v230/rebalance128_w6r10/pilots/SFc_first_read/SFc_first_read",
+          "pvt": [
+            "SF",
+            0.9,
+            -40
+          ],
+          "period_ps": 11200,
+          "access_deadline_ps": 7300,
+          "passed": false,
+          "waveform_passed": false,
+          "strict": false,
+          "checks": 23134,
+          "failures": [
+            "min_write_completion_margin_ps_nonnegative"
+          ],
+          "failure_count": 1,
+          "native_deck_sha256": "d9c8ce5a439e9a5901d2ec9b210ad59a609524629590d053576ce72606bebdd9",
+          "model_sha256": "6d98211e064cd92931321e73404e145cafcc47f5f75a417f239292504e579f0f",
+          "solver_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+          "result_sha256": "8f37a08d41519e3a138ee811130fae4fce512ed61c545a07d42a416e178731d2"
+        }
+      ],
+      "published_clock": false,
+      "independent_hardware_sha256": "6fc57082cf100b167523da8f39b7e1924e5c93579d2a9bf71f5afb11bcdb2515",
+      "standard_cells": {
+        "DFF": 10,
+        "INV": 428,
+        "NAND2": 17,
+        "NOR2": 23,
+        "NAND3": 11
+      },
+      "physical_gate_fingers": 181191,
+      "same_pin_map": true,
+      "same_peripheral_feeds": true,
+      "independent_area_sha256": "1ca2be5eef75e7916f1951dc53da707fc7c452f02317fb7f74dc5cf1332235ad",
+      "sf_cold_write_interval": {
+        "path": "outputs/v230/rebalance128_w6r10/SFc_write_interval.json",
+        "sha256": "31028f0e44b17d138a20d966a5702aad70784208d03d6780441c60752848f460",
+        "stage": "observed_complete_write_interval",
+        "whole_corner_verdict": null,
+        "worst_column": 65,
+        "wl_active_ps": 454.41708300421624,
+        "storage_rail_settle_ps": 338.2274849627862,
+        "reserve_ps": -52.92414443996307,
+        "cell_terminals": {
+          "site": "0,65",
+          "column_distance": 0,
+          "vdd": {
+            "min_v": 0.88762384939,
+            "max_v": 0.90225212647,
+            "at_settle": [
+              0.8889842111426172,
+              0.8889842111426172
+            ]
+          },
+          "vss": {
+            "min_v": 0.0050290458861,
+            "max_v": 0.031871698788,
+            "at_settle": [
+              0.009561788316444716,
+              0.020795117080990168
+            ]
+          },
+          "map_sha256": "2c3cb1f4859fb1bbed63d542fef6dd6e4d6fbcee3b099e295b19a8f2f6962bd8"
+        },
+        "native_input_sha256": "d9c8ce5a439e9a5901d2ec9b210ad59a609524629590d053576ce72606bebdd9"
+      }
+    },
+    {
+      "path": "outputs/v230/rebalance128_w8r8",
+      "stages": [
+        12,
+        8,
+        8
+      ],
+      "source_sha256": "df14b5c4980c189bec2ad51ab0e4fc80ba56274100230bd978a3878fa7b08fce",
+      "controller_identity": "33f4a426193d5b2cebb2c9bbb45b1f5b203c111ef8e1b33f8771fb65398a9f8e",
+      "bank_lvs_source_sha256": "91ff6ff7b19f7438263c324c52a33250b1c67e10b9eef357aaaa8db74155cc32",
+      "total_mos": 176208,
+      "time_control_mos": 4122,
+      "mos_reassignment": {
+        "Xwrite_observe": 16,
+        "Xrestore_guard": -16
+      },
+      "all_mos_models_widths_lengths_fingers_unchanged": true,
+      "area_um2": 44343.43983125,
+      "area_change_percent": 0.0,
+      "gds_sha256": "bc67b475c7adc280df74d5582e6e6c696ab3d710c97201f411f86ec07cca7ded",
+      "physical_status": "extracted",
+      "drc_violations": 0,
+      "lvs": "CORRECT",
+      "dspf_sha256": "4c67190be0291d18c909955f676fe3c6659fa8f9766c4f20b926b0a969d1f9b3",
+      "extracted_nets": 70978,
+      "whole_cases": [],
+      "published_clock": false
+    },
+    {
+      "path": "outputs/v230/right_grid128",
+      "stages": [
+        12,
+        4,
+        12
+      ],
+      "source_sha256": "8cdf0c017803423783f95c682f84b48a1719590bacfc6fa895f47c05bf9a5e15",
+      "controller_identity": "032c7b229eca52db86a31a17555f92a0a474c54f180acc3ee196541f2c2f76c5",
+      "bank_lvs_source_sha256": "91ff6ff7b19f7438263c324c52a33250b1c67e10b9eef357aaaa8db74155cc32",
+      "total_mos": 176208,
+      "time_control_mos": 4122,
+      "mos_reassignment": {},
+      "all_mos_models_widths_lengths_fingers_unchanged": true,
+      "area_um2": 44343.43983125,
+      "area_change_percent": 0.0,
+      "gds_sha256": "3cfeea371269e06f157556a2f156825f0e10bd5d998faeabdb349b459170f7dd",
+      "physical_status": "in_progress",
+      "drc_violations": 0,
+      "lvs": "CORRECT",
+      "dspf_sha256": null,
+      "extracted_nets": null,
+      "whole_cases": [],
+      "published_clock": false,
+      "metal_change": {
+        "right_only": true,
+        "identical_labels_and_pins": true,
+        "identical_hierarchy_placements": true,
+        "physical_delta_sha256": "1a7873931ff12626bb04049c7cb213cdf8c34b7ea4dc20924ec48f4510a9ef77"
+      },
+      "driver_impedance_diagnosis_sha256": "bddd2df9da5b56b95a73476b70a6f911e741625481b7eabd48472b9c2e470628"
+    }
+  ],
+  "w4r12_to_w6r10_delay_comparison": {
+    "segments_ps": {
+      "w4r12": {
+        "rwl50_to_delayed_observer_fall": 121.22178335397749,
+        "wl90_to_rwl50": -36.275871857895936,
+        "delayed_observer_fall_to_resolved": 15.445436696225556,
+        "resolved_to_write_done": 102.67196760104724,
+        "done_to_wlen_fall": 154.14143869920238,
+        "wlen_fall_to_wl90_fall": 83.78415249217142
+      },
+      "w6r10": {
+        "rwl50_to_delayed_observer_fall": 145.0902898791746,
+        "wl90_to_rwl50": -37.0474115409003,
+        "delayed_observer_fall_to_resolved": 15.063922246682182,
+        "resolved_to_write_done": 92.79624762945105,
+        "done_to_wlen_fall": 156.113845684537,
+        "wlen_fall_to_wl90_fall": 82.40018910527169
+      }
+    },
+    "far_blb_at_wl90_v": {
+      "w4r12": 0.4296090994122324,
+      "w6r10": 0.435129748015088
+    },
+    "source_sha256": "eaa91d252f3190f4efe794f3003e8d91b6efa01b2cf4adecd921df8154e5216d"
+  }
+}

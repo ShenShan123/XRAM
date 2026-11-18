@@ -1,6 +1,12 @@
 # 10T bank density and complete-access timing
 
-## Status
+## Results recovered on 2026-11-18
+
+The 64×64 recovery-before-capture macro passed all nine Spectre PVT confirmations and three functional patterns at an 8.95 ns period and 5.20 ns read deadline. [Archived 64×64 reference results](../../data/ACCESS_10T_64_V2_3_0.json)
+
+At 256×256, the four 60 ns Spectre stress runs all completed. Each failed write-data stability on the first write, so this campaign did not establish a working clock for that shape. The 256×256 timing note identifies the old GDS and records the later supply-feed experiments on the shared controller. [256×256 evidence and timing](../timing/ACCESS_10T_256_V2_3_0.md)
+
+## Status recorded on 2026-11-08
 
 The five-size post-layout campaign is **in progress**. The requested sizes are
 32×32, 64×64, 128×128, 256×256 and 512×512. Timing and sizing entries must come from

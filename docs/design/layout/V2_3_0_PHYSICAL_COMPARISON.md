@@ -15,7 +15,7 @@ width. Its delay-chain lengths depend on the frozen sizing profile.
 | 6T | 128×128 | 13,782.03 | 14,157.62 | +2.73% | 4,044 | 4,058 |
 | 6T | 256×256 | 43,857.04 | 44,630.51 | +1.76% | 7,670 | 7,532 |
 | 6T | 512×256 | 81,750.61 | 88,502.17 | +8.26% | 10,204 | 9,930 |
-| 10T | 32×32 | 5,159.37 | 5,927.90 | +14.90% | 1,364 | 1,450 |
+| 10T | 32×32 | 5,159.37 | 5,927.90 (initial wide frame) | +14.90% | 1,364 | 1,450 |
 | 10T | 64×64 | 14,543.79 | 14,543.79 | 0.00% | 2,270 | 2,364 |
 | 10T | 128×128 | 44,240.19 | 44,343.44 | +0.23% | 4,044 | 4,122 |
 | 10T | 256×256 | 156,803.61 | 155,880.05 | −0.59% | 7,670 | 7,708 |
@@ -59,8 +59,8 @@ The eight added stacks preserve the 5,927.90 µm² outline and source MOS
 inventory. The new extraction passes DRC and LVS. With the physical VDD pins
 fed, DC driving-point resistance at the left pull-up source of the middle-row,
 column-zero cell fell from 242.67 Ω to 203.60 Ω. All twelve sampled endpoints
-improved. This trial measures the cell supply; simultaneous writes also load
-the separate DIN and write-driver supply rails. Clock qualification uses
+improved. Simultaneous writes also draw current from the separate DIN and
+write-driver supply rails. Clock qualification uses
 complete access waveforms on the selected layout.
 
 ## Smaller frame for the 32×32 10T overlap controller
@@ -114,7 +114,21 @@ the 112 GDS hierarchy cells used for extraction. A freshly generated 6T
 labels and placements from the V2.2.9 layout on `main`.
 [Physical identities and measured resistances](../../data/V2_3_0_PHYSICAL_COMPARISON.json)
 
-## Faster clocks on 32×32 and 128×256 6T macros
+At the shorter 11.20 ns clock, the SF-cold first-read sequence missed
+the subsequent write’s 1.5× completion reserve by 60.70 ps. A new 128×128
+trial moves two loaded inverter stages from the restore delay (12→10)
+into the write delay (4→6). Both generated macros contain 4,122 controller
+MOS and 181,191 physical gates overall. The eight devices added to the
+write chain match the eight removed from restore in model, dimensions and
+finger count. The 44,343.44 µm² outline, macro pins, decoder frame and six
+peripheral supply buses also match. The rebuilt candidate passes DRC, LVS
+and distributed R+C+coupling extraction. Its timing uses its own extracted
+waveforms.
+
+## Faster 6T clocks
+
+The 16×4 macro runs at 5.75 ns (173.91 MHz), up from 6.60 ns (151.52 MHz).
+It uses the same 1,886 source transistors and 1,010.57 µm² outline.
 
 The optional six-stage restore path runs at 6.50 ns (153.85 MHz), compared
 with 6.60 ns (151.52 MHz) on the eight-stage `main` macro. It removes two
@@ -155,7 +169,47 @@ exceeded 0.2 VDD. At 12.2 ns, after both wordlines had fallen, all 256 cells
 held the requested one. The lowest Q was 0.97911 V and the highest QB was
 0.00036 V. At 15.5 ns all 256 cells still met the same rail limits. The
 last Q/QB to enter its rail band was column 1 Q at 10.10537 ns.
-The resulting write-completion reserve was +1,765.13 ps. These measurements
-cover the first write; the timing record carries the full access-sequence
-and corner verdicts.
+The resulting write-completion reserve was +1,765.13 ps. The timing record carries the full access-sequence and corner verdicts.
 [Physical identities, raw-edge measurements and supply resistances](../../data/V2_3_0_PHYSICAL_COMPARISON.json)
+
+The original TT first read returned 0.99998 V on the selected output, even
+though 59 of the 128 sense groups missed the signed 0.42 V margin. With
+the peripheral feeds, every sense group resolved its data. The minimum
+signed differential was +0.87111 V and the worst 1.5× read-completion
+reserve was +273.89 ps. OUT reached 0.99993 V at the 10 ns read deadline.
+
+At FF, 1.1 V and 125 °C, the 22 ns first write reached every intended
+polarity but missed its 1.5× rail-settlement reserve by 1,076.06 ps.
+The minimum DIN during write was 1.073 V. At 14 ns, 151 of the 256 high
+storage nodes on the written row still lay below 0.99 V. The five sampled
+unselected rows also had 151–153 high nodes below that limit, with their
+low nodes below 0.006 V. On quiet row 128, high storage voltage rose from
+0.95864 V at column 0 to 1.09305 V at column 127, then from 0.96142 V at
+column 128 to 1.09257 V at column 255. This gradient follows the two
+end-fed cell-supply rails. All 510 unselected WL taps stayed below 0.0421 V
+during the write. At 14 ns the quiet row 128 and written row 255 high levels
+agreed within 2.07 mV across every column. A second trial connects the bitcell M3 VDD rail
+to M8 every fourth column and retains the two-sided peripheral buses. Its
+64 added stacks fit in the same 155,880.05 µm² outline with 679,390 source
+MOS. The revised macro passed DRC, LVS and distributed R+C+coupling
+extraction. In a DC network calculation with total current distributed
+uniformly across the data-cell pull-ups, the row-128 voltage difference
+between columns 0 and 127 fell from 113.96 to 9.62 mV per mA of total
+cell current (−91.56%). The FF-hot transient replay measures the actual
+cell rails at the same data pattern and clock.
+
+## 512×256 10T combined supply-grid candidate
+
+The rectangular macro uses the distributed peripheral supply buses together
+with M3-to-M8 bitcell VDD taps. Its 384 peripheral taps cover both sides and
+its 64 bitcell taps contact each half-array every fourth column. The upper
+right VDD bus sits 2.60 µm above its M4 rail to clear the M7 output signals.
+The upper right VSS bus uses a 3.235 µm Y coordinate.
+
+The original and reinforced layouts have the same LVS source, 1,344,652
+source MOS and a 312,326.19 µm² GDS outline. The combined layout passed
+Calibre DRC, LVS and distributed R+C+coupling extraction. Reconstructing
+the added metal against the original GDS matched all 119 hierarchy cells,
+labels and placements in the extracted candidate. The transient campaign
+uses this exact extraction.
+[Physical receipt and contact locations](../../data/V2_3_0_PHYSICAL_COMPARISON.json)
