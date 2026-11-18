@@ -401,7 +401,49 @@ def _ys(lo: float, hi: float, step: float = STEP):
     return [round((lo + (hi - lo) * (i + .5) / n) / 5) * 5. for i in range(n)]
 
 
-def add_grid(b, bm: dict, left_trunks: dict, root: dict, macro_box: tuple, frame_box: tuple) -> dict:
+# These feeds were characterized on this exact bank and controller. Other
+# frames can put upper-metal signal escapes over the same supply tracks.
+_PERIPHERY_128_BANK = '91ff6ff7b19f7438263c324c52a33250b1c67e10b9eef357aaaa8db74155cc32'
+_PERIPHERY_128_CONTROLLER = '032c7b229eca52db86a31a17555f92a0a474c54f180acc3ee196541f2c2f76c5'
+
+
+def _left_periphery_buses(g: Grid, bank: dict, spines: dict[str, tuple]) -> list[dict]:
+    """Feed each 10T peripheral M4 rail every four columns from its upper-metal spine."""
+    pitch = bank['core_pitch_nm']['column']
+    top = bank['periphery_bands_nm']['precharge'][1]
+    # First stack X and upper-metal Y offset for the three source-owned M4
+    # rails, ordered from the write slot up through the sense/precharge slots.
+    tracks = {'VDD': ((1000., 0.), (600., 450.), (600., 0.)),
+              'VSS': ((1000., 0.), (1600., 0.), (600., 0.))}
+    joins = []
+    for net, sites in tracks.items():
+        rails = sorted(y for y in bank['supply_bars_nm'][net] if y <= top)
+        if len(rails) != len(sites):
+            raise ValueError(f'Unexpected left {net} peripheral supply rails: {rails}')
+        layer = NET_LAYER[net]
+        half = STRAP[layer] / 2
+        for y, (first_x, dy) in zip(rails, sites):
+            bus_y = y + dy
+            endpoint = sum(spines[net]) / 2
+            if not g.strap(net, 400., bus_y - half, endpoint, bus_y + half):
+                raise ValueError(f'Blocked left {net} peripheral supply bus at {bus_y} nm')
+            columns = range(0, bank['cols'] // 2, MESH_PITCH)
+            for column in columns:
+                x = first_x + column * pitch
+                if not g.stack(net, x, y, 4, layer):
+                    raise ValueError(f'Blocked left {net} peripheral supply stack at {(x, y)} nm')
+                if dy:
+                    pad = PAD[7][0] / 2
+                    jog = g.box(x - pad, min(y, bus_y) - pad, x + pad, max(y, bus_y) + pad)
+                    if not g.clear(f'm{layer}', jog, net):
+                        raise ValueError(f'Blocked left {net} peripheral supply jog at {(x, y)} nm')
+                    g.draw(f'm{layer}', jog, net)
+            joins.append(dict(side='left', net=net, rail_y_nm=y, bus_y_nm=bus_y, taps=len(columns)))
+    return joins
+
+
+def add_grid(b, bm: dict, left_trunks: dict, root: dict, macro_box: tuple, frame_box: tuple,
+             controller_identity: str | None = None) -> dict:
     """Draw the supply grid; returns a report of straps, stacks and skipped sites."""
     g = Grid(b)
     x_left, y_bottom, x_right, y_top = macro_box
@@ -635,6 +677,9 @@ def add_grid(b, bm: dict, left_trunks: dict, root: dict, macro_box: tuple, frame
              f'left trunk {net}')
     report['array_mesh'] = array_mesh(g, bm, core_y0, top_y['VSS'], left['VSS'])
     report['array_vdd_straps'] = array_vdd_straps(g, bm, core_y0, left['VDD'], right['VDD'])
+    if (bm.get('cell_type') == '10T' and bm.get('source_sha256') == _PERIPHERY_128_BANK
+            and controller_identity == _PERIPHERY_128_CONTROLLER):
+        report['peripheral_supply_buses'] = _left_periphery_buses(g, bm, left)
     return report
 
 

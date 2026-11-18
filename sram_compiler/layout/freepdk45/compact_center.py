@@ -823,7 +823,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     port_conductors(b, check_ports, check_aliases, require_connected=True, exclude_bbox_nm=interior)
     # 8b. Upper-metal supply grid after all routing (power_grid.py).
     grid = add_grid(b, bm, bm['left_supply_trunks_nm'], trunks, (x_left, y_bottom, x_right, y_top),
-                    (frame_x, y0, frame_x + width, y0 + height))
+                    (frame_x, y0, frame_x + width, y0 + height), controller_identity=tc.identity)
     if b.cell.dbbox() != extent: raise ValueError('Supply grid extends the macro boundary')
     for pin in grid.get('pins', []):
         macro_pins[pin['net']].append((pin['side'], pin['x_nm'], pin['y_nm'], pin['layer']))

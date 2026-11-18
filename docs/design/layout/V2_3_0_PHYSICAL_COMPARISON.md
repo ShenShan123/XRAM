@@ -85,3 +85,28 @@ reads passed the independent same-row admission-lag check. The compiler
 selects this frame by the generated 32×32 overlap-controller identity. The
 normal layout command regenerated the same source, pins and all 28 GDS layers
 with zero polygon XOR. The nominal eight-access 20 ns pilot also passed.
+
+## Distributed supplies for the 128×128 10T write periphery
+
+On the original 128×128 overlap macro, concurrent writes pulled DIN buffer
+outputs below the 0.9 V limit at columns 0–31. The minimum was 0.85139 V at
+column 1. Six peripheral supply buses now connect the three left-hand M4
+VDD rails and three M4 VSS rails to their upper-metal supply spines. Each
+rail has one tap per four columns, for 96 stacks total. The controller,
+bitcell supply grid and 44,343.44 µm² macro outline match the original.
+
+With all physical supply pins fed, the extracted resistance at the column-zero
+DIN output inverter drops from 376.16 to 199.79 Ω at its VDD source and from
+373.85 to 185.37 Ω at its VSS source. The new Calibre run reports DRC 0, LVS
+CORRECT and distributed R+C+coupling extraction. In a matched TT, 1 V, 25 °C
+FineSim replay at 30 ns, DIN0 remains at or above 0.98317 V while the first
+write wordline conducts. The minimum across all 128 columns is 0.92698 V at
+column 87 on the right half. The sampled conducting window runs from 9.240
+to 9.935 ns. This measurement covers the first all-ones write.
+
+The compiler applies these buses to the measured bank and controller
+identities. Regeneration reproduced all polygons, labels and placements in
+the 112 GDS hierarchy cells used for extraction. A freshly generated 6T
+16×4 overlap macro retained all polygons,
+labels and placements from the V2.2.9 layout on `main`.
+[Physical identities and measured resistances](../../data/V2_3_0_PHYSICAL_COMPARISON.json)
