@@ -223,6 +223,7 @@ def _centre_policy(component: Component,rows: int,cols: int) -> tuple[bool,bool,
 # Characterized controller identities select their routed area-constrained
 # frames. A changed circuit falls back to the general placement search.
 _AREA_FRAMES = {
+    (32,32,'f8d35bfc282d036ea4ee4525b3fdd304e8e9c1fd3232e9d941587ccef018204c'):(3500.,0.,1400.),
     (32,32,'12df9bd6d4d9b008d355f4c546ed7f5bab3acc5c5ff58bd91b89bdf07803641a'):(200.,600.,0.),
     (64,64,'4d898ed926de436dde9f96f827f0e185d7e177547419b5fdef531092fcd23a37'):(0.,2800.,0.),
     (128,128,'3fd691d07e00824bb3ed0645fb0c8b11c7c5ffb72cf3c57c7769986a2e1355a0'):(0.,2000.,0.),

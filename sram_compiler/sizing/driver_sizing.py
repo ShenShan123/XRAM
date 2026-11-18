@@ -584,6 +584,11 @@ def _stage_policy(options: dict, rows: int, cols: int, access_speedup: bool = Fa
                 stages[field] = int(reference[field])
         if 'enable_off_stages' not in reference and 'guard_stages' in reference:
             stages['enable_off_stages'] = int(reference['guard_stages'])
+    if 'restore_stages' in options:
+        count = options['restore_stages']
+        if not recovery_overlap or type(count) is not int or count < 2 or count % 2:
+            raise ValueError('restore_stages requires overlapped recovery and a positive even stage count')
+        stages['restore_stages'] = count
     return stages
 
 
@@ -622,7 +627,7 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
         "mode", "parasitic_factor", "wd_floor_margin", "k_w", "pre_min",
         "replica", "scale_decoder", "effort_buffers", "canonical_read",
         "table", "lookup", "precharge_guard_stages", "compact_control", "access_speedup",
-        "recovery_overlap",
+        "recovery_overlap", "restore_stages",
     }
     if unknown:
         raise ValueError(f"Unsupported sizing options: {sorted(unknown)}")

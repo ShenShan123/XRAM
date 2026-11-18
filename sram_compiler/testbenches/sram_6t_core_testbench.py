@@ -17,6 +17,7 @@ from sram_compiler.variation.netlist import parse_spice_models as audit_spice_mo
 from sram_compiler.interconnect import resolve_interconnect, add_tapped_line, cell_wire_nodes
 from sram_compiler.equivalent_modeling import resolve_equivalent
 from sram_compiler.sizing import resolve_driver_sizes, resolve_timing
+from sram_compiler.sizing.driver_sizing import _mapping
 from sram_compiler.sizing.timing import _timing_options, load_timing_lookup, require_envelope
 from sram_compiler.sizing.table import physical_context
 from sram_compiler.subcircuits.dummy_row_or_column import Dummy_Cell
@@ -106,11 +107,16 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                 physical_context(w_rc, float(pi_res), float(pi_cap), real_cell_mode, self.interconnect))
         else:
             options = _timing_options(sram_config)
-            if self.driver_sizes.source == 'postlayout' and options.get('mode', 'lookup') == 'lookup':
+            sizing = _mapping(getattr(sram_config.global_config, 'sizing', {}))
+            if options.get('mode', 'lookup') == 'lookup' and (
+                    self.driver_sizes.source == 'postlayout' or self.driver_sizes.recovery_overlap):
+                # Validate the active sizing/timing lookup pair even for injected
+                # legacy clocks. Explicit hardware profiles also pin the clock record.
                 expected = resolve_timing(sram_config, self.driver_sizes,
                     physical_context(w_rc, float(pi_res), float(pi_cap), real_cell_mode, self.interconnect))
-                if self.timing_config != expected:
-                    raise ValueError('Frozen timing differs from its post-layout reference')
+                pinned = self.driver_sizes.source == 'postlayout' or 'restore_stages' in sizing
+                if pinned and self.timing_config != expected:
+                    raise ValueError('Frozen timing differs from its post-layout reference for this hardware')
             else:
                 require_envelope(self.num_rows, self.num_cols, load_timing_lookup(options.get('lookup')),
                                  fixed_diagnostic=options.get('mode') == 'fixed')

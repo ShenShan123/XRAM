@@ -18,8 +18,28 @@ At 5.75 ns all 14 standard cases passed both the strict and device-off-level wav
 
 The SS-hot deselected-hold run with a parked selector passed 3,020 checks. An active-low write request while CSB was high attempted to overwrite the unselected row with its complement and passed 3,039 checks. Holding the clock high after four accesses passed 1,686 checks, including completion, bitline restore and parked enables. A separate run switched the external mux selection on the idle clock edge. The scorer reported eight select-settlement failures because it expects the new select value at the beginning of an idle cycle. The stimulus deliberately started the transition on that edge. An independent inspection found CSB high at both captures. All 16 wordlines, the replica wordline, write and sense enables, access phase and admission stayed below 0.0183 VDD. Output excursion stayed below 0.00031 VDD and all 64 stored cells stayed within 0.00087 VDD of their expected rails. The following selected reads passed. Both original and supplemental verdicts are recorded.
 
+## Optional 32×32 six-stage restore delay
+
+The compact 32×32 macro can run at **6.50 ns (153.85 MHz)** with a six-stage restore delay. The default eight-stage macro runs at 6.60 ns (151.52 MHz). Removing two inverter stages and their dummy loads removes eight MOS devices, taking the complete circuit from 9,702 to 9,694. Four devices reconnect within the shortened delay chain. The rest of the flattened circuit matches the original, including every transistor width.
+
+The six-stage macro uses a 25.0 µm controller frame. The 24.5 µm route was stopped after more than 230 rip-ups. The wider frame passed DRC with zero violations and LVS CORRECT, and Calibre extracted distributed R+C+CC. Macro area grew from 2,295.2472 to 2,312.2547 µm² (+0.74%). CLK-to-data changed from a 4.15 ns deadline to 4.20 ns. The candidate delivers a 1.54% frequency increase. The production generator reproduced the measured GDS on all 28 polygon layers and all 8,257 text labels.
+
+The SS-hot read stream showed 5,646.362 ps worst occupancy. At a diagnostic 5.55 ns clock, the observed stalled recovery-to-admission delay reached 227.621 ps. Admission lag accumulated and cycle eight had no admission before the following capture. The complete FineSim trace was retained. Its checker stopped on an empty select-settlement interval. At 6.50 ns the stream passed, and the worst restore crossing at 0.96 VDD was 4,869.843 ps across the confirmation matrix. The measured period and access budgets are 5,874 ps and 3,785 ps. Both include one 10% margin when converted to published times, rounded upward to 50 ps.
+
+All 17 FineSim cases passed both the strict and device-off waveform criteria at the new clock, totaling 269,673 checks. They cover the 14-case corner and stream matrix above plus an SS-hot deselected hold, deselected write and clock parked high. The same frozen sizing, source devices, GDS and extracted RC were used throughout.
+
+Generate the exact macro source from the repository root with the normal simulator entry point. The faster profile is opt-in. The compact sizing lookup and its SHA remain identical to V2.2.9.
+
+```sh
+python main_sram.py simulate --operation 'read&write' --rows 32 --cols 32 \
+  --compact-control --restore-stages 6 --real-cell-mode 0 --no-w-rc \
+  --variation-mode nominal --no-run-xyce --output-dir outputs/restore6
+```
+
+Use the emitted deck with `layout bank --with-controller`. In Python or YAML, set `sizing.restore_stages` to 6 with the standard compact 6T lookups and the same physical context. The automatic timing record binds the exact array shape, sizing lookup, complete driver key and restore depth. Other depths and physical contexts require fixed diagnostic timing. Omitting the override selects the original eight stages and 6.60 ns clock for 32×32.
+
 ## Larger macros
 
 The 64×256 extraction passed its historical 13.05 ns five-case screen. Its measured worst write occupancy was 11.630 ns, compared with 11.492 ns for reads. Adding the observed 0.345 ns readmission allowance to the write and applying the 10% margin exceeds 13.05 ns. The 64×256 clock therefore stays at 14.75 ns. The generated V2.3.0 source matches the archived layout source on the model, connectivity, W/L and fingers of all 116,274 MOS devices.
 
-The 128×256 archived exact-clock screen passed at 14.00 ns with a 10.30 ns read deadline. The five cases cover sequential read/write at SS-hot, FS-hot, FF-hot and FF-cold plus an SS-hot read stream alternating rows and mux inputs. The current source matches the archived physical circuit on all 216,700 MOS devices. The case-by-case results are in the [V2.2.9 extraction record](../../data/OVERLAPPED_RECOVERY_V2_2_9.json).
+The 128×256 archived exact-clock screen passed at 14.00 ns with a 10.30 ns read deadline. The five cases cover sequential read/write at SS-hot, FS-hot, FF-hot and FF-cold plus an SS-hot read stream alternating rows and mux inputs. Four of the five also passed the strict 0.1/0.9 VDD scorer. The FF-cold sequence passed the device-off control contract and recorded 108 strict failures, including repeated isolation-threshold crossings. The current source matches the archived physical circuit on all 216,700 MOS devices. The regenerated GDS matches all 28 physical layers and all 175,112 hierarchical labels. It occupies 25,681.4330 µm². The case-by-case results are in the [V2.2.9 extraction record](../../data/OVERLAPPED_RECOVERY_V2_2_9.json).

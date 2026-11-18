@@ -15,7 +15,7 @@
     "delmax": "2.0000e-11",
     "translator_sha256": "0413a959778c8d4e6acf81f1ceeb2ee037033c945934c7d286f607ccb298f1e4"
   },
-  "model": "1.0 V nominal BSIM4 model family; see per-case model_sha256 and actual corner/V/T",
+  "model": "FreePDK45 transistor models identified by per-case model_sha256; voltage and temperature recorded for every run",
   "variation": "nominal, no Monte Carlo sample",
   "equivalent_mode": 0,
   "rc": {
@@ -39,6 +39,10 @@
       "drc_violations": 0,
       "lvs": "CORRECT",
       "extraction": "distributed R+C+CC",
+      "core_pitch_nm": {
+        "row": 395,
+        "column": 1125
+      },
       "width_um": 35.947500000000005,
       "height_um": 28.1125,
       "area_um2": 1010.5741
@@ -1047,6 +1051,53 @@
           "rows_probed": 16,
           "cells_probed": 64,
           "scope": "All original pulse, WL, write, sense, retention, output and restore checks; CSB high sampled by the edge; no active WL, W_EN, s_en, access_phase or access_admit throughout idle, output and cell hold (0.1 VDD), and SEL stable from 0.15 period after the idle edge through the next capture."
+        },
+        "independent_idle_check": {
+          "passed": true,
+          "checks": {
+            "cycle1_idle_SEL0_settled_by_deadline": true,
+            "cycle1_idle_SEL0_line_tap2_settled_by_deadline": true,
+            "cycle1_idle_SEL1_settled_by_deadline": true,
+            "cycle1_idle_SEL1_line_tap2_settled_by_deadline": true,
+            "cycle1_idle_csb_high_at_capture": true,
+            "cycle1_idle_web_at_capture": true,
+            "cycle1_idle_all_enables_quiet": true,
+            "cycle1_idle_cell_rails_and_following_access_retention": true,
+            "cycle1_idle_original_output_parked": true,
+            "cycle1_idle_latched_output_holds": true,
+            "cycle3_idle_SEL0_settled_by_deadline": true,
+            "cycle3_idle_SEL0_line_tap2_settled_by_deadline": true,
+            "cycle3_idle_SEL1_settled_by_deadline": true,
+            "cycle3_idle_SEL1_line_tap2_settled_by_deadline": true,
+            "cycle3_idle_csb_high_at_capture": true,
+            "cycle3_idle_web_at_capture": true,
+            "cycle3_idle_all_enables_quiet": true,
+            "cycle3_idle_cell_rails_and_following_access_retention": true,
+            "cycle3_idle_latched_output_holds": true,
+            "original_strict_has_no_other_failure": true,
+            "original_device_off_has_no_other_failure": true
+          },
+          "observed": {
+            "cycle1_idle_max_abs_access_control_or_wordline_v": 0.01638183962,
+            "cycle1_idle_web_at_capture_v": 0.9,
+            "cycle3_idle_max_abs_access_control_or_wordline_v": 0.01608154874,
+            "cycle3_idle_web_at_capture_v": 0.9
+          },
+          "original_waveform_passed": false,
+          "original_failures": [
+            "cycle1_idle_SEL0_settled",
+            "cycle1_idle_SEL0_line_tap2_settled",
+            "cycle1_idle_SEL1_settled",
+            "cycle1_idle_SEL1_line_tap2_settled",
+            "cycle3_idle_SEL0_settled",
+            "cycle3_idle_SEL0_line_tap2_settled",
+            "cycle3_idle_SEL1_settled",
+            "cycle3_idle_SEL1_line_tap2_settled"
+          ],
+          "original_result_sha256": "23f979ed4745926e782d8303cea043eda29be9ebfa3cbf238b54930d9dc63384",
+          "waveform_sha256": "5717f6353b2ca008ead83da7b07a4dfa301bae9ffe19e4d15cbc2e34b88f1a3b",
+          "oracle_sha256": "d1529c1a855527840ce49d5f6fc98341916435a238b82eea97bd7b6bc3a5b6be",
+          "scope": "No capture or array activation on a deselected clock. SEL may change while idle; must settle by the idle deadline and hold to the next capture. All original active-access checks apply."
         }
       },
       {
@@ -1414,7 +1465,33 @@
         },
         "max_read_delay_ps": 3229.373,
         "max_write_occupancy_ps": 4455.678,
-        "max_read_occupancy_ps": 4855.027
+        "max_read_occupancy_ps": 4855.027,
+        "independent_idle_check": {
+          "passed": true,
+          "checks": {
+            "cycle3_idle_SEL0_settled_by_deadline": true,
+            "cycle3_idle_SEL0_line_tap2_settled_by_deadline": true,
+            "cycle3_idle_SEL1_settled_by_deadline": true,
+            "cycle3_idle_SEL1_line_tap2_settled_by_deadline": true,
+            "cycle3_idle_csb_high_at_capture": true,
+            "cycle3_idle_web_at_capture": true,
+            "cycle3_idle_all_enables_quiet": true,
+            "cycle3_idle_cell_rails_and_following_access_retention": true,
+            "cycle3_idle_latched_output_holds": true,
+            "original_strict_has_no_other_failure": true,
+            "original_device_off_has_no_other_failure": true
+          },
+          "observed": {
+            "cycle3_idle_max_abs_access_control_or_wordline_v": 0.01628826279,
+            "cycle3_idle_web_at_capture_v": 0.0
+          },
+          "original_waveform_passed": true,
+          "original_failures": [],
+          "original_result_sha256": "683c0df842ed07fcf949fe4452c3b4cc370b39170cd0432abe5b039e66cd29c8",
+          "waveform_sha256": "f13347c63b845107bd05c0eb6f93c8d86508ea00fce5a4bc8742a377b28d7b75",
+          "oracle_sha256": "5fb46e624125ce061f7bfa3c0baae9715cfbc8399e2d218d00423bab1c9f6617",
+          "scope": "No capture or array activation on a deselected clock. SEL may change while idle; must settle by the idle deadline and hold to the next capture. All original active-access checks apply."
+        }
       },
       {
         "case": "SS_stopped",
@@ -1502,6 +1579,10 @@
       "drc_violations": 0,
       "lvs": "CORRECT",
       "extraction": "distributed R+C+CC",
+      "core_pitch_nm": {
+        "row": 395,
+        "column": 1125
+      },
       "width_um": 346.39250000000004,
       "height_um": 46.4175,
       "area_um2": 16078.6739
@@ -1549,7 +1630,49 @@
       "scope": "finite six-read stream; not a proof for arbitrary stream length"
     },
     "incumbent_period_ns": 14.75,
-    "candidate_period_ns": 13.05
+    "candidate_period_ns": 13.05,
+    "archived_confirmation": [
+      {
+        "case": "c64x256_FFc_seq",
+        "passed": true,
+        "checks": 38029,
+        "strict_passed": true,
+        "strict_failures": 0,
+        "waveform_verdict_sha256": "e54b83cd0eb34db769e9c505d117f4681befec9034daef31a970f9c645ec4cf3"
+      },
+      {
+        "case": "c64x256_FFh_seq",
+        "passed": true,
+        "checks": 38029,
+        "strict_passed": true,
+        "strict_failures": 0,
+        "waveform_verdict_sha256": "92c7d6528907dcfb1a3e86dfd290767248fd29c1402eb116ecf4bfe8248ca2a8"
+      },
+      {
+        "case": "c64x256_FSh_seq",
+        "passed": true,
+        "checks": 38029,
+        "strict_passed": true,
+        "strict_failures": 0,
+        "waveform_verdict_sha256": "957a54e9ae6c25cd9a09c2828f9c6996bd354b54864e10e98f57a17ec41a25ac"
+      },
+      {
+        "case": "c64x256_SS_reads",
+        "passed": true,
+        "checks": 77329,
+        "strict_passed": true,
+        "strict_failures": 0,
+        "waveform_verdict_sha256": "c5c8cb1402b50216a79bf91fdc2fb8001d7f6a9f87b52d57e2616c3a9c328404"
+      },
+      {
+        "case": "c64x256_SS_seq",
+        "passed": true,
+        "checks": 38029,
+        "strict_passed": true,
+        "strict_failures": 0,
+        "waveform_verdict_sha256": "1d2e727bd6e96bfcc39400b95768dfd4c49a78516a669c85e67ebeb08299e0a5"
+      }
+    ]
   },
   "128x256": {
     "macro": {
@@ -1559,6 +1682,10 @@
       "drc_violations": 0,
       "lvs": "CORRECT",
       "extraction": "distributed R+C+CC",
+      "core_pitch_nm": {
+        "row": 395,
+        "column": 1125
+      },
       "width_um": 351.81250000000006,
       "height_um": 72.9975,
       "area_um2": 25681.433
@@ -1607,6 +1734,1782 @@
     },
     "incumbent_period_ns": 14.75,
     "candidate_period_ns": 14.0,
-    "additional_runs": []
+    "archived_confirmation": [
+      {
+        "case": "c128x256_FFc_seq",
+        "passed": true,
+        "checks": 39693,
+        "strict_passed": false,
+        "strict_failures": 108,
+        "waveform_verdict_sha256": "037fe44f4ec3a2393938a64cc8ce2671229099836f79258636f473cbde2f7a33"
+      },
+      {
+        "case": "c128x256_FFh_seq",
+        "passed": true,
+        "checks": 39693,
+        "strict_passed": true,
+        "strict_failures": 0,
+        "waveform_verdict_sha256": "a530e78826244830ab8670604e9ae8f3ffab693b7ad304e365d583d8dc1291fb"
+      },
+      {
+        "case": "c128x256_FSh_seq",
+        "passed": true,
+        "checks": 39693,
+        "strict_passed": true,
+        "strict_failures": 0,
+        "waveform_verdict_sha256": "22de768761cac5a73ff9212a24a29c4581a626b3fe341e1319aef74483f1d731"
+      },
+      {
+        "case": "c128x256_SS_reads",
+        "passed": true,
+        "checks": 80529,
+        "strict_passed": true,
+        "strict_failures": 0,
+        "waveform_verdict_sha256": "3db789ac6e6848bc00d80299ad52175c21bfd6e9859629b905ae66de25ca0863"
+      },
+      {
+        "case": "c128x256_SS_seq",
+        "passed": true,
+        "checks": 39693,
+        "strict_passed": true,
+        "strict_failures": 0,
+        "waveform_verdict_sha256": "1e7dbdda8d886f60c31b8d9ef28e8ee2a5532f5acdd22bc4ba4541de34a5c120"
+      }
+    ],
+    "regenerated_geometry": {
+      "layers": 28,
+      "xor_differences": [],
+      "labels": 175112,
+      "label_differences": [],
+      "width_nm": 351812.50000000006,
+      "height_nm": 72997.5,
+      "new_gds": "22224b967d96a0b8bd8804c56c9a74d1a7081794224e31e9f279c14d78c182a0",
+      "original_gds": "2e38f7f73dededb77c284dfd8e8368b0af13ba8286a8feee0dbf4bad818272e1"
+    },
+    "additional_runs": [
+      {
+        "case": "FFc_first_read",
+        "period_ns": 14.0,
+        "deadline_ns": 10.3,
+        "corner": "FF",
+        "vdd": 1.1,
+        "celsius": -40,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": false,
+        "checks": 42654,
+        "failures": [],
+        "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+        "translated_deck_sha256": "e8df1267a8548e7cbfec556ca62c6a0366b039f6c8a4d869eaafef4654d64e43",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "read",
+              "row": 127,
+              "data": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "0101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 127,
+              "data": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "op": "write",
+              "row": 127,
+              "data": "1010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010"
+            },
+            {
+              "op": "read",
+              "row": 127,
+              "data": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "1010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ],
+          "column_sequence": [
+            255,
+            254,
+            254,
+            255,
+            255,
+            254,
+            254,
+            255
+          ],
+          "clock_duty": 0.7
+        },
+        "max_read_delay_ps": 3640.347,
+        "max_write_occupancy_ps": 4783.83,
+        "max_read_occupancy_ps": 4583.688,
+        "decoder_setup_1_5_margin_ps": 615.0851258762865
+      },
+      {
+        "case": "SS_idle",
+        "period_ns": 14.0,
+        "deadline_ns": 10.3,
+        "corner": "SS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 8,
+        "waveform_passed": false,
+        "passed": false,
+        "strict_passed": false,
+        "checks": 77056,
+        "failures": [
+          "cycle1_idle_SEL0_settled",
+          "cycle1_idle_SEL0_line_tap254_settled",
+          "cycle1_idle_SEL1_settled",
+          "cycle1_idle_SEL1_line_tap254_settled",
+          "cycle3_idle_SEL0_settled",
+          "cycle3_idle_SEL0_line_tap254_settled",
+          "cycle3_idle_SEL1_settled",
+          "cycle3_idle_SEL1_line_tap254_settled"
+        ],
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "translated_deck_sha256": "0f900f82cce0bb42132981214678b74fc4655bf6c7c7af0b3ab07c7d9151e40a",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 127,
+              "data": "1010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "0101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 127,
+              "data": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            },
+            {
+              "op": "write",
+              "row": 127,
+              "data": "0101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 127,
+              "data": "1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "1010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            }
+          ],
+          "column_sequence": [
+            255,
+            254,
+            254,
+            255,
+            255,
+            254,
+            254,
+            255
+          ]
+        },
+        "idle_audit": {
+          "passed": true,
+          "global_waveform_checks": 77056,
+          "original_failures": [
+            "cycle1_idle_SEL0_settled",
+            "cycle1_idle_SEL0_line_tap254_settled",
+            "cycle1_idle_SEL1_settled",
+            "cycle1_idle_SEL1_line_tap254_settled",
+            "cycle3_idle_SEL0_settled",
+            "cycle3_idle_SEL0_line_tap254_settled",
+            "cycle3_idle_SEL1_settled",
+            "cycle3_idle_SEL1_line_tap254_settled"
+          ],
+          "unexpected_failures": [],
+          "idle_cycles": [
+            {
+              "cycle": 1,
+              "csb_inactive_error_vdd": 0.0,
+              "quiet_peak_vdd": 0.046322432511111115,
+              "out_hold_excursion_vdd": 0.013142410593333332,
+              "retained_cell_max_error_vdd": 0.013551794588888888,
+              "select_settled_error_vdd": 0.00020937088888883792
+            },
+            {
+              "cycle": 3,
+              "csb_inactive_error_vdd": 0.0,
+              "quiet_peak_vdd": 0.04624692755555555,
+              "out_hold_excursion_vdd": 0.01195127944444442,
+              "retained_cell_max_error_vdd": 0.013365859999999999,
+              "select_settled_error_vdd": 0.0002944639999999943
+            }
+          ],
+          "rows_probed": 128,
+          "cells_probed": 1792,
+          "scope": "All original pulse, WL, write, sense, retention, output and restore checks; CSB high sampled by the edge; no active WL, W_EN, s_en, access_phase or access_admit throughout idle, output and cell hold (0.1 VDD), and SEL stable from 0.15 period after the idle edge through the next capture."
+        }
+      }
+    ]
+  },
+  "32x32_six_restore_stages": {
+    "incumbent_period_ns": 6.6,
+    "candidate_period_ns": 6.5,
+    "incumbent_read_deadline_ns": 4.15,
+    "candidate_read_deadline_ns": 4.2,
+    "source_comparison": {
+      "baseline_sha256": "b2c94b9b9115058f0f04263cda3775bf5122ea92a1d73283fb8c04fce8ce739a",
+      "candidate_sha256": "7e7368c2b3d25baf5c9d26a2e337b8e9f0d9fff755f6d2109535d657708a5ecd",
+      "baseline_mos": 9702,
+      "candidate_mos": 9694,
+      "removed_mos": [
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv6/Mpinv_nmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv6/Mpinv_pmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv7/Mpinv_nmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv7/Mpinv_pmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_6_0/Mpinv_nmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_6_0/Mpinv_pmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_7_0/Mpinv_nmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_7_0/Mpinv_pmos"
+      ],
+      "added_mos": [],
+      "rewired_mos": [
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv5/Mpinv_nmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv5/Mpinv_pmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_5_0/Mpinv_nmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_5_0/Mpinv_pmos"
+      ]
+    },
+    "macro": {
+      "layout_sha256": "13198b6dcc460c5f96e5e242d95942627eb29fdf0a68bc7eadbcfcb3a254bcb9",
+      "dspf_sha256": "5577e06aa588036192c931575796a2ff871845f66c8ce5a7a8e53a1a666d1fe1",
+      "schematic_source_sha256": "7e7368c2b3d25baf5c9d26a2e337b8e9f0d9fff755f6d2109535d657708a5ecd",
+      "drc_violations": 0,
+      "lvs": "CORRECT",
+      "extraction": "distributed R+C+CC",
+      "core_pitch_nm": {
+        "row": 395.0,
+        "column": 1125.0
+      },
+      "width_um": 67.97749999999999,
+      "height_um": 34.015,
+      "area_um2": 2312.2547
+    },
+    "baseline_macro": {
+      "layout_sha256": "eb02714446ce41ed5879eadf2d607131fdbbb214cb9f0a534f4fcedf5632d6a9",
+      "dspf_sha256": "4ac3f01935fae7bcbffba974c708fe05cc3b182bf34af2c0f96c77b40243ee6d",
+      "schematic_source_sha256": "b2c94b9b9115058f0f04263cda3775bf5122ea92a1d73283fb8c04fce8ce739a",
+      "drc_violations": 0,
+      "lvs": "CORRECT",
+      "extraction": "distributed R+C+CC",
+      "core_pitch_nm": {
+        "row": 395,
+        "column": 1125
+      },
+      "width_um": 67.47749999999999,
+      "height_um": 34.015,
+      "area_um2": 2295.2472
+    },
+    "production_cli_equivalence": {
+      "layers": 28,
+      "xor_differences": [],
+      "labels": 8257,
+      "label_differences": [],
+      "width_nm": 67977.49999999999,
+      "height_nm": 34015.0,
+      "new_gds": "31c05fd5207139a5a37dd5cff96576afecd75d07887ab1b365bcfa5e0d34a34e",
+      "original_gds": "13198b6dcc460c5f96e5e242d95942627eb29fdf0a68bc7eadbcfcb3a254bcb9"
+    },
+    "physical_driver_key": "0fd0372fd45a51ec5d3388f40746876e905eb08b0268ea6fa1aff529bf2a9fbd",
+    "production_sizing_hash": "b40136e430462fe2f915428a1373f03fa726805190567896efe59489e8c51591",
+    "hardware_candidate_sizing_hash": "a3229ef856cf31a1171c87a549880275af595b37943a3a71d1d0505a08adc575",
+    "stalled": {
+      "case": "SS_reads",
+      "period_ns": 5.55,
+      "deadline_ns": 4.15,
+      "translated_deck_sha256": "18a93a3b3c278a12a2f7bd1b89e7fae54065ad49645afe1e94384e1a75a3a632",
+      "passed": false,
+      "checks": null,
+      "scorer_completed": false,
+      "scorer_error": "ValueError: Empty check interval (SEL window after missed admission)",
+      "solver_concluded": true,
+      "failure": "Cycle 7 had no access_admit rise before the next capture",
+      "raw_admission": {
+        "cycles": [
+          {
+            "cycle": 0,
+            "admit_ps": 749.053,
+            "previous_recovery_to_readmit_ps": null
+          },
+          {
+            "cycle": 1,
+            "admit_ps": 744.595,
+            "previous_recovery_to_readmit_ps": null
+          },
+          {
+            "cycle": 2,
+            "admit_ps": 737.138,
+            "previous_recovery_to_readmit_ps": null
+          },
+          {
+            "cycle": 3,
+            "admit_ps": 1056.544,
+            "previous_recovery_to_readmit_ps": 227.621
+          },
+          {
+            "cycle": 4,
+            "admit_ps": 1375.016,
+            "previous_recovery_to_readmit_ps": 226.404
+          },
+          {
+            "cycle": 5,
+            "admit_ps": 1698.925,
+            "previous_recovery_to_readmit_ps": 226.352
+          },
+          {
+            "cycle": 6,
+            "admit_ps": 2010.856,
+            "previous_recovery_to_readmit_ps": 226.574
+          },
+          {
+            "cycle": 7,
+            "admissions": 0
+          }
+        ]
+      }
+    },
+    "pilots": [
+      {
+        "case": "FFc_first_read",
+        "period_ns": 6.6,
+        "deadline_ns": 4.15,
+        "corner": "FF",
+        "vdd": 1.1,
+        "celsius": -40,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 13198,
+        "failures": [],
+        "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+        "translated_deck_sha256": "d2602119b6eb622e3d35d204700dba2f4d80c0c37021155a812ec702f6075237",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "read",
+              "row": 31,
+              "data": "00000000000000000000000000000000"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "00000000000000000000000000000000"
+            },
+            {
+              "op": "write",
+              "row": 31,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            }
+          ],
+          "column_sequence": [
+            31,
+            30,
+            30,
+            31,
+            31,
+            30,
+            30,
+            31
+          ],
+          "clock_duty": 0.7
+        },
+        "max_read_delay_ps": 1059.311,
+        "max_write_occupancy_ps": 1374.979,
+        "max_read_occupancy_ps": 1619.445,
+        "decoder_setup_1_5_margin_ps": 85.72825427639383,
+        "restore_bound_ps": 1465.305
+      },
+      {
+        "case": "SS_reads",
+        "period_ns": 6.6,
+        "deadline_ns": 4.15,
+        "corner": "SS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 8,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 24929,
+        "failures": [],
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "translated_deck_sha256": "222db3840614915e09c85e789364d6d270e832d2d57590fd8ec19b433c9a75d6",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 31,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "11111111111111111111111111111111"
+            }
+          ],
+          "column_sequence": [
+            31,
+            30,
+            30,
+            31,
+            31,
+            30,
+            30,
+            31
+          ]
+        },
+        "max_read_delay_ps": 3782.378,
+        "max_write_occupancy_ps": 4772.765,
+        "max_read_occupancy_ps": 5645.071,
+        "stream": {
+          "passed": true,
+          "tolerance_ps": 40.0,
+          "uncertainty_basis": "two crossings bounded by the 20 ps maximum solver step",
+          "same_row_phase_growth": [
+            {
+              "first": 2,
+              "last": 4,
+              "growth_ps": -1.3894912945704618
+            },
+            {
+              "first": 2,
+              "last": 6,
+              "growth_ps": -1.1383274760586346
+            },
+            {
+              "first": 3,
+              "last": 5,
+              "growth_ps": 0.390102669044154
+            },
+            {
+              "first": 3,
+              "last": 7,
+              "growth_ps": 0.05091723677116988
+            },
+            {
+              "first": 4,
+              "last": 6,
+              "growth_ps": 0.25116381851182723
+            },
+            {
+              "first": 5,
+              "last": 7,
+              "growth_ps": -0.33918543227298414
+            }
+          ],
+          "stalled_recovery_to_admit_ps": [],
+          "scope": "finite six-read stream; not a proof for arbitrary stream length"
+        },
+        "restore_bound_ps": 4868.846
+      }
+    ],
+    "confirmation": [
+      {
+        "case": "FFc_first_read",
+        "period_ns": 6.5,
+        "deadline_ns": 4.2,
+        "corner": "FF",
+        "vdd": 1.1,
+        "celsius": -40,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 13198,
+        "failures": [],
+        "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+        "translated_deck_sha256": "b0d0e9db7ace4a614ffac4b093bb995a069bba27e54e32ea4dffa8677b2e4354",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "read",
+              "row": 31,
+              "data": "00000000000000000000000000000000"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "00000000000000000000000000000000"
+            },
+            {
+              "op": "write",
+              "row": 31,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            }
+          ],
+          "column_sequence": [
+            31,
+            30,
+            30,
+            31,
+            31,
+            30,
+            30,
+            31
+          ],
+          "clock_duty": 0.7
+        },
+        "max_read_delay_ps": 1058.513,
+        "max_write_occupancy_ps": 1375.759,
+        "max_read_occupancy_ps": 1620.092,
+        "decoder_setup_1_5_margin_ps": 86.07809690397772,
+        "restore_bound_ps": 1465.656
+      },
+      {
+        "case": "FFc_mixed",
+        "period_ns": 6.5,
+        "deadline_ns": 4.2,
+        "corner": "FF",
+        "vdd": 1.1,
+        "celsius": -40,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 13117,
+        "failures": [],
+        "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+        "translated_deck_sha256": "3e1e02e58cc68db800b13cf570be5fa21b8eff16d1114a8444d2c755a593bb17",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 31,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            },
+            {
+              "op": "write",
+              "row": 31,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            }
+          ],
+          "column_sequence": [
+            31,
+            30,
+            30,
+            31,
+            31,
+            30,
+            30,
+            31
+          ]
+        },
+        "max_read_delay_ps": 1062.072,
+        "max_write_occupancy_ps": 1379.865,
+        "max_read_occupancy_ps": 1621.26,
+        "restore_bound_ps": 1464.126
+      },
+      {
+        "case": "FFc_reads",
+        "period_ns": 6.5,
+        "deadline_ns": 4.2,
+        "corner": "FF",
+        "vdd": 1.1,
+        "celsius": -40,
+        "cycles": 8,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 24929,
+        "failures": [],
+        "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+        "translated_deck_sha256": "4eb4c59c644eb9f3f06b5774c7c6da10906f893dcd89ed9d4f9bfb484d82b3a6",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 31,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "11111111111111111111111111111111"
+            }
+          ],
+          "column_sequence": [
+            31,
+            30,
+            30,
+            31,
+            31,
+            30,
+            30,
+            31
+          ]
+        },
+        "max_read_delay_ps": 1076.496,
+        "max_write_occupancy_ps": 1379.865,
+        "max_read_occupancy_ps": 1622.15,
+        "stream": {
+          "passed": true,
+          "tolerance_ps": 40.0,
+          "uncertainty_basis": "two crossings bounded by the 20 ps maximum solver step",
+          "same_row_phase_growth": [
+            {
+              "first": 2,
+              "last": 4,
+              "growth_ps": -1.8039301118568005
+            },
+            {
+              "first": 2,
+              "last": 6,
+              "growth_ps": -0.8641955964519354
+            },
+            {
+              "first": 3,
+              "last": 5,
+              "growth_ps": 0.057015759562460744
+            },
+            {
+              "first": 3,
+              "last": 7,
+              "growth_ps": 0.0005044558550366673
+            },
+            {
+              "first": 4,
+              "last": 6,
+              "growth_ps": 0.9397345154048651
+            },
+            {
+              "first": 5,
+              "last": 7,
+              "growth_ps": -0.056511303707424076
+            }
+          ],
+          "stalled_recovery_to_admit_ps": [],
+          "scope": "finite six-read stream; not a proof for arbitrary stream length"
+        },
+        "restore_bound_ps": 1465.502
+      },
+      {
+        "case": "FFc_seq",
+        "period_ns": 6.5,
+        "deadline_ns": 4.2,
+        "corner": "FF",
+        "vdd": 1.1,
+        "celsius": -40,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 13101,
+        "failures": [],
+        "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+        "translated_deck_sha256": "19662b3e563c8f893b88a3fd1b39007bd6720557a3012e4b29c45dfc171baca9",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write"
+        },
+        "max_read_delay_ps": 1078.449,
+        "max_write_occupancy_ps": 1378.126,
+        "max_read_occupancy_ps": 1620.839,
+        "restore_bound_ps": 1464.558
+      },
+      {
+        "case": "FFh_mixed",
+        "period_ns": 6.5,
+        "deadline_ns": 4.2,
+        "corner": "FF",
+        "vdd": 1.1,
+        "celsius": 125,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 13117,
+        "failures": [],
+        "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+        "translated_deck_sha256": "0f00003aef96848755f0e479995da3b79424842acae5aafee798415431d75a98",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 31,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            },
+            {
+              "op": "write",
+              "row": 31,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            }
+          ],
+          "column_sequence": [
+            31,
+            30,
+            30,
+            31,
+            31,
+            30,
+            30,
+            31
+          ]
+        },
+        "max_read_delay_ps": 2310.861,
+        "max_write_occupancy_ps": 3002.001,
+        "max_read_occupancy_ps": 3542.264,
+        "restore_bound_ps": 3095.062
+      },
+      {
+        "case": "FFh_seq",
+        "period_ns": 6.5,
+        "deadline_ns": 4.2,
+        "corner": "FF",
+        "vdd": 1.1,
+        "celsius": 125,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 13101,
+        "failures": [],
+        "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+        "translated_deck_sha256": "76fdc61a3d4934450c04581824224b7e6c5d3bd05ed5f79d63fc8f65cee449f7",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write"
+        },
+        "max_read_delay_ps": 2348.241,
+        "max_write_occupancy_ps": 3000.957,
+        "max_read_occupancy_ps": 3539.861,
+        "restore_bound_ps": 3093.637
+      },
+      {
+        "case": "FSh_mixed",
+        "period_ns": 6.5,
+        "deadline_ns": 4.2,
+        "corner": "FS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 13117,
+        "failures": [],
+        "model_sha256": "a52b2628861d90234cbac3b3a563936b3b6a7ac7aa06c4c79d8b0d5572793817",
+        "translated_deck_sha256": "5ba6b9b416dbf6cbc3d4e10d3edfaa5dc6aeaed2226883876f018893f935cea7",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 31,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            },
+            {
+              "op": "write",
+              "row": 31,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            }
+          ],
+          "column_sequence": [
+            31,
+            30,
+            30,
+            31,
+            31,
+            30,
+            30,
+            31
+          ]
+        },
+        "max_read_delay_ps": 3188.687,
+        "max_write_occupancy_ps": 4127.64,
+        "max_read_occupancy_ps": 4832.182,
+        "restore_bound_ps": 4224.714
+      },
+      {
+        "case": "FSh_seq",
+        "period_ns": 6.5,
+        "deadline_ns": 4.2,
+        "corner": "FS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 13101,
+        "failures": [],
+        "model_sha256": "a52b2628861d90234cbac3b3a563936b3b6a7ac7aa06c4c79d8b0d5572793817",
+        "translated_deck_sha256": "2d1a71e8c20a3160982291a86734dd3cabc89e285ea06db6564d1eabe1e8fc83",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write"
+        },
+        "max_read_delay_ps": 3276.09,
+        "max_write_occupancy_ps": 4131.676,
+        "max_read_occupancy_ps": 4829.087,
+        "restore_bound_ps": 4223.855
+      },
+      {
+        "case": "SFc_first_read",
+        "period_ns": 6.5,
+        "deadline_ns": 4.2,
+        "corner": "SF",
+        "vdd": 0.9,
+        "celsius": -40,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 13198,
+        "failures": [],
+        "model_sha256": "6d98211e064cd92931321e73404e145cafcc47f5f75a417f239292504e579f0f",
+        "translated_deck_sha256": "c38298a275e6340ff239d860956e8876b736ae9cfdc74155a7b8814a8e25da89",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "read",
+              "row": 31,
+              "data": "00000000000000000000000000000000"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "00000000000000000000000000000000"
+            },
+            {
+              "op": "write",
+              "row": 31,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            }
+          ],
+          "column_sequence": [
+            31,
+            30,
+            30,
+            31,
+            31,
+            30,
+            30,
+            31
+          ],
+          "clock_duty": 0.7
+        },
+        "max_read_delay_ps": 1350.949,
+        "max_write_occupancy_ps": 1747.344,
+        "max_read_occupancy_ps": 2068.526,
+        "decoder_setup_1_5_margin_ps": 102.81921703938337,
+        "restore_bound_ps": 1847.523
+      },
+      {
+        "case": "SFc_mixed",
+        "period_ns": 6.5,
+        "deadline_ns": 4.2,
+        "corner": "SF",
+        "vdd": 0.9,
+        "celsius": -40,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 13117,
+        "failures": [],
+        "model_sha256": "6d98211e064cd92931321e73404e145cafcc47f5f75a417f239292504e579f0f",
+        "translated_deck_sha256": "091f97767584527b3ff6f7bc80ad80a982392787064015f14b4056d1f780236c",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 31,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            },
+            {
+              "op": "write",
+              "row": 31,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            }
+          ],
+          "column_sequence": [
+            31,
+            30,
+            30,
+            31,
+            31,
+            30,
+            30,
+            31
+          ]
+        },
+        "max_read_delay_ps": 1351.568,
+        "max_write_occupancy_ps": 1750.667,
+        "max_read_occupancy_ps": 2071.488,
+        "restore_bound_ps": 1848.261
+      },
+      {
+        "case": "SFc_seq",
+        "period_ns": 6.5,
+        "deadline_ns": 4.2,
+        "corner": "SF",
+        "vdd": 0.9,
+        "celsius": -40,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 13101,
+        "failures": [],
+        "model_sha256": "6d98211e064cd92931321e73404e145cafcc47f5f75a417f239292504e579f0f",
+        "translated_deck_sha256": "a452a7826640a605598b69db864d076c383c6b94d9173d00ccf43676ce325fd2",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write"
+        },
+        "max_read_delay_ps": 1371.399,
+        "max_write_occupancy_ps": 1750.954,
+        "max_read_occupancy_ps": 2068.563,
+        "restore_bound_ps": 1846.857
+      },
+      {
+        "case": "SS_hold",
+        "period_ns": 6.5,
+        "deadline_ns": 4.2,
+        "corner": "SS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 8,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 24480,
+        "failures": [],
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "translated_deck_sha256": "3f517d278d6618c6a77f705ff598c7298d2fa5e56dd4c8a10ae6ecadc87ff83e",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 31,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            },
+            {
+              "op": "write",
+              "row": 31,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            }
+          ],
+          "column_sequence": [
+            31,
+            31,
+            30,
+            30,
+            31,
+            30,
+            30,
+            31
+          ]
+        },
+        "max_read_delay_ps": 3783.774,
+        "max_write_occupancy_ps": 4776.08,
+        "max_read_occupancy_ps": 5645.739,
+        "restore_bound_ps": 4869.145
+      },
+      {
+        "case": "SS_masked",
+        "period_ns": 6.5,
+        "deadline_ns": 4.2,
+        "corner": "SS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 8,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 24583,
+        "failures": [],
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "translated_deck_sha256": "c6b7ea65d263c04ede450ecf44e4602b53bbc0861adae3618a3580530c105d74",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 31,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "10101010101010101010101010101010",
+              "masked_write": true
+            },
+            {
+              "op": "write",
+              "row": 31,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            }
+          ],
+          "column_sequence": [
+            31,
+            30,
+            30,
+            30,
+            31,
+            30,
+            30,
+            31
+          ]
+        },
+        "max_read_delay_ps": 3783.767,
+        "max_write_occupancy_ps": 4778.38,
+        "max_read_occupancy_ps": 5646.028,
+        "restore_bound_ps": 4869.315
+      },
+      {
+        "case": "SS_mixed",
+        "period_ns": 6.5,
+        "deadline_ns": 4.2,
+        "corner": "SS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 13117,
+        "failures": [],
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "translated_deck_sha256": "80795b07898f042ed4ab9f15ac7d4780d6250c4ad043c51bfc8fbd9a40121cdc",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 31,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            },
+            {
+              "op": "write",
+              "row": 31,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            }
+          ],
+          "column_sequence": [
+            31,
+            30,
+            30,
+            31,
+            31,
+            30,
+            30,
+            31
+          ]
+        },
+        "max_read_delay_ps": 3687.145,
+        "max_write_occupancy_ps": 4771.936,
+        "max_read_occupancy_ps": 5645.843,
+        "restore_bound_ps": 4869.315
+      },
+      {
+        "case": "SS_reads",
+        "period_ns": 6.5,
+        "deadline_ns": 4.2,
+        "corner": "SS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 8,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 24929,
+        "failures": [],
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "translated_deck_sha256": "04de1f8fd6270163100651d217973ce4ee63cdcc198e799f3ac6e464eb37551c",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 31,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "11111111111111111111111111111111"
+            }
+          ],
+          "column_sequence": [
+            31,
+            30,
+            30,
+            31,
+            31,
+            30,
+            30,
+            31
+          ]
+        },
+        "max_read_delay_ps": 3781.735,
+        "max_write_occupancy_ps": 4771.936,
+        "max_read_occupancy_ps": 5646.362,
+        "stream": {
+          "passed": true,
+          "tolerance_ps": 40.0,
+          "uncertainty_basis": "two crossings bounded by the 20 ps maximum solver step",
+          "same_row_phase_growth": [
+            {
+              "first": 2,
+              "last": 4,
+              "growth_ps": -1.3792013294046228
+            },
+            {
+              "first": 2,
+              "last": 6,
+              "growth_ps": -1.7534567479713132
+            },
+            {
+              "first": 3,
+              "last": 5,
+              "growth_ps": 0.7070659607225025
+            },
+            {
+              "first": 3,
+              "last": 7,
+              "growth_ps": -0.060905536162181306
+            },
+            {
+              "first": 4,
+              "last": 6,
+              "growth_ps": -0.3742554185666904
+            },
+            {
+              "first": 5,
+              "last": 7,
+              "growth_ps": -0.7679714968846838
+            }
+          ],
+          "stalled_recovery_to_admit_ps": [],
+          "scope": "finite six-read stream; not a proof for arbitrary stream length"
+        },
+        "restore_bound_ps": 4869.842
+      },
+      {
+        "case": "SS_seq",
+        "period_ns": 6.5,
+        "deadline_ns": 4.2,
+        "corner": "SS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 13101,
+        "failures": [],
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "translated_deck_sha256": "cad7f84a1e9f07b6430f8fc24e8439d16ce4dca3025420335a65b0fa9e04e8c7",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write"
+        },
+        "max_read_delay_ps": 3784.019,
+        "max_write_occupancy_ps": 4774.722,
+        "max_read_occupancy_ps": 5641.222,
+        "restore_bound_ps": 4866.038
+      },
+      {
+        "case": "SS_stopped",
+        "period_ns": 6.5,
+        "deadline_ns": 4.2,
+        "corner": "SS",
+        "vdd": 0.9,
+        "celsius": 125,
+        "cycles": 4,
+        "waveform_passed": true,
+        "passed": true,
+        "strict_passed": true,
+        "checks": 13266,
+        "failures": [],
+        "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+        "translated_deck_sha256": "ca18a4a220ba0200156d7b6ff362769dcf4eef92e7e140ccacb0b52b8e58e022",
+        "scorer_sha256": "079ea6d938c42cf0989db44ac2bd7741bd414d45857f6b2d4b073591bc7c29f0",
+        "stimulus": {
+          "operation": "read&write",
+          "pattern": [
+            {
+              "op": "write",
+              "row": 31,
+              "data": "10101010101010101010101010101010"
+            },
+            {
+              "op": "write",
+              "row": 0,
+              "data": "01010101010101010101010101010101"
+            },
+            {
+              "op": "read",
+              "row": 31,
+              "data": "11111111111111111111111111111111"
+            },
+            {
+              "op": "read",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            },
+            {
+              "op": "idle",
+              "row": 0,
+              "data": "00000000000000000000000000000000"
+            }
+          ],
+          "column_sequence": [
+            31,
+            30,
+            30,
+            31,
+            31,
+            31,
+            31,
+            31
+          ],
+          "stop_clock_after": 4
+        },
+        "max_read_delay_ps": 3687.145,
+        "max_write_occupancy_ps": 4771.936,
+        "max_read_occupancy_ps": 5645.843,
+        "restore_bound_ps": 4869.315
+      }
+    ],
+    "compatibility": {
+      "scopes": [
+        "16x4/SRAM_6T_CELL/True",
+        "16x4/SRAM_6T_CELL/False",
+        "16x4/SRAM_10T_CELL/False",
+        "16x8/SRAM_6T_CELL/True",
+        "16x8/SRAM_6T_CELL/False",
+        "16x8/SRAM_10T_CELL/False",
+        "24x12/SRAM_6T_CELL/True",
+        "24x12/SRAM_6T_CELL/False",
+        "24x12/SRAM_10T_CELL/False",
+        "32x32/SRAM_6T_CELL/True",
+        "32x32/SRAM_6T_CELL/False",
+        "32x32/SRAM_10T_CELL/False",
+        "32x64/SRAM_6T_CELL/True",
+        "32x64/SRAM_6T_CELL/False",
+        "32x64/SRAM_10T_CELL/False",
+        "32x128/SRAM_6T_CELL/True",
+        "32x128/SRAM_6T_CELL/False",
+        "32x128/SRAM_10T_CELL/False",
+        "32x256/SRAM_6T_CELL/True",
+        "32x256/SRAM_6T_CELL/False",
+        "32x256/SRAM_10T_CELL/False",
+        "64x32/SRAM_6T_CELL/True",
+        "64x32/SRAM_6T_CELL/False",
+        "64x32/SRAM_10T_CELL/False",
+        "64x64/SRAM_6T_CELL/True",
+        "64x64/SRAM_6T_CELL/False",
+        "64x64/SRAM_10T_CELL/False",
+        "64x128/SRAM_6T_CELL/True",
+        "64x128/SRAM_6T_CELL/False",
+        "64x128/SRAM_10T_CELL/False",
+        "64x256/SRAM_6T_CELL/True",
+        "64x256/SRAM_6T_CELL/False",
+        "64x256/SRAM_10T_CELL/False",
+        "128x32/SRAM_6T_CELL/True",
+        "128x32/SRAM_6T_CELL/False",
+        "128x32/SRAM_10T_CELL/False",
+        "128x64/SRAM_6T_CELL/True",
+        "128x64/SRAM_6T_CELL/False",
+        "128x64/SRAM_10T_CELL/False",
+        "128x128/SRAM_6T_CELL/True",
+        "128x128/SRAM_6T_CELL/False",
+        "128x128/SRAM_10T_CELL/False",
+        "128x256/SRAM_6T_CELL/True",
+        "128x256/SRAM_6T_CELL/False",
+        "128x256/SRAM_10T_CELL/False",
+        "256x32/SRAM_6T_CELL/True",
+        "256x32/SRAM_6T_CELL/False",
+        "256x32/SRAM_10T_CELL/False",
+        "256x64/SRAM_6T_CELL/True",
+        "256x64/SRAM_6T_CELL/False",
+        "256x64/SRAM_10T_CELL/False",
+        "256x128/SRAM_6T_CELL/True",
+        "256x128/SRAM_6T_CELL/False",
+        "256x128/SRAM_10T_CELL/False",
+        "256x256/SRAM_6T_CELL/True",
+        "256x256/SRAM_6T_CELL/False",
+        "256x256/SRAM_10T_CELL/False",
+        "512x32/SRAM_6T_CELL/True",
+        "512x32/SRAM_6T_CELL/False",
+        "512x32/SRAM_10T_CELL/False",
+        "512x64/SRAM_6T_CELL/True",
+        "512x64/SRAM_6T_CELL/False",
+        "512x64/SRAM_10T_CELL/False",
+        "512x128/SRAM_6T_CELL/True",
+        "512x128/SRAM_6T_CELL/False",
+        "512x128/SRAM_10T_CELL/False",
+        "512x256/SRAM_6T_CELL/True",
+        "512x256/SRAM_6T_CELL/False",
+        "512x256/SRAM_10T_CELL/False"
+      ],
+      "stock_vectors_compared": 69,
+      "stock_driver_differences": {},
+      "stock_clock_changes": {
+        "16x4/SRAM_6T_CELL/True": {
+          "v229": {
+            "period_ns": 6.6,
+            "deadline_ns": 4.15,
+            "cycle_ps": 5960.0
+          },
+          "v230": {
+            "period_ns": 5.75,
+            "deadline_ns": 4.15,
+            "cycle_ps": 5209.0
+          }
+        }
+      }
+    }
   }
 }

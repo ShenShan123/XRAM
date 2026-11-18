@@ -222,17 +222,21 @@ def _validate_completion_ladders(block: object) -> None:
 def _validate_exact_anchors(block: dict) -> None:
     """Allow exact shapes to use only their own measured, margin-confirmed clock."""
     shapes = block.get('exact_shapes', [])
-    if not isinstance(shapes, list):
-        raise ValueError('Exact overlap shapes must be a list')
     anchors = block.get('anchors', {})
-    seen = set()
-    for shape in shapes:
-        if (not isinstance(shape, str) or not re.fullmatch(r'[1-9][0-9]*x[1-9][0-9]*', shape)
-                or shape in seen or not isinstance(anchors, dict)):
-            raise ValueError('Invalid or duplicate exact overlap shape')
-        seen.add(shape)
+    profiles = block.get('restore_profiles', {})
+    if (not isinstance(shapes, list) or any(not isinstance(shape, str) for shape in shapes)
+            or len(set(shapes)) != len(shapes) or not isinstance(anchors, dict) or not isinstance(profiles, dict)):
+        raise ValueError('Invalid exact overlap shapes or restore profiles')
+    for profile in profiles.values():
+        count = profile.get('restore_stages') if isinstance(profile, dict) else None
+        if (type(count) is not int or count < 2 or count % 2 or not isinstance(profile.get('driver_key'), str)
+                or not re.fullmatch('[0-9a-f]{64}', profile['driver_key'])):
+            raise ValueError('Exact restore profiles need a positive even stage count and a frozen driver key')
+    records = [(shape, anchors.get(shape)) for shape in shapes]
+    for shape, anchor in records + list(profiles.items()):
+        if not re.fullmatch(r'[1-9][0-9]*x[1-9][0-9]*', shape):
+            raise ValueError('Invalid exact overlap shape')
         rows, cols = map(int, shape.split('x'))
-        anchor = anchors.get(shape)
         if (rows > block['row_classes'][-1]['max_rows'] or cols > block['column_classes'][-1]['max_cols']
                 or not isinstance(anchor, dict)):
             raise ValueError(f'Missing or out-of-range exact overlap anchor for {shape}')
@@ -323,15 +327,16 @@ def _half_period_ps(ladders: dict, rows: int, cols: int,
     return max(row[budget_field], col[budget_field]) + joint_ps, row, col
 
 
-def _validate_completion_baseline(block: dict, config: Any, sizes: Any) -> None:
+def _validate_completion_baseline(block: dict, config: Any, sizes: Any) -> dict | None:
+    from .driver_sizing import _mapping, _overlap_reference, load_lookup, lookup_classes
+    options = _mapping(getattr(config.global_config, 'sizing', {}))
     baseline = block.get('baseline')
     if baseline is None:
-        return
-    from .driver_sizing import load_lookup, lookup_classes
-    options = config.global_config.sizing
-    options = options if isinstance(options, dict) else vars(options)
+        if 'restore_stages' in options:
+            raise ValueError('A restore-stage override requires a clock bound to its sizing baseline')
+        return None
     if (sizes.source != 'lookup' or options.keys() -
-            {'mode', 'lookup', 'compact_control', 'access_speedup', 'replica', 'recovery_overlap'}):
+            {'mode', 'lookup', 'compact_control', 'access_speedup', 'replica', 'recovery_overlap', 'restore_stages'}):
         raise ValueError('Self-timed budgets require the frozen lookup driver baseline; use fixed diagnostic timing')
     lookup = load_lookup(options.get('lookup'))
     if (lookup['sha256'] != baseline.get('sizing_lookup_sha256')
@@ -348,6 +353,15 @@ def _validate_completion_baseline(block: dict, config: Any, sizes: Any) -> None:
     reference = row['self_timed']['replica']
     if (sizes.replica_k, sizes.dc_stages) != (min(reference['K'], sizes.rows, sizes.cols), reference['N']):
         raise ValueError('Self-timed budgets require the measured replica timing reference')
+    if 'restore_stages' in options:
+        default = _overlap_reference(lookup, sizes.rows, sizes.cols)['restore_stages']
+        if sizes.restore_stages != default:
+            profile = block.get('restore_profiles', {}).get(f'{sizes.rows}x{sizes.cols}')
+            if (profile is None or sizes.restore_stages != profile['restore_stages']
+                    or sizes.key != profile['driver_key']):
+                raise ValueError('No exact clock for this restore-stage override; use fixed diagnostic timing')
+            return profile
+    return None
 
 
 def resolve_timing(config, driver_sizes, context=None):
@@ -404,19 +418,21 @@ def resolve_timing(config, driver_sizes, context=None):
         if (driver_sizes.control_architecture.split(':')[0] != completion['control_architecture']
                 or driver_sizes.compact_control != completion['compact_control']):
             raise ValueError('Self-timed budgets belong to a different control architecture')
-        _validate_completion_baseline(completion, config, driver_sizes)
+        restore_profile = _validate_completion_baseline(completion, config, driver_sizes)
         access_ps, row, col = _half_period_ps(completion, driver_sizes.rows, driver_sizes.cols, 'access_ps')
         cycle_ps = _half_period_ps(completion, driver_sizes.rows, driver_sizes.cols, 'cycle_ps')[0]
         joint=next((entry for entry in completion.get('joint_classes',[]) if
                     (entry['max_rows'],entry['max_cols'])==(row['max_rows'],col['max_cols'])),None)
-        if joint is not None:
-            access_ps,cycle_ps=joint['access_ps'],joint['cycle_ps']
         shape = f'{driver_sizes.rows}x{driver_sizes.cols}'
         size_class = f"rows<={row['max_rows']}/cols<={col['max_cols']}"
-        if getattr(driver_sizes, 'recovery_overlap', False) and shape in completion.get('exact_shapes', []):
+        if restore_profile is not None:
+            joint = restore_profile
+            size_class = f'exact {shape}, {driver_sizes.restore_stages} restore stages'
+        elif getattr(driver_sizes, 'recovery_overlap', False) and shape in completion.get('exact_shapes', []):
             joint = completion['anchors'][shape]
-            access_ps, cycle_ps = joint['access_ps'], joint['cycle_ps']
             size_class = f'exact {shape}'
+        if joint is not None:
+            access_ps, cycle_ps = joint['access_ps'], joint['cycle_ps']
         if access_ps > cycle_ps:
             raise ValueError('Joint access budget exceeds the joint cycle budget')
         period = _completion_time(cycle_ps, margin)

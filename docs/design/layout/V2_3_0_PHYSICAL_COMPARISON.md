@@ -110,3 +110,15 @@ the 112 GDS hierarchy cells used for extraction. A freshly generated 6T
 16×4 overlap macro retained all polygons,
 labels and placements from the V2.2.9 layout on `main`.
 [Physical identities and measured resistances](../../data/V2_3_0_PHYSICAL_COMPARISON.json)
+
+## 32×32 6T with a shorter restore delay
+
+The optional six-stage restore path runs at 6.50 ns (153.85 MHz), compared
+with 6.60 ns (151.52 MHz) on the eight-stage `main` macro. It removes two
+inverter stages and their loads. The controller drops from 1,434 source MOS
+to 1,426, and the entire macro drops from 9,702 to 9,694. A 0.5 µm wider
+controller frame keeps the design routable. Macro height stays at 34.015 µm
+and the GDS area rises from 2,295.25 to 2,312.25 µm² (+0.74%). Calibre DRC,
+LVS and distributed R+C+coupling extraction passed. All 17 extracted FineSim
+cases passed at the proposed clock.
+[6T timing and waveform evidence](../timing/EXACT_6T_CLOCKS_V2_3_0.md)

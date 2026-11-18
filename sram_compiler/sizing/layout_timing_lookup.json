@@ -998,6 +998,17 @@
     "estimation": "Every joint class is measured post-layout.",
     "exact_shapes": [
       "16x4"
-    ]
+    ],
+    "restore_profiles": {
+      "32x32": {
+        "restore_stages": 6,
+        "driver_key": "0fd0372fd45a51ec5d3388f40746876e905eb08b0268ea6fa1aff529bf2a9fbd",
+        "cycle_ps": 5874,
+        "access_ps": 3785,
+        "clock_ns": 6.5,
+        "deadline_ns": 4.2,
+        "evidence": "docs/data/EXACT_6T_CLOCKS_V2_3_0.json; complete macro with six-stage restore guard and 25 um controller frame"
+      }
+    }
   }
 }

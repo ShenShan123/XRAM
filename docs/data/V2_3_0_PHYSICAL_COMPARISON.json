@@ -941,5 +941,34 @@
     },
     "size": "16x4",
     "reference": "V2.2.9 main, 16x4 overlap size-sweep macro"
+  },
+  "six_t_six_stage_restore": {
+    "id": "6T V2.3.0 optional six-stage restore",
+    "rows": 32,
+    "cols": 32,
+    "area_um2": 2312.254662,
+    "source_mos": 9694,
+    "controller_mos": 1426,
+    "physical_gate_count": 10187,
+    "controller_standard_cells": {
+      "DFF": 8,
+      "INV": 158,
+      "NAND2": 17,
+      "NOR2": 23,
+      "NAND3": 11
+    },
+    "source_deck_sha256": "7e7368c2b3d25baf5c9d26a2e337b8e9f0d9fff755f6d2109535d657708a5ecd",
+    "layout_sha256": "13198b6dcc460c5f96e5e242d95942627eb29fdf0a68bc7eadbcfcb3a254bcb9",
+    "source_sha256": "a573e1b63ea17b2c62375a75ac36f6374ef24551c2b9e576317b4e527c9cfb4a",
+    "dspf_sha256": "5577e06aa588036192c931575796a2ff871845f66c8ce5a7a8e53a1a666d1fe1",
+    "receipt_sha256": "99f9d936ba1ac2b92d802e9b2a94a352ef2c01098a042996b03405e650a86958",
+    "drc_violations": 0,
+    "lvs": "CORRECT",
+    "extraction": "distributed R+C+CC",
+    "baseline_layout_sha256": "eb02714446ce41ed5879eadf2d607131fdbbb214cb9f0a534f4fcedf5632d6a9",
+    "controller_mos_change": -8,
+    "area_change_percent": 0.741,
+    "controlled_stage_count": 6,
+    "baseline_stage_count": 8
   }
 }

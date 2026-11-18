@@ -287,6 +287,8 @@ def generate_deck(args: argparse.Namespace) -> tuple[Path, dict[str, Any]]:
     if getattr(args, 'sizing_lookup', None) is not None:
         config.global_config.sizing = dict(config.global_config.sizing,
                                           mode='lookup', lookup=str(args.sizing_lookup))
+    if getattr(args, 'restore_stages', None) is not None:
+        config.global_config.sizing = dict(config.global_config.sizing, restore_stages=args.restore_stages)
     if getattr(args, 'compact_control', False):
         config.global_config.sizing = dict(config.global_config.sizing, compact_control=True)
         if (config.global_config.sram_cell_type == 'SRAM_6T_CELL'
@@ -432,6 +434,7 @@ def parse_args(argv: Optional[Sequence[str]] = None, *, defaults=None) -> argpar
     parser.add_argument("--seed", type=parse_seed, default=20260711,
                         help="positive integer for repeatable draws, or random")
     parser.add_argument('--sizing-lookup', type=Path, help='explicit diagnostic driver class JSON')
+    parser.add_argument('--restore-stages', type=int, help='overlapped-recovery restore delay; automatic clocks require a matching reference')
     parser.add_argument('--compact-control', action='store_true',
                         help='use compact control and its reference lookups unless explicitly overridden')
     timing = parser.add_mutually_exclusive_group()
