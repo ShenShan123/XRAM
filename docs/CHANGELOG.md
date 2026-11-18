@@ -9,6 +9,10 @@ were condensed after V2.2.6; the previous full text is at
 proposals and that circuit review were purged after V2.2.6; retrieve them with
 `git show b4987df:<path>`.
 
+## V2.3.0 — in development
+
+The integration branch adds compact 10T layouts and tests shared overlapped-recovery control on extracted macros. The 10T clock remains experimental. [Timing and validation record](design/timing/OVERLAPPED_RECOVERY_V2_3_0.md)
+
 ## V2.2.9 — 2026-11-06 — self-timed 6T access within the V2.2.8 area
 
 [Area and verification record](design/timing/ACCESS_SPEEDUP_AREA_V2_2_9.md);

@@ -1,4 +1,4 @@
-# OpenYield V2.2.9
+# OpenYield V2.3.0
 
 OpenYield builds transistor-level 6T and 10T SRAM netlists, runs DC and transient analyses with Xyce, and provides circuit-backed and offline sizing optimizers. The compiler models distributed RC wiring and samples independent local `vth0`, `u0`, and `voff` variation for each retained MOS by default.
 
@@ -143,7 +143,7 @@ python main_sram.py layout --help
 
 `simulate` is optional when passing simulation flags directly. CLI options override
 the script settings. Per-device mismatch is the default; `--seed random` requests
-fresh draws. `--version` reports V2.2.9.
+fresh draws. `--version` reports V2.3.0.
 
 ## Configure an array
 

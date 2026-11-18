@@ -1,8 +1,8 @@
 # OpenYield working conventions
 
-OpenYield is an open-source SRAM compiler for transistor-level 6T and 10T arrays, DC/transient analysis, sizing optimization, and yield research. The compiler version is **V2.2.9**. The [root tutorial](README.md) and subdirectory READMEs explain usage, and [docs/CHANGELOG.md](docs/CHANGELOG.md) carries release details.
+OpenYield is an open-source SRAM compiler for transistor-level 6T and 10T arrays, DC/transient analysis, sizing optimization, and yield research. The compiler version is **V2.3.0**. The [root tutorial](README.md) and subdirectory READMEs explain usage, and [docs/CHANGELOG.md](docs/CHANGELOG.md) carries release details.
 
-The working tree is **V2.2.9**. The supported SRAM architecture includes a standard 2:1 column mux. The [FreePDK45 workflow](sram_compiler/layout/README.md)
+The working tree is **V2.3.0**. The supported SRAM architecture includes a standard 2:1 column mux. The [FreePDK45 workflow](sram_compiler/layout/README.md)
 covers component layouts, TIME_CONTROL and the default compact-cell,
 column-split bank (`layout bank`; `--with-controller` adds the complete macro). The older fixed and scaled
 macro generators, and the unrelated "compact macro" floorplans of early
