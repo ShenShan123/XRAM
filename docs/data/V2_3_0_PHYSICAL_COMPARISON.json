@@ -1,0 +1,747 @@
+{
+  "scope": "Complete FreePDK45 macros with all source transistors and TIME_CONTROL. Physical comparison only.",
+  "checks": "Independently read GDS bounding boxes and hashed GDS and flattened LVS source. Matched layout, source, and original compiler-deck identities to Calibre receipt. DSPF hashes are those recorded by Calibre verification.",
+  "controller_count": "Unique source MOS paths in the TIME_CONTROL physical-finger inventory, expanding per-instance masters and counting each MOS once across physical refingering.",
+  "comparisons": [
+    {
+      "bitcell": "6T",
+      "shape": "32x32",
+      "initial": {
+        "id": "v229-before-overlap",
+        "rows": 32,
+        "cols": 32,
+        "area_um2": 2216.927212,
+        "source_mos": 9632,
+        "controller_mos": 1364,
+        "physical_gate_count": 10127,
+        "controller_standard_cells": {
+          "DFF": 8,
+          "INV": 168,
+          "NAND2": 15,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "eeccbda7a2e1b0d266e7447e19a32f95d48dd7b4f387a89718ed9d00ac511d7d",
+        "layout_sha256": "68e1ea1f6125e06637302d9d3f146669de37891b2a3bb72f153232b4d170a968",
+        "source_sha256": "ac510acc11c5786c106ccc580b2624c5938d4891e8510adaeba7a01171555ca2",
+        "dspf_sha256": "b39e0a2fbf717e0256441475eae5976ca5690aedc798e763279cbbfba3c3ff0e",
+        "receipt_sha256": "d98075bda3d6e3779988edf69adba5496f1eeaff703f0e0433a814c8db90f65e",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "overlap": {
+        "id": "v229-main-overlap",
+        "rows": 32,
+        "cols": 32,
+        "area_um2": 2295.247162,
+        "source_mos": 9702,
+        "controller_mos": 1434,
+        "physical_gate_count": 10195,
+        "controller_standard_cells": {
+          "DFF": 8,
+          "INV": 162,
+          "NAND2": 17,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "b2c94b9b9115058f0f04263cda3775bf5122ea92a1d73283fb8c04fce8ce739a",
+        "layout_sha256": "eb02714446ce41ed5879eadf2d607131fdbbb214cb9f0a534f4fcedf5632d6a9",
+        "source_sha256": "92de9365868306eb2d8b6d90df3de41f04778bc5ff89a5b84eed9e072be75c4b",
+        "dspf_sha256": "4ac3f01935fae7bcbffba974c708fe05cc3b182bf34af2c0f96c77b40243ee6d",
+        "receipt_sha256": "d4029329ebb8da0b6e4b651fd866f564496cd1298b9f945cb05c65f12880f19b",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": 3.533
+    },
+    {
+      "bitcell": "6T",
+      "shape": "64x64",
+      "initial": {
+        "id": "v229-before-overlap",
+        "rows": 64,
+        "cols": 64,
+        "area_um2": 5105.641769,
+        "source_mos": 30936,
+        "controller_mos": 2270,
+        "physical_gate_count": 32403,
+        "controller_standard_cells": {
+          "INV": 130,
+          "NAND2": 15,
+          "DFF": 9,
+          "DELAY_CHAIN": 9,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "8d2856efbe8fb297be152628da748fb8586bd1ae0075404f3a535c55f0ad477a",
+        "layout_sha256": "97f7709713a28de8ec79dd5b3965cb6c187a92c416f2e9da09d0eb09ceea1ceb",
+        "source_sha256": "e0b0f98d2f5123f1167a988b076d2073cb7dd69d36cee01d107bf0c9386d5348",
+        "dspf_sha256": "4194faa20a453cf5d43ab1f3a04c8e52168f5a115684b1145c2b1ed80b32dc32",
+        "receipt_sha256": "8a6288b845e221bd3c5239a120ed54d1e06aea4a948fefb35327210758fd91a0",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "overlap": {
+        "id": "v229-main-overlap",
+        "rows": 64,
+        "cols": 64,
+        "area_um2": 5081.579269,
+        "source_mos": 30998,
+        "controller_mos": 2332,
+        "physical_gate_count": 32461,
+        "controller_standard_cells": {
+          "DFF": 9,
+          "INV": 248,
+          "NAND2": 17,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "d78efc15f2509cc96d60e03e929592633aa674d49e244ea995d4fcb6cde47922",
+        "layout_sha256": "836ddea55d4e4f49a2906d8a01be69726cde08cbbc095c746ff0cb7ad9db76e5",
+        "source_sha256": "5ae40be2c6d34db8ec126d3c0c7b78d92611da12d2b089bd375f02cd3aefbd65",
+        "dspf_sha256": "d5096b389c17ac58e6b41af62350fd71970e85ecd7cb96ead0e23238a7fcc3e2",
+        "receipt_sha256": "b3e4da72bfc7722f655dc8bb1c36067fffc7b24d450b183d86557764eafb4fba",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": -0.471
+    },
+    {
+      "bitcell": "6T",
+      "shape": "128x128",
+      "initial": {
+        "id": "v229-before-overlap",
+        "rows": 128,
+        "cols": 128,
+        "area_um2": 13782.032069,
+        "source_mos": 110594,
+        "controller_mos": 4044,
+        "physical_gate_count": 115607,
+        "controller_standard_cells": {
+          "INV": 430,
+          "NAND2": 15,
+          "DFF": 10,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "3a6a8c74336eb86e146fe9835a0f6597640cd6113921d073637509e1266ea4a1",
+        "layout_sha256": "b00010921676c954d0d3931fae0e463f55c04c6cc37898115122a63e595bd2cb",
+        "source_sha256": "2c26eece69d45f3735cb82cf8fbb30abece02cabcdf09f7b21dde1cb2c2b5d4a",
+        "dspf_sha256": "5476891cff955ddf10c40e61e9518eec100ed46e7db36807cb006f5619adef1b",
+        "receipt_sha256": "c491a4fa26389357bf0ff1112d1619bb009902a2cc1736d5ac41c74c09fc2d6b",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "overlap": {
+        "id": "v229-main-overlap",
+        "rows": 128,
+        "cols": 128,
+        "area_um2": 14157.621319,
+        "source_mos": 110608,
+        "controller_mos": 4058,
+        "physical_gate_count": 115591,
+        "controller_standard_cells": {
+          "DFF": 10,
+          "INV": 396,
+          "NAND2": 17,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "d42624a0e7b886b0d36a789290d17ef1fc10015da4ffc1e789abcd40447d00b1",
+        "layout_sha256": "418e33ee96c583968c0745795d4ada6c94cb78817f0be7d5bbd379bf6278e36d",
+        "source_sha256": "244db82e0b12de518bb1dda05f7f915dfdfb2d7bb0bb3e44ced2c81935de0d26",
+        "dspf_sha256": "710a68e2c4e637a2369404c6fa58152bd7f27a30c1552e13e8af93cdaf25a208",
+        "receipt_sha256": "f36b49e218b2105e6b17c96229af55dfc92df02d86119b626af696ccab84e4cd",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": 2.725
+    },
+    {
+      "bitcell": "6T",
+      "shape": "256x256",
+      "initial": {
+        "id": "v229-before-overlap",
+        "rows": 256,
+        "cols": 256,
+        "area_um2": 43857.041719,
+        "source_mos": 417208,
+        "controller_mos": 7670,
+        "physical_gate_count": 437393,
+        "controller_standard_cells": {
+          "INV": 824,
+          "NAND2": 15,
+          "DFF": 11,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "1ccb581a518874eb75527fc8f1bec51ed4f550dab25a9c249d7b432daba05398",
+        "layout_sha256": "48ac5ee2ecb6833f4d9f0186e3f9f107afc8809a2c28d91842cd77e5df509ca1",
+        "source_sha256": "71cc937fca9cbecd6acca5fbd33321773633e86c51cd098a1c40a56c676b6799",
+        "dspf_sha256": "cb2b118a7f7537958d2e9fe2366c914696aa570743c6997ea80b45d2a1eab6de",
+        "receipt_sha256": "b8f9c1d82fe4a1ddff7f4d7dfa73f0feebc08130e0455f0a6eacdfa606e916cb",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "overlap": {
+        "id": "v229-main-overlap",
+        "rows": 256,
+        "cols": 256,
+        "area_um2": 44630.513469,
+        "source_mos": 417070,
+        "controller_mos": 7532,
+        "physical_gate_count": 437037,
+        "controller_standard_cells": {
+          "DFF": 11,
+          "INV": 714,
+          "NAND2": 17,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "ca87aaf048fdb5292a844ee2c5be2ce951333aa3b6bee848457707540681041d",
+        "layout_sha256": "6e0d48e1e0ccb444127c82c308b549e72334eb5d72e467cd0c13ec69f91b6caf",
+        "source_sha256": "4c2df6ec400261ba5a6bea9e7420ac96a7a38624a4713f2ef9d5da616db71734",
+        "dspf_sha256": "cdb61302135f19a6ec7db2a63891cb5b57e6569f0859f42a6724218a5a7dd5d6",
+        "receipt_sha256": "60e805dde55f05154796b4c28e33992b7086bad5727f1a3b5672e6708e3b52ed",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": 1.764
+    },
+    {
+      "bitcell": "6T",
+      "shape": "512x256",
+      "initial": {
+        "id": "v229-before-overlap",
+        "rows": 512,
+        "cols": 256,
+        "area_um2": 81750.610994,
+        "source_mos": 820278,
+        "controller_mos": 10204,
+        "physical_gate_count": 862327,
+        "controller_standard_cells": {
+          "NAND2": 15,
+          "INV": 2081,
+          "DFF": 12,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "3c317b3d3f27fb13324ca19f31918a218098135c507839f36620a02503e28829",
+        "layout_sha256": "83f799c4542a451b3dced356256d6d11c1556b0734fca965bc3c6f61157d251a",
+        "source_sha256": "863b45266b31f872829e1f92996fba198ac0928335d69300d00fab463b8df4ba",
+        "dspf_sha256": "867fb93ba4ae275734ae825d47302a5664899821ef2e85023ce6f1ccdb3acf02",
+        "receipt_sha256": "f9955df58bc6700f97a25de796c3614b14a02f5e95fed46f965caf1d52b01c82",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "overlap": {
+        "id": "v229-main-overlap",
+        "rows": 512,
+        "cols": 256,
+        "area_um2": 88502.170244,
+        "source_mos": 820004,
+        "controller_mos": 9930,
+        "physical_gate_count": 861133,
+        "controller_standard_cells": {
+          "INV": 1903,
+          "NAND2": 17,
+          "DFF": 12,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "de07711a047ec95fb4b9d8a1e9cffbc7bff884a17185193afe62e4f385e0a917",
+        "layout_sha256": "614da408a12d2b905f32ec749a36a15ca44a8af3671a9b3bfa5a564b6d760ff8",
+        "source_sha256": "92f160b8ad7d4f47721b59038270f8bfa7bc8fae6c16818647575ee19cc50cab",
+        "dspf_sha256": "07029bb22d22201415b27ea36305e45fb4665a848397540f9db9fb8e71df2f96",
+        "receipt_sha256": "c629ad77d9d42df61117b11bc9ea926e46ee946038c6fdd5dc241dbee6af6c14",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": 8.259
+    },
+    {
+      "bitcell": "10T",
+      "shape": "32x32",
+      "initial": {
+        "id": "historical-completion",
+        "rows": 32,
+        "cols": 32,
+        "area_um2": 5159.366381,
+        "source_mos": 13728,
+        "controller_mos": 1364,
+        "physical_gate_count": 14223,
+        "controller_standard_cells": {
+          "DFF": 8,
+          "INV": 168,
+          "NAND2": 15,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "f8419b4be8a3c889c67efd21ebe83bd58e17a20c151030a39e8296dfdc42710d",
+        "layout_sha256": "d38b1d8ea41e4f773584017421abd70cf60113c7fcd14a40a79bcb7b83170579",
+        "source_sha256": "fae961c03d60515bf0da69e7f00e2ee0e89deffb69b0f7fb81891a0e9cabc45b",
+        "dspf_sha256": "aca8e188d300e75d265f26549f4943f8ccc126a6f381dce779f9226c6aab5abb",
+        "receipt_sha256": "44ef90bbfb4cb13f8f3ebaf844a17b9a1f5c1fd933afededd86f6d9a101868a5",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "overlap": {
+        "id": "v230-wide-frame-overlap",
+        "rows": 32,
+        "cols": 32,
+        "area_um2": 5927.900962,
+        "source_mos": 13814,
+        "controller_mos": 1450,
+        "physical_gate_count": 14307,
+        "controller_standard_cells": {
+          "INV": 170,
+          "NAND2": 17,
+          "DFF": 8,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "ac5464d248a0bd8c4c20157b800ec477381c03cd8d1e7bd12a3de499d9156b21",
+        "layout_sha256": "676a3e34295456678bd1b85f3f835cdca088eeb9885c662f787d43c2c4fb7ca0",
+        "source_sha256": "d649474378d7d9d3ecb517c65b6331579a8940dcc83aeebe9804107b75c035b2",
+        "dspf_sha256": "15d931af08e1c191c95c44cc119ceef8bce63f2f01d8ce7cf178dce1f4483c2f",
+        "receipt_sha256": "504fb26122671ab7ff5da2c6c2d5117835c4bf0c07bd1abe3a598a983b852ee6",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": 14.896
+    },
+    {
+      "bitcell": "10T",
+      "shape": "64x64",
+      "initial": {
+        "id": "historical-completion",
+        "rows": 64,
+        "cols": 64,
+        "area_um2": 14543.785313,
+        "source_mos": 47320,
+        "controller_mos": 2270,
+        "physical_gate_count": 48787,
+        "controller_standard_cells": {
+          "INV": 130,
+          "NAND2": 15,
+          "DFF": 9,
+          "DELAY_CHAIN": 9,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "1a68a3ebce85ba89f51e4a59de7b05eb30c52ef75f5f53a62403632e802a5923",
+        "layout_sha256": "7d1032e12b4b2087dee0ce207e352517ab3f8edd8e977f4e48c145599e3a5a22",
+        "source_sha256": "925bcec544d8d5eb9616a1c18f5aba4346c771d73020dc7a79d708cdabf028d0",
+        "dspf_sha256": "09ae27019fcb8d976741dfd90ac058b0caa44d4c939d2d214bf3534ac081f5dc",
+        "receipt_sha256": "f040d81ac33ce20d934c66db3aa6ad209b2d15510cff39dac0cf048f187b10bf",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "overlap": {
+        "id": "v230-wide-frame-overlap",
+        "rows": 64,
+        "cols": 64,
+        "area_um2": 14543.785313,
+        "source_mos": 47414,
+        "controller_mos": 2364,
+        "physical_gate_count": 48877,
+        "controller_standard_cells": {
+          "INV": 264,
+          "NAND2": 17,
+          "DFF": 9,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "e41e8fcdebe79385a1c323438fb1747bf1f8e75bcf2ca6e833ab5df44ad40eab",
+        "layout_sha256": "dbd4211cb1bc6f16934bc1b37a8af3c33c60ab5a86e092306070d18f9d2929ab",
+        "source_sha256": "b779d8a43cce54f953d706572c805bc97d1ce99224af59d3ad26d309f1325106",
+        "dspf_sha256": "f2464bd5572f5e9b7de0138e0b2586c1e5bd14e661e6b3ac8b3eca94eb71e806",
+        "receipt_sha256": "cba2af4eeda823e9001849346038717d2acc6da33cec32ede36dda9314c0962f",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": 0.0
+    },
+    {
+      "bitcell": "10T",
+      "shape": "128x128",
+      "initial": {
+        "id": "historical-completion",
+        "rows": 128,
+        "cols": 128,
+        "area_um2": 44240.188331,
+        "source_mos": 176130,
+        "controller_mos": 4044,
+        "physical_gate_count": 181121,
+        "controller_standard_cells": {
+          "INV": 430,
+          "NAND2": 15,
+          "DFF": 10,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "20140816a7da0023bd5c4592a41b8381d9191bb3d85557e3a4074983538bacad",
+        "layout_sha256": "9f4c71d852bf1655d4b0991fe95f648215f08c6558a4a29fdea0495da26388e3",
+        "source_sha256": "ba5802011318422f6f88125a8a2415912b866353c8c94ea8ec60f7d234546c43",
+        "dspf_sha256": "2261f0b1a66b9e87d22e132ecc429cc5ac870d2111a3b93ef09c52455315d75e",
+        "receipt_sha256": "cfcc21f47c78396c1f893524bd0dc2f1ad28c6e0c9a8dbded64ebf0b0e368703",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "overlap": {
+        "id": "v230-wide-frame-overlap",
+        "rows": 128,
+        "cols": 128,
+        "area_um2": 44343.439831,
+        "source_mos": 176208,
+        "controller_mos": 4122,
+        "physical_gate_count": 181191,
+        "controller_standard_cells": {
+          "DFF": 10,
+          "INV": 428,
+          "NAND2": 17,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "8cdf0c017803423783f95c682f84b48a1719590bacfc6fa895f47c05bf9a5e15",
+        "layout_sha256": "da2021f605f29b360e113d8198186a46000a76d3eaecd41a8ce342c9b3a5442d",
+        "source_sha256": "eed1fc306d87dc536bc1d91542ada666adfb1c0741f96becccfed4319da925d5",
+        "dspf_sha256": "61c03595b0820eff238bfdf9ce51eef0ac0ce0f3d242b5259b9d0a7ad2531e4f",
+        "receipt_sha256": "557065403a12800797d2ddbccba3c93dbb2d6de08cdb80024db9103f747dbe1e",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": 0.233
+    },
+    {
+      "bitcell": "10T",
+      "shape": "256x256",
+      "initial": {
+        "id": "historical-completion",
+        "rows": 256,
+        "cols": 256,
+        "area_um2": 156803.612681,
+        "source_mos": 679352,
+        "controller_mos": 7670,
+        "physical_gate_count": 699347,
+        "controller_standard_cells": {
+          "INV": 824,
+          "NAND2": 15,
+          "DFF": 11,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "e6505a47e84cb3207180759ef834f8ae16aff132b945b1ec819f1a26be3c9fc3",
+        "layout_sha256": "c01451f3a6558b4548070006395e6eb1e5032d1033471f0f7fc3e93a49427d0c",
+        "source_sha256": "3c574cae068bbbac0a67234ca449b9ffd46ef8e17ee5ccc384100feecd204531",
+        "dspf_sha256": "a36eef7857f25d03b8fd5d3dd11cf76dfff01034d50eb5383ff30e874d29b5ce",
+        "receipt_sha256": "e0e9a53472cf00b92c35aba0c2ed55a5c7d52e318d49c75a6facc8074fdb0984",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "overlap": {
+        "id": "v230-wide-frame-overlap",
+        "rows": 256,
+        "cols": 256,
+        "area_um2": 155880.049681,
+        "source_mos": 679390,
+        "controller_mos": 7708,
+        "physical_gate_count": 699357,
+        "controller_standard_cells": {
+          "DFF": 11,
+          "INV": 802,
+          "NAND2": 17,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "7f45ad155547d79a4c692db36218e85a9839afcd965a72bebe3b628c9b86a628",
+        "layout_sha256": "8f04aa6792e8d80b7d3e7cdf9b1e609b64a0910d853583e060bf60a401fb8673",
+        "source_sha256": "47f3b0562ce3fe145c32b9e60ce9e0bac529c04e51fa586f4b4b1813fc6e3c47",
+        "dspf_sha256": "45d6817254ae37b13fff16838482b4ad1b96300f2d19ad49f325fc05f9dd012b",
+        "receipt_sha256": "7cfb3f09b6b298e1d2b73a504471504c335d3185cf615c966065c8e3bb3cdc0d",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": -0.589
+    },
+    {
+      "bitcell": "10T",
+      "shape": "512x512",
+      "initial": {
+        "id": "historical-completion",
+        "rows": 512,
+        "cols": 512,
+        "area_um2": 575840.361319,
+        "source_mos": 2670758,
+        "controller_mos": 16844,
+        "physical_gate_count": 2754225,
+        "controller_standard_cells": {
+          "NAND2": 15,
+          "INV": 2586,
+          "DFF": 12,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "e135a293dc55b8ebcb96e005796b9a7d07fbc251fb0feeef07cccc777e86f4d6",
+        "layout_sha256": "6a77afa42eb43c0a7ea352e9d027aa48fcadb5a9f9fcbbfa10eef881d7d0365f",
+        "source_sha256": "d0e3857b2ad77883ae5798183e50ecde1ad49d58009c9db2469249d6a860940e",
+        "dspf_sha256": "0bb6d4de5a23bb7a5d6ecaa12d8c369f335261031140a33be1a64e7a9789f4ef",
+        "receipt_sha256": "2b28f037447dc339f90fb14f28e644bb5da1aa2d2538a390ace2df0e3f6edf09",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC",
+        "independent_dspf_sha256": "0bb6d4de5a23bb7a5d6ecaa12d8c369f335261031140a33be1a64e7a9789f4ef"
+      },
+      "overlap": {
+        "id": "v230-wide-frame-overlap",
+        "rows": 512,
+        "cols": 512,
+        "area_um2": 596039.040319,
+        "source_mos": 2670844,
+        "controller_mos": 16930,
+        "physical_gate_count": 2753451,
+        "controller_standard_cells": {
+          "DFF": 12,
+          "INV": 2588,
+          "NAND2": 17,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "3811fe099e03167d2e0e6f57ef2b4f6822bc3f8200d3491aec3b096ebcffb847",
+        "layout_sha256": "79577bd157e57b28fad30de501deb32aae6f98f80b5dcb6539fa7a11cd5046cb",
+        "source_sha256": "61d5cc90d973c6a3ed91cf71fbdc0358e44683c2fe23eae5cdf13b77989912d2",
+        "dspf_sha256": "2d07c974abe33ea48e663585911f14a8e34379fec2c5ac35d27adade525a2aa4",
+        "receipt_sha256": "a6ba16ff7c0ec5357cb66ee7eaabe3522e8cfa54d5730a12f0a8f02600d5e399",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": 3.508
+    }
+  ],
+  "metal_trials": [
+    {
+      "name": "32x32 native bitcell M3 VDD feed",
+      "area_um2": 5927.900962499999,
+      "source_mos": 13814,
+      "source_sha256": "d649474378d7d9d3ecb517c65b6331579a8940dcc83aeebe9804107b75c035b2",
+      "baseline_layout_sha256": "676a3e34295456678bd1b85f3f835cdca088eeb9885c662f787d43c2c4fb7ca0",
+      "layout_sha256": "8b829230268e160ad95c95d4b5e80ec0c2f39c2d90b48c8b5509e645d67a748e",
+      "dspf_sha256": "ca626b2ce982d624b56baacb4cc1e12c3df3e04287853cd13c5533c8d6712bab",
+      "drc_violations": 0,
+      "lvs": "CORRECT",
+      "extraction": "distributed R+C+CC",
+      "stacks": 8,
+      "driving_point_ohms": {
+        "baseline": {
+          "unique_supply_feeds": 6,
+          "native_RES": "all network resistors; DC driving-point ohms",
+          "points": {
+            "r0c0": 230.8182,
+            "r0c15": 175.6227,
+            "r0c16": 228.1205,
+            "r0c31": 174.1714,
+            "r16c0": 242.667,
+            "r16c15": 188.858,
+            "r16c16": 239.8838,
+            "r16c31": 186.0237,
+            "r31c0": 230.6595,
+            "r31c15": 177.0652,
+            "r31c16": 227.7956,
+            "r31c31": 172.7999
+          }
+        },
+        "stitched": {
+          "unique_supply_feeds": 6,
+          "native_RES": "all network resistors; DC driving-point ohms",
+          "points": {
+            "r0c0": 189.0446,
+            "r0c15": 171.7862,
+            "r0c16": 189.0827,
+            "r0c31": 170.3965,
+            "r16c0": 203.5953,
+            "r16c15": 185.8107,
+            "r16c16": 203.5661,
+            "r16c31": 183.4115,
+            "r31c0": 194.0041,
+            "r31c15": 174.6087,
+            "r31c16": 193.9078,
+            "r31c31": 171.0685
+          }
+        }
+      },
+      "scope": "DC and physical only; peripheral feeds unchanged."
+    },
+    {
+      "name": "128x128 left peripheral supply grid",
+      "area_um2": 44343.439831,
+      "source_mos": 176208,
+      "source_sha256": "eed1fc306d87dc536bc1d91542ada666adfb1c0741f96becccfed4319da925d5",
+      "baseline_layout_sha256": "da2021f605f29b360e113d8198186a46000a76d3eaecd41a8ce342c9b3a5442d",
+      "layout_sha256": "aaf02dac816f577a1f010f824e1dfa408ebfddce80dd38633c779ec4742cdf89",
+      "dspf_sha256": "b7db5d3d900068521420de5fa1abae4334e221a98678a0bda4d4377bdb0feb56",
+      "drc_violations": 0,
+      "lvs": "CORRECT",
+      "extraction": "distributed R+C+CC",
+      "stacks_per_rail": [
+        {
+          "net": "VDD",
+          "y_nm": 1570.0,
+          "count": 16
+        },
+        {
+          "net": "VDD",
+          "y_nm": 5560.0,
+          "count": 16
+        },
+        {
+          "net": "VDD",
+          "y_nm": 9635.0,
+          "count": 16
+        },
+        {
+          "net": "VSS",
+          "y_nm": 0.0,
+          "count": 16
+        },
+        {
+          "net": "VSS",
+          "y_nm": 4735.0,
+          "count": 16
+        },
+        {
+          "net": "VSS",
+          "y_nm": 7555.0,
+          "count": 16
+        }
+      ],
+      "scope": "Physical checks on three VDD and three VSS peripheral rails. Bitcell VDD wiring unchanged."
+    }
+  ],
+  "compact_10t_frame": {
+    "size": "32x32",
+    "cell_type": "10T",
+    "controller": "main overlap",
+    "area_um2": 5393.7464625,
+    "source_mos": 13814,
+    "physical_gate_count": 14307,
+    "source_sha256": "d649474378d7d9d3ecb517c65b6331579a8940dcc83aeebe9804107b75c035b2",
+    "layout_sha256": "dba9ce010b1fbe6dbf8f216b4d091f78b9a1343354aa01d7cd3ede38795ef8b3",
+    "dspf_sha256": "e036bfc051c4b30e752f5ae282dd17f8cf754a7ea423af486bc6dbd7f19acd17",
+    "drc_violations": 0,
+    "lvs": "CORRECT",
+    "extraction": "distributed R+C+CC",
+    "source_deck_sha256": "ac5464d248a0bd8c4c20157b800ec477381c03cd8d1e7bd12a3de499d9156b21",
+    "controller_frame_nm": [
+      35030.0,
+      -7730.0,
+      60730.0,
+      22570.0
+    ],
+    "controller_standard_cells": {
+      "INV": 170,
+      "NAND2": 17,
+      "DFF": 8,
+      "NOR2": 23,
+      "NAND3": 11
+    },
+    "controller_mos": 1450,
+    "recipe_nm": {
+      "decoder_pad": 3400,
+      "register_gap": 0,
+      "extra_clearance": 2200
+    },
+    "first_read_SF_cold": {
+      "checks": 13198,
+      "passed": true,
+      "reserve_ps": 50.97948793765858,
+      "supply_v": 0.9,
+      "temperature_c": -40,
+      "clock_ns": 6.65,
+      "data_deadline_ns": 4.2
+    },
+    "sustained_SS_hot": {
+      "source": "two writes and six alternating back-to-back reads",
+      "clock_ns": 6.65,
+      "data_deadline_ns": 4.2,
+      "supply_v": 0.9,
+      "temperature_c": 125,
+      "waveform_passed": true,
+      "checks": 24929,
+      "finite_stream_passed": true,
+      "same_row_phase_growth_ps": [
+        -3.703,
+        -4.04,
+        -0.139,
+        0.191,
+        -0.337,
+        0.33
+      ],
+      "tolerance_ps": 40.0
+    },
+    "production_geometry": {
+      "candidate_sha256": "dba9ce010b1fbe6dbf8f216b4d091f78b9a1343354aa01d7cd3ede38795ef8b3",
+      "production_sha256": "36dd18562b811c8f5b6e4831f919f93f5c51812e98ed4d281a3e7e627b2d9e5f",
+      "generator_sha256": "957323e037c59643721a82b7dc7c43281dfaa2ce7c195794d5abc76e1c10f7c9",
+      "source_sha256": "d649474378d7d9d3ecb517c65b6331579a8940dcc83aeebe9804107b75c035b2",
+      "same_macro_pins": true,
+      "same_standard_cells": true,
+      "same_mos_inventory": true,
+      "polygon_xor_dbu2": {
+        "1/0": 0,
+        "10/0": 0,
+        "11/0": 0,
+        "12/0": 0,
+        "13/0": 0,
+        "14/0": 0,
+        "15/0": 0,
+        "16/0": 0,
+        "17/0": 0,
+        "18/0": 0,
+        "19/0": 0,
+        "2/0": 0,
+        "20/0": 0,
+        "21/0": 0,
+        "22/0": 0,
+        "23/0": 0,
+        "235/0": 0,
+        "24/0": 0,
+        "25/0": 0,
+        "26/0": 0,
+        "27/0": 0,
+        "28/0": 0,
+        "29/0": 0,
+        "3/0": 0,
+        "4/0": 0,
+        "5/0": 0,
+        "6/0": 0,
+        "9/0": 0
+      }
+    },
+    "nominal_pilot": {
+      "supply_v": 1.0,
+      "temperature_c": 25,
+      "clock_ns": 20.0,
+      "checks": 24751,
+      "passed": true
+    }
+  }
+}

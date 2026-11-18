@@ -914,6 +914,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
 # Routed frames for the taller 10T array, keyed by the unchanged controller.
 # The other characterized shapes retain their existing frame selection.
 _10T_AREA_FRAMES = {
+    (32, 32, '6cc8553f5d6bcfdafabd667857fda8d43dcbe560035c569ff0e8d5d5197c091d'): (3400., 0., 2200.),
     (64, 64, '4d898ed926de436dde9f96f827f0e185d7e177547419b5fdef531092fcd23a37'): (3500., 0., 7000.),
     (256, 256, '9b94196439c710a22fb52bf9457d4743c51591e77cc726b98324b2e7cbb34506'): (0., 4500., 8000.),
 }

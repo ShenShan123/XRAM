@@ -1,0 +1,87 @@
+# V2.3.0 macro area and controller comparison
+
+The 6T comparison uses the original V2.2.9 completion macros and the measured
+overlap controller on `main`. The 10T comparison uses the historical
+completion-controlled layout and the V2.3.0 diagnostic overlap layout at each
+size. Both 10T layouts use a 287.5 nm pull-down, a 6T replica column, a 2:1
+column mux and native 10T data cells. The controller is the same Python
+generator for both bitcells. Its decoder-register count depends on the address
+width. Its delay-chain lengths depend on the frozen sizing profile.
+
+| Cell | Shape | Completion area (µm²) | Overlap area (µm²) | Change | Completion controller MOS | Overlap controller MOS |
+|---|---|---:|---:|---:|---:|---:|
+| 6T | 32×32 | 2,216.93 | 2,295.25 | +3.53% | 1,364 | 1,434 |
+| 6T | 64×64 | 5,105.64 | 5,081.58 | −0.47% | 2,270 | 2,332 |
+| 6T | 128×128 | 13,782.03 | 14,157.62 | +2.73% | 4,044 | 4,058 |
+| 6T | 256×256 | 43,857.04 | 44,630.51 | +1.76% | 7,670 | 7,532 |
+| 6T | 512×256 | 81,750.61 | 88,502.17 | +8.26% | 10,204 | 9,930 |
+| 10T | 32×32 | 5,159.37 | 5,927.90 | +14.90% | 1,364 | 1,450 |
+| 10T | 64×64 | 14,543.79 | 14,543.79 | 0.00% | 2,270 | 2,364 |
+| 10T | 128×128 | 44,240.19 | 44,343.44 | +0.23% | 4,044 | 4,122 |
+| 10T | 256×256 | 156,803.61 | 155,880.05 | −0.59% | 7,670 | 7,708 |
+| 10T | 512×512 | 575,840.36 | 596,039.04 | +3.51% | 16,844 | 16,930 |
+
+Each value includes both cell arrays, peripheral devices, decoder, controller,
+registers and the supply grid. Calibre reports zero DRC violations, correct LVS
+and distributed R+C+coupling extraction for all 20 macros. The audit reads
+the full GDS bounding box, hashes the GDS and LVS source, and checks the
+matching Calibre receipt. Controller MOS count is the number of distinct
+source transistors under `XTIME_CONTROL` after expanding the physical
+inventory. The machine-readable record also gives the total macro source MOS,
+physical gate count, cell inventory and extraction identity. The archived
+512×512 10T completion macro extends the historical four-size area table.
+The 512×512 pair is an archived physical comparison. The largest active 10T
+transient target is 512×256.
+[Physical comparison receipt](../../data/V2_3_0_PHYSICAL_COMPARISON.json)
+
+The overlap implementation uses 17 NAND2, 23 NOR2 and 11 NAND3 cells in
+each of the 6T and 10T layouts above. The completion implementation for 10T
+uses 15 NAND2, 12 NOR2 and 6 NAND3 cells. DFF counts match across the two
+controllers at each shape. Sharing the overlap controller adds no
+bitcell-specific logic. Selecting it in place of completion changes the gate
+graph and increases 10T controller MOS count by 38–94. The wide 32×32
+diagnostic is also the largest relative area increase. A speed claim needs an
+extracted access test at the proposed period on the same geometry.
+[6T overlap measurements](../timing/OVERLAPPED_RECOVERY_V2_2_9.md) ·
+[10T timing evaluation](../timing/OVERLAPPED_RECOVERY_V2_3_0.md)
+
+## Bitcell VDD feed experiment
+
+The wide-frame 10T macros draw two M8 VDD straps across the data arrays.
+The stack locations inherited from the 6T cell use two M2 lines offset by
+92.5 nm from the column centre. The 10T cell has one central M2 VDD line
+and a horizontal M3 feed 145 nm above the bottom of its well strap.
+Calibre manifests for all five 10T sizes record zero cell-to-M8 stacks.
+Their original VDD trunk connections still supply the arrays.
+
+A 32×32 metal-only trial connected that M3 rail to M8 every fourth column.
+The eight added stacks preserve the 5,927.90 µm² outline and source MOS
+inventory. The new extraction passes DRC and LVS. With the physical VDD pins
+fed, DC driving-point resistance at the left pull-up source of the middle-row,
+column-zero cell fell from 242.67 Ω to 203.60 Ω. All twelve sampled endpoints
+improved. This trial measures the cell supply; simultaneous writes also load
+the separate DIN and write-driver supply rails. Clock qualification uses
+complete access waveforms on the selected layout.
+
+## Smaller frame for the 32×32 10T overlap controller
+
+With the same frozen source, reducing the controller frame from 35.6 to
+25.7 µm wide reduces the full macro from 5,927.90 to **5,393.75 µm²**.
+This is 4.54% above the historical 10T completion macro. The decoder pad is
+3.4 µm, the register gap is zero, and the extra clearance beside the controller
+is 2.2 µm. Both frames contain 13,814 source MOS and 14,307 physical gates.
+Calibre DRC, LVS and distributed R+C+coupling extraction passed on the smaller
+layout.
+
+At SF, 0.9 V and −40 °C, the large frame missed the 1.5× decoder-setup
+reserve by 1.42 ps at a 6.65 ns period. The compact frame passes all 13,198
+functional waveform checks and has 50.98 ps of reserve at that same period and
+4.20 ns read deadline. The decoder settles after 281.56 ps on the compact
+layout, down from 297.73 ps on the large one.
+
+At SS, 0.9 V and 125 °C, the compact frame passes 24,929 checks at 6.65 ns
+with the same 4.20 ns read deadline. Two writes followed by six alternating
+reads passed the independent same-row admission-lag check. The compiler
+selects this frame by the generated 32×32 overlap-controller identity. The
+normal layout command regenerated the same source, pins and all 28 GDS layers
+with zero polygon XOR. The nominal eight-access 20 ns pilot also passed.
