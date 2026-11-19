@@ -573,6 +573,44 @@
       "reserve_ps": -4.783763274444351,
       "waveform_sha256": "a20ca2a87c70b3af454329a66feff3763bb6422db13d6ace472e225af7b38291",
       "result_sha256": "88787be2ca12f53e54f5627d873fdbcb9bb4f6834a54cac222167d2696a156c4"
+    },
+    "sf_write_by_half": {
+      "left_half": {
+        "col": 1,
+        "node": "XSRAM_10T_CORE_128x128:XSRAM_10T_CELL_0_1:Q",
+        "settle_ps": 68.37931524180317,
+        "margin_ps": 338.41993412202675
+      },
+      "right_half": {
+        "col": 65,
+        "node": "XSRAM_10T_CORE_128x128:XSRAM_10T_CELL_0_65:QB",
+        "settle_ps": 334.46247343054023,
+        "margin_ps": -60.704803161078864
+      },
+      "col_1": {
+        "col": 1,
+        "node": "XSRAM_10T_CORE_128x128:XSRAM_10T_CELL_0_1:Q",
+        "settle_ps": 68.37931524180317,
+        "margin_ps": 338.41993412202675
+      },
+      "col_63": {
+        "col": 63,
+        "node": "XSRAM_10T_CORE_128x128:XSRAM_10T_CELL_0_63:Q",
+        "settle_ps": 57.26897386596788,
+        "margin_ps": 355.0854461857797
+      },
+      "col_65": {
+        "col": 65,
+        "node": "XSRAM_10T_CORE_128x128:XSRAM_10T_CELL_0_65:QB",
+        "settle_ps": 334.46247343054023,
+        "margin_ps": -60.704803161078864
+      },
+      "col_127": {
+        "col": 127,
+        "node": "XSRAM_10T_CORE_128x128:XSRAM_10T_CELL_0_127:Q",
+        "settle_ps": 77.78154579173993,
+        "margin_ps": 324.3165882971216
+      }
     }
   },
   "candidates": [
@@ -624,6 +662,34 @@
           "model_sha256": "6d98211e064cd92931321e73404e145cafcc47f5f75a417f239292504e579f0f",
           "solver_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
           "result_sha256": "8f37a08d41519e3a138ee811130fae4fce512ed61c545a07d42a416e178731d2"
+        },
+        {
+          "name": "SS_reads",
+          "path": "outputs/v230/rebalance128_w6r10/pilots/SS_reads/SS_reads",
+          "pvt": [
+            "SS",
+            0.9,
+            125
+          ],
+          "period_ps": 11200,
+          "access_deadline_ps": 7300,
+          "passed": true,
+          "waveform_passed": true,
+          "strict": true,
+          "checks": 43729,
+          "failures": [],
+          "failure_count": 0,
+          "native_deck_sha256": "fde517005a6f0e146f2c04bb35c89c7633d90150e079288af72a0c81b7e4ebe3",
+          "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+          "solver_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+          "result_sha256": "af8eaeebf4b6a8403b48126d0cadce2c202ab394c4d725ecd9c0ed3298a42d91",
+          "waveform_sha256": "6fe1ea113d4fc0b029c85afaf1cc4628a335138fd4cca33830826e0c74075dc0",
+          "sustained_reads_passed": true,
+          "max_same_phase_admit_lag_growth_ps": -0.020982015475624394,
+          "restore_bound_sha256": "dd6abaa4c0d05815cd7b1181eba7d0555f927c82263094c4aad92f826eb25af1",
+          "worst_read_ps": 6669.816420031522,
+          "worst_admit_to_far_restore_ps": 10191.133,
+          "min_far_restore_to_next_admit_ps": 991.912
         }
       ],
       "published_clock": false,
@@ -698,7 +764,19 @@
       "dspf_sha256": "4c67190be0291d18c909955f676fe3c6659fa8f9766c4f20b926b0a969d1f9b3",
       "extracted_nets": 70978,
       "whole_cases": [],
-      "published_clock": false
+      "published_clock": false,
+      "independent_hardware_sha256": "d6e336d685abd20037e40791079354aa4b170c9e90a4eb8d059e877ec73cf390",
+      "standard_cells": {
+        "DFF": 10,
+        "INV": 428,
+        "NAND2": 17,
+        "NOR2": 23,
+        "NAND3": 11
+      },
+      "physical_gate_fingers": 181191,
+      "same_pin_map": true,
+      "same_peripheral_feeds": true,
+      "independent_area_sha256": "689bb992155420ebd59332e9e7f825490e6235a7cdd86347d9ea4ba12d9a7019"
     },
     {
       "path": "outputs/v230/right_grid128",
@@ -717,11 +795,11 @@
       "area_um2": 44343.43983125,
       "area_change_percent": 0.0,
       "gds_sha256": "3cfeea371269e06f157556a2f156825f0e10bd5d998faeabdb349b459170f7dd",
-      "physical_status": "in_progress",
+      "physical_status": "extracted",
       "drc_violations": 0,
       "lvs": "CORRECT",
-      "dspf_sha256": null,
-      "extracted_nets": null,
+      "dspf_sha256": "4ed53fda5e90ebbac7b0d76fd2601c453ad15855ccb52864e00b2db59bdfcb2a",
+      "extracted_nets": 70978,
       "whole_cases": [],
       "published_clock": false,
       "metal_change": {
@@ -730,7 +808,56 @@
         "identical_hierarchy_placements": true,
         "physical_delta_sha256": "1a7873931ff12626bb04049c7cb213cdf8c34b7ea4dc20924ec48f4510a9ef77"
       },
-      "driver_impedance_diagnosis_sha256": "bddd2df9da5b56b95a73476b70a6f911e741625481b7eabd48472b9c2e470628"
+      "driver_impedance_diagnosis": {
+        "sha256": "4ff61e397ca292c26ccb0e8f49f35e8cec322bad84c91f262f67940c75048a5c",
+        "note": "Unreduced physical VSS network with the active per-column write-driver pull-downs as current sources.",
+        "comparison": {
+          "left_only": {
+            "1": {
+              "driving_ohms": 193.98377517581903,
+              "shared_ohms": 4.285921099596838,
+              "native_pin": "XBANK/XWRITEDRIVER_1/M12:s"
+            },
+            "65": {
+              "driving_ohms": 390.7429933449504,
+              "shared_ohms": 58.20653225273032,
+              "native_pin": "XBANK/XWRITEDRIVER_65/M12:s"
+            },
+            "95": {
+              "driving_ohms": 300.29299340049255,
+              "shared_ohms": 46.900282262705566,
+              "native_pin": "XBANK/XWRITEDRIVER_95/M12:s"
+            },
+            "127": {
+              "driving_ohms": 203.8129934726147,
+              "shared_ohms": 11.474032290111477,
+              "native_pin": "XBANK/XWRITEDRIVER_127/M12:s"
+            }
+          },
+          "both_sides": {
+            "1": {
+              "driving_ohms": 193.98374255896354,
+              "shared_ohms": 4.286622635561264,
+              "native_pin": "XBANK/XWRITEDRIVER_1/M12:s"
+            },
+            "65": {
+              "driving_ohms": 194.48911747563085,
+              "shared_ohms": 4.9964266489643,
+              "native_pin": "XBANK/XWRITEDRIVER_65/M12:s"
+            },
+            "95": {
+              "driving_ohms": 193.41013319437855,
+              "shared_ohms": 4.87260852351841,
+              "native_pin": "XBANK/XWRITEDRIVER_95/M12:s"
+            },
+            "127": {
+              "driving_ohms": 192.55202174598458,
+              "shared_ohms": 4.43186742586249,
+              "native_pin": "XBANK/XWRITEDRIVER_127/M12:s"
+            }
+          }
+        }
+      }
     }
   ],
   "w4r12_to_w6r10_delay_comparison": {

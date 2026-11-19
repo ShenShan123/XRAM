@@ -122,8 +122,23 @@ MOS and 181,191 physical gates overall. The eight devices added to the
 write chain match the eight removed from restore in model, dimensions and
 finger count. The 44,343.44 µm² outline, macro pins, decoder frame and six
 peripheral supply buses also match. The rebuilt candidate passes DRC, LVS
-and distributed R+C+coupling extraction. Its timing uses its own extracted
-waveforms.
+and distributed R+C+coupling extraction. Its SF-cold first-read sequence
+improved the write reserve to −52.92 ps, still below zero. A second
+extracted trial transfers four stages (16 MOS) between the same guards.
+The eight-stage write and restore delays retain the same device counts
+and 44,343.44 µm² footprint.
+
+A separate metal trial retains the original four write and twelve restore
+stages. With only the left peripheral feeds, BLB1 was at 0.0354 V when
+the far wordline reached 0.9 VDD at SF-cold. BLB65, its equivalent net in
+the right half, was still at 0.4140 V. At the far bitcell terminal the
+same two bitlines measured 0.0332 and 0.4296 V. The added 96 right-hand taps reduce
+the column-65 write-driver M12 ground diffusion’s driving-point resistance
+from 390.74 to 194.49 Ω. Under a uniform total pull-down current, its
+ground drop per mA falls from 58.21 to 5.00 mV. Source, footprint, pins
+and every left-side polygon match the original. The trial passed DRC,
+LVS and distributed R+C+coupling extraction.
+[Matched bitline and supply measurements](../../data/V2_3_0_PHYSICAL_COMPARISON.json)
 
 ## Faster 6T clocks
 

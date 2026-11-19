@@ -2119,6 +2119,730 @@
         "identical_frozen_schematic_stimuli_and_stop_time": true,
         "original_schematic_sha256": "45d6fcb016e9fe997e4a2a3ab64d514d7ff161e5992c59156fc45436400fd07d"
       }
+    },
+    {
+      "name": "128x128 additional right peripheral feeds on original controller",
+      "physical": {
+        "id": "128x128 additional right peripheral feed on original 4/12 controller",
+        "rows": 128,
+        "cols": 128,
+        "area_um2": 44343.439831,
+        "source_mos": 176208,
+        "controller_mos": 4122,
+        "physical_gate_count": 181191,
+        "controller_standard_cells": {
+          "DFF": 10,
+          "INV": 428,
+          "NAND2": 17,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "8cdf0c017803423783f95c682f84b48a1719590bacfc6fa895f47c05bf9a5e15",
+        "layout_sha256": "3cfeea371269e06f157556a2f156825f0e10bd5d998faeabdb349b459170f7dd",
+        "source_sha256": "eed1fc306d87dc536bc1d91542ada666adfb1c0741f96becccfed4319da925d5",
+        "dspf_sha256": "4ed53fda5e90ebbac7b0d76fd2601c453ad15855ccb52864e00b2db59bdfcb2a",
+        "receipt_sha256": "857365528c265f60531b7b37fb3f0fb2d038edf6b81347529f3179d9f8750f61",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "source_and_geometry_delta": {
+        "identical_hierarchy_placements": true,
+        "identical_labels_and_external_pins": true,
+        "unchanged_source_sha256": "eed1fc306d87dc536bc1d91542ada666adfb1c0741f96becccfed4319da925d5",
+        "before_gds_sha256": "aaf02dac816f577a1f010f824e1dfa408ebfddce80dd38633c779ec4742cdf89",
+        "after_gds_sha256": "3cfeea371269e06f157556a2f156825f0e10bd5d998faeabdb349b459170f7dd",
+        "cells": 112,
+        "added_only_right_side": true,
+        "added_area_by_gds_layer_um2": {
+          "18/0": 1.8816,
+          "19/0": 2.0184,
+          "20/0": 1.8816,
+          "21/0": 20.9496,
+          "23/0": 16.1376,
+          "25/0": 208.75085,
+          "27/0": 311.376,
+          "22/0": 1.8816,
+          "24/0": 15.36,
+          "26/0": 7.68
+        },
+        "old_area_um2": 44343.43983125,
+        "new_area_um2": 44343.43983125,
+        "mos": 176208,
+        "physical_gates": 181191
+      },
+      "left_only_waveforms": {
+        "w4r12": {
+          "name": "SFc_first_read",
+          "wl90_on_ns": 16.28847146325532,
+          "wl90_release_ns": 16.729460370240048,
+          "cols": {
+            "1": {
+              "low_bl_at_wl_on_v": 0.0354079402275786,
+              "high_bl_at_wl_on_v": 0.8738258076024874,
+              "low_bl_at_worst_cell_rail_v": 0.025761768938120776,
+              "far_low_bl_at_wl_on_v": 0.03318669339231964,
+              "far_high_bl_at_wl_on_v": 0.8732781690461259,
+              "far_low_bl_at_cell_settle_v": 0.03407006581711237,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8906281634216782,
+              "wen_at_wl_on_v": 0.8928579699236007,
+              "wen90_ns": 15.797720426945759,
+              "low_bl50_ns": 15.775186021931562,
+              "q90_ns": 16.356850778497122,
+              "qb10_ns": 16.325033535732935,
+              "margin_ps": 338.4199341220242
+            },
+            "3": {
+              "low_bl_at_wl_on_v": 0.035456369261772584,
+              "high_bl_at_wl_on_v": 0.8738742019506804,
+              "low_bl_at_worst_cell_rail_v": 0.02588794455651032,
+              "far_low_bl_at_wl_on_v": 0.03324759168049408,
+              "far_high_bl_at_wl_on_v": 0.873282780934446,
+              "far_low_bl_at_cell_settle_v": 0.03419898502022642,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8906206565718501,
+              "wen_at_wl_on_v": 0.8928565322435158,
+              "wen90_ns": 15.79766900633995,
+              "low_bl50_ns": 15.775057284849856,
+              "q90_ns": 16.35606028693761,
+              "qb10_ns": 16.32482440700619,
+              "margin_ps": 339.60567146129426
+            },
+            "15": {
+              "low_bl_at_wl_on_v": 0.035619722701904284,
+              "high_bl_at_wl_on_v": 0.8739827980419818,
+              "low_bl_at_worst_cell_rail_v": 0.025875267760331534,
+              "far_low_bl_at_wl_on_v": 0.03344348804103267,
+              "far_high_bl_at_wl_on_v": 0.8732401652397772,
+              "far_low_bl_at_cell_settle_v": 0.03418087213970092,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8908097352509734,
+              "wen_at_wl_on_v": 0.892804639985995,
+              "wen90_ns": 15.796198662549216,
+              "low_bl50_ns": 15.774120712838245,
+              "q90_ns": 16.355575327896837,
+              "qb10_ns": 16.324625192675196,
+              "margin_ps": 340.33311002245273
+            },
+            "31": {
+              "low_bl_at_wl_on_v": 0.036411537531243314,
+              "high_bl_at_wl_on_v": 0.8744018059681503,
+              "low_bl_at_worst_cell_rail_v": 0.02581775429332423,
+              "far_low_bl_at_wl_on_v": 0.034409307836546485,
+              "far_high_bl_at_wl_on_v": 0.8730755028256352,
+              "far_low_bl_at_cell_settle_v": 0.034106630640648755,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.891473852673413,
+              "wen_at_wl_on_v": 0.8926238892125566,
+              "wen90_ns": 15.791224491142083,
+              "low_bl50_ns": 15.770570633575732,
+              "q90_ns": 16.354022527296046,
+              "qb10_ns": 16.32378557782847,
+              "margin_ps": 342.66231092363955
+            },
+            "47": {
+              "low_bl_at_wl_on_v": 0.037842411942026116,
+              "high_bl_at_wl_on_v": 0.8754191255337361,
+              "low_bl_at_worst_cell_rail_v": 0.026006002114117945,
+              "far_low_bl_at_wl_on_v": 0.036191154342893266,
+              "far_high_bl_at_wl_on_v": 0.8730271741692971,
+              "far_low_bl_at_cell_settle_v": 0.034358837852845464,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8927138586305974,
+              "wen_at_wl_on_v": 0.892294447123875,
+              "wen90_ns": 15.782931946139108,
+              "low_bl50_ns": 15.764411053607565,
+              "q90_ns": 16.350682682507948,
+              "qb10_ns": 16.321395345561,
+              "margin_ps": 347.67207810578606
+            },
+            "63": {
+              "low_bl_at_wl_on_v": 0.03981502238969536,
+              "high_bl_at_wl_on_v": 0.8773383778032776,
+              "low_bl_at_worst_cell_rail_v": 0.026250386120652874,
+              "far_low_bl_at_wl_on_v": 0.038756726030367415,
+              "far_high_bl_at_wl_on_v": 0.8734610768909683,
+              "far_low_bl_at_cell_settle_v": 0.034708480002324404,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.894447518987589,
+              "wen_at_wl_on_v": 0.8917746299318238,
+              "wen90_ns": 15.771180813026318,
+              "low_bl50_ns": 15.755978138629963,
+              "q90_ns": 16.345740437121286,
+              "qb10_ns": 16.316291682584165,
+              "margin_ps": 355.0854461857789
+            },
+            "65": {
+              "low_bl_at_wl_on_v": 0.4139575570809496,
+              "high_bl_at_wl_on_v": 0.8579878053292053,
+              "low_bl_at_worst_cell_rail_v": 0.14737359664577687,
+              "far_low_bl_at_wl_on_v": 0.4296090994122324,
+              "far_high_bl_at_wl_on_v": 0.8575628969318367,
+              "far_low_bl_at_cell_settle_v": 0.16490684660489605,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8805133090255927,
+              "wen_at_wl_on_v": 0.8897595253311115,
+              "wen90_ns": 15.756632299412585,
+              "low_bl50_ns": 16.253523297688236,
+              "q90_ns": 16.62290939405455,
+              "qb10_ns": 16.62293393668586,
+              "margin_ps": -60.70480316108373
+            },
+            "67": {
+              "low_bl_at_wl_on_v": 0.41522344241909437,
+              "high_bl_at_wl_on_v": 0.8565870542571242,
+              "low_bl_at_worst_cell_rail_v": 0.14735143221604213,
+              "far_low_bl_at_wl_on_v": 0.43103154597544513,
+              "far_high_bl_at_wl_on_v": 0.8565091658479808,
+              "far_low_bl_at_cell_settle_v": 0.16478291851924373,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.878400999262074,
+              "wen_at_wl_on_v": 0.8893949789557645,
+              "wen90_ns": 15.758312785328828,
+              "low_bl50_ns": 16.255269139534953,
+              "q90_ns": 16.621479431967636,
+              "qb10_ns": 16.62203263106931,
+              "margin_ps": -59.35284473625657
+            },
+            "79": {
+              "low_bl_at_wl_on_v": 0.3852797926227596,
+              "high_bl_at_wl_on_v": 0.8513633351526221,
+              "low_bl_at_worst_cell_rail_v": 0.14855016846058755,
+              "far_low_bl_at_wl_on_v": 0.40100940216245884,
+              "far_high_bl_at_wl_on_v": 0.8526900168661948,
+              "far_low_bl_at_cell_settle_v": 0.1652760791909618,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8704226401276961,
+              "wen_at_wl_on_v": 0.8876023161163974,
+              "wen90_ns": 15.767026401046968,
+              "low_bl50_ns": 16.225793275852975,
+              "q90_ns": 16.600733670058574,
+              "qb10_ns": 16.60212827810789,
+              "margin_ps": -29.49631529412855
+            },
+            "95": {
+              "low_bl_at_wl_on_v": 0.2838502291581879,
+              "high_bl_at_wl_on_v": 0.8520356489193033,
+              "low_bl_at_worst_cell_rail_v": 0.15098157467690201,
+              "far_low_bl_at_wl_on_v": 0.2933801505347122,
+              "far_high_bl_at_wl_on_v": 0.8540023904257854,
+              "far_low_bl_at_cell_settle_v": 0.16618850671353533,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8698769308885074,
+              "wen_at_wl_on_v": 0.8863885714663923,
+              "wen90_ns": 15.775423134853916,
+              "low_bl50_ns": 16.088892082784024,
+              "q90_ns": 16.516904832107077,
+              "qb10_ns": 16.520030440006824,
+              "margin_ps": 93.65044185747173
+            },
+            "111": {
+              "low_bl_at_wl_on_v": 0.1804389705629181,
+              "high_bl_at_wl_on_v": 0.8586896012911365,
+              "low_bl_at_worst_cell_rail_v": 0.13070045370549646,
+              "far_low_bl_at_wl_on_v": 0.18413289635294236,
+              "far_high_bl_at_wl_on_v": 0.8603834670903093,
+              "far_low_bl_at_cell_settle_v": 0.14432887284544482,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8768380989542178,
+              "wen_at_wl_on_v": 0.8861583598229371,
+              "wen90_ns": 15.781068684731835,
+              "low_bl50_ns": 15.921993550871738,
+              "q90_ns": 16.42368510956577,
+              "qb10_ns": 16.418277541424086,
+              "margin_ps": 238.16843751905202
+            },
+            "127": {
+              "low_bl_at_wl_on_v": 0.07298767991494536,
+              "high_bl_at_wl_on_v": 0.8712163991784663,
+              "low_bl_at_worst_cell_rail_v": 0.05915325972348078,
+              "far_low_bl_at_wl_on_v": 0.0719790876583985,
+              "far_high_bl_at_wl_on_v": 0.8708754412363567,
+              "far_low_bl_at_cell_settle_v": 0.0687629104949711,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8902015801477333,
+              "wen_at_wl_on_v": 0.8863277044952793,
+              "wen90_ns": 15.784177231364822,
+              "low_bl50_ns": 15.795703077214403,
+              "q90_ns": 16.36625300904706,
+              "qb10_ns": 16.347139644580533,
+              "margin_ps": 324.3165882971173
+            }
+          }
+        },
+        "w6r10": {
+          "name": "SFc_first_read",
+          "wl90_on_ns": 16.286487449798482,
+          "wl90_release_ns": 16.740904532798915,
+          "cols": {
+            "1": {
+              "low_bl_at_wl_on_v": 0.03545666893987032,
+              "high_bl_at_wl_on_v": 0.8737114629218058,
+              "low_bl_at_worst_cell_rail_v": 0.02583049449937606,
+              "far_low_bl_at_wl_on_v": 0.033244913858257424,
+              "far_high_bl_at_wl_on_v": 0.8732322438447582,
+              "far_low_bl_at_cell_settle_v": 0.03415534771263821,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8905992221512447,
+              "wen_at_wl_on_v": 0.8926750596202961,
+              "wen90_ns": 15.801226410651871,
+              "low_bl50_ns": 15.779183141433908,
+              "q90_ns": 16.354779268767132,
+              "qb10_ns": 16.32482577648096,
+              "margin_ps": 351.9793545474581
+            },
+            "3": {
+              "low_bl_at_wl_on_v": 0.03550486678319386,
+              "high_bl_at_wl_on_v": 0.8737552285950941,
+              "low_bl_at_worst_cell_rail_v": 0.025863897680364276,
+              "far_low_bl_at_wl_on_v": 0.03330561360672019,
+              "far_high_bl_at_wl_on_v": 0.8732332358280172,
+              "far_low_bl_at_cell_settle_v": 0.03416414247714135,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8905908021687238,
+              "wen_at_wl_on_v": 0.892673600419513,
+              "wen90_ns": 15.80117325624126,
+              "low_bl50_ns": 15.77905379433942,
+              "q90_ns": 16.354287202932714,
+              "qb10_ns": 16.32453823706187,
+              "margin_ps": 352.71745329908555
+            },
+            "15": {
+              "low_bl_at_wl_on_v": 0.03566825735628814,
+              "high_bl_at_wl_on_v": 0.873852498582472,
+              "low_bl_at_worst_cell_rail_v": 0.025815069948491913,
+              "far_low_bl_at_wl_on_v": 0.033501696327518204,
+              "far_high_bl_at_wl_on_v": 0.8731806050160084,
+              "far_low_bl_at_cell_settle_v": 0.03410194036366579,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8907777205797933,
+              "wen_at_wl_on_v": 0.8926208564571743,
+              "wen90_ns": 15.79969201297272,
+              "low_bl50_ns": 15.77811914468583,
+              "q90_ns": 16.353960890041023,
+              "qb10_ns": 16.324178067852873,
+              "margin_ps": 353.20692263662147
+            },
+            "31": {
+              "low_bl_at_wl_on_v": 0.036459167683455786,
+              "high_bl_at_wl_on_v": 0.8742355244162822,
+              "low_bl_at_worst_cell_rail_v": 0.02588947108852398,
+              "far_low_bl_at_wl_on_v": 0.03446719085873759,
+              "far_high_bl_at_wl_on_v": 0.8729833340874812,
+              "far_low_bl_at_cell_settle_v": 0.034210951336158535,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8914354297490733,
+              "wen_at_wl_on_v": 0.8924375578270762,
+              "wen90_ns": 15.794754791975498,
+              "low_bl50_ns": 15.77458907276208,
+              "q90_ns": 16.35226579908037,
+              "qb10_ns": 16.32260651653501,
+              "margin_ps": 355.74955907759966
+            },
+            "47": {
+              "low_bl_at_wl_on_v": 0.03787298002355698,
+              "high_bl_at_wl_on_v": 0.875255333974807,
+              "low_bl_at_worst_cell_rail_v": 0.025995179554421783,
+              "far_low_bl_at_wl_on_v": 0.036229661499659366,
+              "far_high_bl_at_wl_on_v": 0.8729270962177998,
+              "far_low_bl_at_cell_settle_v": 0.03433321268209532,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8926771719651782,
+              "wen_at_wl_on_v": 0.8921053884389478,
+              "wen90_ns": 15.786515605190433,
+              "low_bl50_ns": 15.768416188077861,
+              "q90_ns": 16.348915684430608,
+              "qb10_ns": 16.319369250981705,
+              "margin_ps": 360.7747310522438
+            },
+            "63": {
+              "low_bl_at_wl_on_v": 0.039798457867534075,
+              "high_bl_at_wl_on_v": 0.8771735306199617,
+              "low_bl_at_worst_cell_rail_v": 0.026344920937965845,
+              "far_low_bl_at_wl_on_v": 0.03873985304550877,
+              "far_high_bl_at_wl_on_v": 0.873323003301186,
+              "far_low_bl_at_cell_settle_v": 0.03485023384667704,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8944130380392685,
+              "wen_at_wl_on_v": 0.8915832098112026,
+              "wen90_ns": 15.774748784308402,
+              "low_bl50_ns": 15.759968833382171,
+              "q90_ns": 16.343657266999646,
+              "qb10_ns": 16.314982307822824,
+              "margin_ps": 368.6623571986871
+            },
+            "65": {
+              "low_bl_at_wl_on_v": 0.41947710920277403,
+              "high_bl_at_wl_on_v": 0.8579875889201894,
+              "low_bl_at_worst_cell_rail_v": 0.1474185898957217,
+              "far_low_bl_at_wl_on_v": 0.4351297479848669,
+              "far_high_bl_at_wl_on_v": 0.8575741893706472,
+              "far_low_bl_at_cell_settle_v": 0.1650198386218242,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8804927823564722,
+              "wen_at_wl_on_v": 0.8895644072061044,
+              "wen90_ns": 15.76020149913555,
+              "low_bl50_ns": 16.25710863264665,
+              "q90_ns": 16.62454312427594,
+              "qb10_ns": 16.624714934759464,
+              "margin_ps": -52.924144441039545
+            },
+            "67": {
+              "low_bl_at_wl_on_v": 0.42090406212863807,
+              "high_bl_at_wl_on_v": 0.8565809804436804,
+              "low_bl_at_worst_cell_rail_v": 0.14728634982650718,
+              "far_low_bl_at_wl_on_v": 0.43670810800114196,
+              "far_high_bl_at_wl_on_v": 0.8565158934288756,
+              "far_low_bl_at_cell_settle_v": 0.1647463738976953,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8783732381826457,
+              "wen_at_wl_on_v": 0.8892009311230523,
+              "wen90_ns": 15.761888612861751,
+              "low_bl50_ns": 16.25889979677234,
+              "q90_ns": 16.623421982399414,
+              "qb10_ns": 16.623947801374303,
+              "margin_ps": -51.77344436329889
+            },
+            "79": {
+              "low_bl_at_wl_on_v": 0.39064628398750983,
+              "high_bl_at_wl_on_v": 0.851292474724865,
+              "low_bl_at_worst_cell_rail_v": 0.14849977771014272,
+              "far_low_bl_at_wl_on_v": 0.4065377099672295,
+              "far_high_bl_at_wl_on_v": 0.8526342609004048,
+              "far_low_bl_at_cell_settle_v": 0.1652247539001797,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8703178171392146,
+              "wen_at_wl_on_v": 0.8874041378510632,
+              "wen90_ns": 15.77051052622636,
+              "low_bl50_ns": 16.229644892713385,
+              "q90_ns": 16.60285758782799,
+              "qb10_ns": 16.60412536134115,
+              "margin_ps": -22.03978431357001
+            },
+            "95": {
+              "low_bl_at_wl_on_v": 0.28672701183619026,
+              "high_bl_at_wl_on_v": 0.8519120293485115,
+              "low_bl_at_worst_cell_rail_v": 0.15098254115277568,
+              "far_low_bl_at_wl_on_v": 0.29641889764704943,
+              "far_high_bl_at_wl_on_v": 0.8538845176966571,
+              "far_low_bl_at_cell_settle_v": 0.16617890312194827,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8697409491111654,
+              "wen_at_wl_on_v": 0.8861867841808201,
+              "wen90_ns": 15.778895859467704,
+              "low_bl50_ns": 16.092761694278774,
+              "q90_ns": 16.518175068652024,
+              "qb10_ns": 16.521397949024408,
+              "margin_ps": 102.0513341615441
+            },
+            "111": {
+              "low_bl_at_wl_on_v": 0.18180911438298114,
+              "high_bl_at_wl_on_v": 0.8585899633618918,
+              "low_bl_at_worst_cell_rail_v": 0.13131096866477576,
+              "far_low_bl_at_wl_on_v": 0.18555232054421628,
+              "far_high_bl_at_wl_on_v": 0.8602909169276143,
+              "far_low_bl_at_cell_settle_v": 0.1449899087410959,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8767416181960221,
+              "wen_at_wl_on_v": 0.885964511775681,
+              "wen90_ns": 15.784436811544222,
+              "low_bl50_ns": 15.9257870893478,
+              "q90_ns": 16.422789440813535,
+              "qb10_ns": 16.417610782011273,
+              "margin_ps": 249.96409647785356
+            },
+            "127": {
+              "low_bl_at_wl_on_v": 0.07332280993727923,
+              "high_bl_at_wl_on_v": 0.8711022537816062,
+              "low_bl_at_worst_cell_rail_v": 0.059492035864314556,
+              "far_low_bl_at_wl_on_v": 0.0723195173584638,
+              "far_high_bl_at_wl_on_v": 0.8708162962879472,
+              "far_low_bl_at_cell_settle_v": 0.06912478278579247,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.890162753362341,
+              "wen_at_wl_on_v": 0.886134521098625,
+              "wen90_ns": 15.787540369568104,
+              "low_bl50_ns": 15.799513941491394,
+              "q90_ns": 16.364555294402265,
+              "qb10_ns": 16.345877655521445,
+              "margin_ps": 337.31531609475775
+            }
+          }
+        }
+      },
+      "driver_source_impedance": {
+        "left_only": {
+          "layout_sha256": "aaf02dac816f577a1f010f824e1dfa408ebfddce80dd38633c779ec4742cdf89",
+          "dspf_sha256": "b7db5d3d900068521420de5fa1abae4334e221a98678a0bda4d4377bdb0feb56",
+          "data": "0101 repeated, odd columns write 1",
+          "method": "Unreduced resistor meshes, every macro supply pin fed. driving_ohms = unit source at the named diffusion only; shared_ohms = 1 A total injected equally among the 128 enabled output stack supply-side diffusions. This is an impedance measure.",
+          "supplies": {
+            "VDD": {
+              "1": {
+                "native_pin": "XBANK/XWRITEDRIVER_1/M5:s",
+                "driving_ohms": 206.6936498063414,
+                "shared_ohms": 8.068686745716803
+              },
+              "3": {
+                "native_pin": "XBANK/XWRITEDRIVER_3/M5:s",
+                "driving_ohms": 207.35313420126928,
+                "shared_ohms": 8.08699449670424
+              },
+              "15": {
+                "native_pin": "XBANK/XWRITEDRIVER_15/M5:s",
+                "driving_ohms": 204.06404329227286,
+                "shared_ohms": 7.855730292166575
+              },
+              "31": {
+                "native_pin": "XBANK/XWRITEDRIVER_31/M5:s",
+                "driving_ohms": 199.6785887465361,
+                "shared_ohms": 7.067718928484155
+              },
+              "47": {
+                "native_pin": "XBANK/XWRITEDRIVER_47/M5:s",
+                "driving_ohms": 195.2931342008037,
+                "shared_ohms": 5.731525746508771
+              },
+              "63": {
+                "native_pin": "XBANK/XWRITEDRIVER_63/M5:s",
+                "driving_ohms": 191.1286740855044,
+                "shared_ohms": 3.882655391643573
+              },
+              "65": {
+                "native_pin": "XBANK/XWRITEDRIVER_65/M5:s",
+                "driving_ohms": 200.6201494961315,
+                "shared_ohms": 6.767633710504801
+              },
+              "67": {
+                "native_pin": "XBANK/XWRITEDRIVER_67/M5:s",
+                "driving_ohms": 205.6427443946317,
+                "shared_ohms": 8.168516710302157
+              },
+              "79": {
+                "native_pin": "XBANK/XWRITEDRIVER_79/M5:s",
+                "driving_ohms": 228.70577263159674,
+                "shared_ohms": 14.595220958997684
+              },
+              "95": {
+                "native_pin": "XBANK/XWRITEDRIVER_95/M5:s",
+                "driving_ohms": 240.596367204514,
+                "shared_ohms": 17.887909956412898
+              },
+              "111": {
+                "native_pin": "XBANK/XWRITEDRIVER_111/M5:s",
+                "driving_ohms": 230.93255064374586,
+                "shared_ohms": 15.150598952952476
+              },
+              "127": {
+                "native_pin": "XBANK/XWRITEDRIVER_127/M5:s",
+                "driving_ohms": 199.7143229492972,
+                "shared_ohms": 6.383287948524791
+              }
+            },
+            "VSS": {
+              "1": {
+                "native_pin": "XBANK/XWRITEDRIVER_1/M12:s",
+                "driving_ohms": 193.98377517581903,
+                "shared_ohms": 4.285921099596838
+              },
+              "3": {
+                "native_pin": "XBANK/XWRITEDRIVER_3/M12:s",
+                "driving_ohms": 193.97073913607568,
+                "shared_ohms": 4.296729424587154
+              },
+              "15": {
+                "native_pin": "XBANK/XWRITEDRIVER_15/M12:s",
+                "driving_ohms": 193.08830011183753,
+                "shared_ohms": 4.234682930688605
+              },
+              "31": {
+                "native_pin": "XBANK/XWRITEDRIVER_31/M12:s",
+                "driving_ohms": 191.91171474588762,
+                "shared_ohms": 4.023265247791219
+              },
+              "47": {
+                "native_pin": "XBANK/XWRITEDRIVER_47/M12:s",
+                "driving_ohms": 190.735129380465,
+                "shared_ohms": 3.6647743941768933
+              },
+              "63": {
+                "native_pin": "XBANK/XWRITEDRIVER_63/M12:s",
+                "driving_ohms": 189.46835324842712,
+                "shared_ohms": 3.1606178249033077
+              },
+              "65": {
+                "native_pin": "XBANK/XWRITEDRIVER_65/M12:s",
+                "driving_ohms": 390.7429933449504,
+                "shared_ohms": 58.20653225273032
+              },
+              "67": {
+                "native_pin": "XBANK/XWRITEDRIVER_67/M12:s",
+                "driving_ohms": 384.7129933463175,
+                "shared_ohms": 58.11231350277896
+              },
+              "79": {
+                "native_pin": "XBANK/XWRITEDRIVER_79/M12:s",
+                "driving_ohms": 348.5329933612005,
+                "shared_ohms": 55.56840725514505
+              },
+              "95": {
+                "native_pin": "XBANK/XWRITEDRIVER_95/M12:s",
+                "driving_ohms": 300.29299340049255,
+                "shared_ohms": 46.900282262705566
+              },
+              "111": {
+                "native_pin": "XBANK/XWRITEDRIVER_111/M12:s",
+                "driving_ohms": 252.05299344411938,
+                "shared_ohms": 32.20215727484292
+              },
+              "127": {
+                "native_pin": "XBANK/XWRITEDRIVER_127/M12:s",
+                "driving_ohms": 203.8129934726147,
+                "shared_ohms": 11.474032290111477
+              }
+            }
+          }
+        },
+        "both_sides": {
+          "layout_sha256": "3cfeea371269e06f157556a2f156825f0e10bd5d998faeabdb349b459170f7dd",
+          "dspf_sha256": "4ed53fda5e90ebbac7b0d76fd2601c453ad15855ccb52864e00b2db59bdfcb2a",
+          "data": "0101 repeated, odd columns write 1",
+          "method": "Unreduced resistor meshes, every macro supply pin fed. driving_ohms = unit source at the named diffusion only; shared_ohms = 1 A total injected equally among the 128 enabled output stack supply-side diffusions. This is an impedance measure.",
+          "supplies": {
+            "VDD": {
+              "1": {
+                "native_pin": "XBANK/XWRITEDRIVER_1/M5:s",
+                "driving_ohms": 206.69054329600928,
+                "shared_ohms": 8.031723350230429
+              },
+              "3": {
+                "native_pin": "XBANK/XWRITEDRIVER_3/M5:s",
+                "driving_ohms": 207.35002769259918,
+                "shared_ohms": 8.050031101241345
+              },
+              "15": {
+                "native_pin": "XBANK/XWRITEDRIVER_15/M5:s",
+                "driving_ohms": 204.06093678377536,
+                "shared_ohms": 7.81876689673015
+              },
+              "31": {
+                "native_pin": "XBANK/XWRITEDRIVER_31/M5:s",
+                "driving_ohms": 199.67548223820708,
+                "shared_ohms": 7.030755532995282
+              },
+              "47": {
+                "native_pin": "XBANK/XWRITEDRIVER_47/M5:s",
+                "driving_ohms": 195.2900276905177,
+                "shared_ohms": 5.694562351036106
+              },
+              "63": {
+                "native_pin": "XBANK/XWRITEDRIVER_63/M5:s",
+                "driving_ohms": 191.12520033358717,
+                "shared_ohms": 3.8435682479816267
+              },
+              "65": {
+                "native_pin": "XBANK/XWRITEDRIVER_65/M5:s",
+                "driving_ohms": 195.3342610008852,
+                "shared_ohms": 5.243068638276987
+              },
+              "67": {
+                "native_pin": "XBANK/XWRITEDRIVER_67/M5:s",
+                "driving_ohms": 198.10338669467208,
+                "shared_ohms": 5.541372924072676
+              },
+              "79": {
+                "native_pin": "XBANK/XWRITEDRIVER_79/M5:s",
+                "driving_ohms": 197.96380375011233,
+                "shared_ohms": 5.791814598275316
+              },
+              "95": {
+                "native_pin": "XBANK/XWRITEDRIVER_95/M5:s",
+                "driving_ohms": 196.83346070456122,
+                "shared_ohms": 5.646077739587883
+              },
+              "111": {
+                "native_pin": "XBANK/XWRITEDRIVER_111/M5:s",
+                "driving_ohms": 194.62399486069845,
+                "shared_ohms": 4.952159062646523
+              },
+              "127": {
+                "native_pin": "XBANK/XWRITEDRIVER_127/M5:s",
+                "driving_ohms": 191.85777542455705,
+                "shared_ohms": 3.721649785088427
+              }
+            },
+            "VSS": {
+              "1": {
+                "native_pin": "XBANK/XWRITEDRIVER_1/M12:s",
+                "driving_ohms": 193.98374255896354,
+                "shared_ohms": 4.286622635561264
+              },
+              "3": {
+                "native_pin": "XBANK/XWRITEDRIVER_3/M12:s",
+                "driving_ohms": 193.970706520171,
+                "shared_ohms": 4.297430960553609
+              },
+              "15": {
+                "native_pin": "XBANK/XWRITEDRIVER_15/M12:s",
+                "driving_ohms": 193.08826749518354,
+                "shared_ohms": 4.235384466648738
+              },
+              "31": {
+                "native_pin": "XBANK/XWRITEDRIVER_31/M12:s",
+                "driving_ohms": 191.9116821296381,
+                "shared_ohms": 4.023966783740504
+              },
+              "47": {
+                "native_pin": "XBANK/XWRITEDRIVER_47/M12:s",
+                "driving_ohms": 190.73509676353183,
+                "shared_ohms": 3.6654759301219366
+              },
+              "63": {
+                "native_pin": "XBANK/XWRITEDRIVER_63/M12:s",
+                "driving_ohms": 189.46832052625473,
+                "shared_ohms": 3.161320569659606
+              },
+              "65": {
+                "native_pin": "XBANK/XWRITEDRIVER_65/M12:s",
+                "driving_ohms": 194.48911747563085,
+                "shared_ohms": 4.9964266489643
+              },
+              "67": {
+                "native_pin": "XBANK/XWRITEDRIVER_67/M12:s",
+                "driving_ohms": 194.50898789789065,
+                "shared_ohms": 5.008595723970822
+              },
+              "79": {
+                "native_pin": "XBANK/XWRITEDRIVER_79/M12:s",
+                "driving_ohms": 193.9998992621297,
+                "shared_ohms": 4.977965368434596
+              },
+              "95": {
+                "native_pin": "XBANK/XWRITEDRIVER_95/M12:s",
+                "driving_ohms": 193.41013319437855,
+                "shared_ohms": 4.87260852351841
+              },
+              "111": {
+                "native_pin": "XBANK/XWRITEDRIVER_111/M12:s",
+                "driving_ohms": 192.82355587674658,
+                "shared_ohms": 4.6923536473537135
+              },
+              "127": {
+                "native_pin": "XBANK/XWRITEDRIVER_127/M12:s",
+                "driving_ohms": 192.55202174598458,
+                "shared_ohms": 4.43186742586249
+              }
+            }
+          }
+        }
+      },
+      "added_right_supply_taps": 96,
+      "array_vdd_stacks": 0,
+      "write_restore_stages": [
+        4,
+        12
+      ]
     }
   ],
   "compact_10t_frame": {
@@ -2454,6 +3178,123 @@
       "lvs": "CORRECT",
       "extraction": "distributed R+C+CC",
       "receipt_sha256": "7bad28fb82dbcfda5637aedfd737e3657ce3ac987f7f7436d845d2368d94cdbf"
+    },
+    "w6r10_sfc_first_read_and_write": {
+      "checks": 23134,
+      "passed": false,
+      "failures": [
+        "min_write_completion_margin_ps_nonnegative"
+      ],
+      "write_completion_margin_ps": -52.92414444103727
+    },
+    "w8r8": {
+      "source_comparison": {
+        "counts": [
+          176208,
+          176208
+        ],
+        "controller_mos": [
+          4122,
+          4122
+        ],
+        "identical_model_width_length_fingers_histogram": true,
+        "unchanged_passive_elements_and_ports": true,
+        "source_deck_sha256": [
+          "8cdf0c017803423783f95c682f84b48a1719590bacfc6fa895f47c05bf9a5e15",
+          "df14b5c4980c189bec2ad51ab0e4fc80ba56274100230bd978a3878fa7b08fce"
+        ],
+        "controller_ids": [
+          "032c7b229eca52db86a31a17555f92a0a474c54f180acc3ee196541f2c2f76c5",
+          "33f4a426193d5b2cebb2c9bbb45b1f5b203c111ef8e1b33f8771fb65398a9f8e"
+        ],
+        "original_delay_mos": {
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/": 48,
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/": 16
+        },
+        "candidate_delay_mos": {
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/": 32,
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/": 32
+        },
+        "added": [
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv4/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv4/Mpinv_pmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv5/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv5/Mpinv_pmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv6/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv6/Mpinv_pmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv7/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv7/Mpinv_pmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_4_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_4_0/Mpinv_pmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_5_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_5_0/Mpinv_pmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_6_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_6_0/Mpinv_pmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_7_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_7_0/Mpinv_pmos"
+        ],
+        "removed": [
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv10/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv10/Mpinv_pmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv11/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv11/Mpinv_pmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv8/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv8/Mpinv_pmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv9/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv9/Mpinv_pmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_10_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_10_0/Mpinv_pmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_11_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_11_0/Mpinv_pmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_8_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_8_0/Mpinv_pmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_9_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_9_0/Mpinv_pmos"
+        ],
+        "reconnected": [
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv7/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv7/Mpinv_pmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_7_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_7_0/Mpinv_pmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv3/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv3/Mpinv_pmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_3_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_3_0/Mpinv_pmos"
+        ],
+        "identical_outside_two_chains": true
+      },
+      "layout_comparison": {
+        "original_source_sha256": "eed1fc306d87dc536bc1d91542ada666adfb1c0741f96becccfed4319da925d5",
+        "candidate_source_sha256": "7419f315e3f310fbb9b276dfe3a8b1195851518a7b0617f548276abd268d4709",
+        "candidate_layout_sha256": "bc67b475c7adc280df74d5582e6e6c696ab3d710c97201f411f86ec07cca7ded",
+        "areas": [
+          44343.43983125,
+          44343.43983125
+        ],
+        "relative_area_pct": 0.0,
+        "source_mos": [
+          176208,
+          176208
+        ],
+        "physical_gates": [
+          181191,
+          181191
+        ],
+        "same_controller_gate_types": true,
+        "same_external_pins": true,
+        "same_decode_frame": true,
+        "same_left_feeds": true,
+        "same_array_origin": true
+      },
+      "physical_verification": {
+        "layout_sha256": "bc67b475c7adc280df74d5582e6e6c696ab3d710c97201f411f86ec07cca7ded",
+        "dspf_sha256": "4c67190be0291d18c909955f676fe3c6659fa8f9766c4f20b926b0a969d1f9b3",
+        "source_sha256": "7419f315e3f310fbb9b276dfe3a8b1195851518a7b0617f548276abd268d4709",
+        "status": "extracted",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      }
     }
   }
 }
