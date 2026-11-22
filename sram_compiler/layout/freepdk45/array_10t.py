@@ -148,7 +148,6 @@ def generate(deck: Path, instance: str, output: Path) -> dict:
     metadata = dict(core_pitch_nm=dict(row=H, column=W), row_span=rows, column_span=cols,
                     rows=rows, cols=cols, controller_layout=False,
                     candidate='10T_PD287p5', release_qualified=False,
-                    sizing_exception=dict(device='PD', released_width_nm=287., candidate_width_nm=287.5),
                     source_instance=instance, channel_width_nm=CHANNEL,
                     supply_topology='M4 VDD/VSS trunks; VDD straps at both array edges',
                     wordline_access='central channel',

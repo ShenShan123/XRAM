@@ -9,9 +9,47 @@ were condensed after V2.2.6; the previous full text is at
 proposals and that circuit review were purged after V2.2.6; retrieve them with
 `git show b4987df:<path>`.
 
-## V2.3.0 — in development
+## V2.3.0 — 2026-11-22 — measured guard sizing and one controller for 6T and 10T
 
-The compact 16×4 6T clock improves from 6.60 to 5.75 ns with identical GDS geometry. The exact 128×256 6T period improves from 14.75 to 14.00 ns on identical hardware. The optional six-stage 32×32 restore path reaches 6.50 ns with eight fewer MOS devices and 0.74% more macro area. V2.3.0 also adds compact 10T banks and evaluates the shared completion and overlapped-recovery controllers in extracted FineSim simulations. Faster 10T periods remain experimental. [Timing and validation record](design/timing/OVERLAPPED_RECOVERY_V2_3_0.md)
+[Guard-sizing record](design/timing/GUARD_TRIM_V2_3_0.md);
+[development record](design/timing/OVERLAPPED_RECOVERY_V2_3_0.md) and
+[exact-clock record](design/timing/EXACT_6T_CLOCKS_V2_3_0.md) remain as history.
+
+- The overlapped-recovery TIME_CONTROL keeps its topology. Per class, its
+  PRE-off, isolation, write-drive, read-completion and restore guards, and
+  the 128/256-row setup chains and replica K, are sized from far-end tails
+  and scorer slacks measured on extracted FineSim macros. The floors are
+  40 ps on margins that carry the 1.5× reserve and 100 ps on ordering
+  slacks. Controllers lose 40–544 MOS. Every 6T macro is the same size or
+  up to 8.4% smaller.
+- 6T clocks (clock / read deadline, ns): 32×32 **6.45** / 4.15 (V2.2.9 6.60),
+  64×64 **7.20** / 4.80 (7.80), 32×64 and 64×32 **6.75**, 32×128 **7.80**,
+  128×32 **8.00**, 128×64 **8.30**. Exact shapes: 16×4 **5.40** / 3.55,
+  128×128 **8.90** / 6.10 (10.05), 256×256 **14.10** / 8.75 (16.90), 128×256
+  14.00. 64×128 and the 256-column and 512-row classes are unchanged.
+- Compact muxed 10T banks default to the same controller generator, with a
+  physical 6T replica column. Clocks for the nine measured shapes are 6.50 /
+  6.70 / 8.00 ns at 32 rows, 7.15 / 7.45 / 9.10 ns at 64 rows and 8.10 / 8.45 /
+  9.25 ns at 128 rows (32 / 64 / 128 columns). The V2.2.9 compact 10T default
+  was the legacy controller at 10–22 ns from the timing table. Other 10T
+  shapes need fixed timing or `sizing.access_speedup: false`. A 10T 32×36
+  probe kept only 30 ps of first-read decoder reserve on its class
+  controller.
+- 10T needs longer PRE-off guards at ≤ 64 rows (8 / 8 / 12 stages at 32×32 /
+  64×32 / 64×64) and four more setup stages at 128×128. These are per-cell
+  `cell_overrides` in `layout_sizing_lookup.json`. The YAML 10T pull-down is
+  now the layout cell's 287.5 nm (was 287 nm).
+- The clock rule adds an explicit idle bound: `recovered` by the next
+  capture of an idle or parked cycle, plus 100 ps. It sets 32×64 and 32×128.
+  The six-stage 32×32 restore profile is removed, because the default 32×32
+  is faster on its original footprint.
+- Layout: 10T banks of 128 or more columns draw two-sided peripheral supply
+  feeds where the tracks are free. A changed 10T controller first tries the
+  routed frames recorded for its shape.
+- Evidence: 19 classes, 219 confirmation cases, 3.72 million checks, all
+  passing; every layout passes DRC 0 / LVS CORRECT with R+C+CC extraction.
+  Nominal devices, finite corners, no yield qualification. Automatic clocks
+  still stop at 512×256; 512-column classes are the next round.
 
 ## V2.2.9 — 2026-11-06 — self-timed 6T access within the V2.2.8 area
 

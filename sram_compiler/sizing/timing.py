@@ -151,12 +151,21 @@ def load_timing_lookup(path=None):
             overlap = table['overlapped_recovery']
             _validate_completion_ladders(overlap)
             _validate_exact_anchors(overlap)
+        for name, cell in _OVERLAP_BLOCKS.items():
+            if name in table and table[name].get('cell_type') != cell:
+                raise ValueError(f'{name} budgets must describe {cell}')
+        if 'overlapped_recovery_10t' in table:
+            # V2.3.0: compact 10T banks share the overlapped-recovery
+            # TIME_CONTROL; their clocks are measured on 10T macros.
+            _validate_completion_ladders(table['overlapped_recovery_10t'])
+            _validate_exact_anchors(table['overlapped_recovery_10t'])
     _validate_envelope(table)
     table['sha256'] = hashlib.sha256(raw).hexdigest()
     return table
 
 
 _CELL_TYPES = ('SRAM_6T_CELL', 'SRAM_10T_CELL')
+_OVERLAP_BLOCKS = {'overlapped_recovery': 'SRAM_6T_CELL', 'overlapped_recovery_10t': 'SRAM_10T_CELL'}
 _BOUNDS = {'row_classes': 'max_rows', 'column_classes': 'max_cols'}
 
 
@@ -168,10 +177,10 @@ def _completion_time(budget_ps: float | Decimal, margin: float) -> float:
 
 
 def _validate_completion_ladders(block: object) -> None:
-    if (not isinstance(block, dict) or block.get('cell_type') != 'SRAM_6T_CELL'
+    if (not isinstance(block, dict) or block.get('cell_type') not in _CELL_TYPES
             or block.get('mux') is not True or type(block.get('compact_control')) is not bool
             or not isinstance(block.get('control_architecture'), str) or not block['control_architecture']):
-        raise ValueError('Self-timed budgets need a 2:1-mux 6T control architecture')
+        raise ValueError('Self-timed budgets need a 2:1-mux 6T or 10T control architecture')
     margin = block.get('margin', .10)
     if isinstance(margin, bool) or not isinstance(margin, (int, float)) or not isfinite(margin) or margin < 0:
         raise ValueError('Self-timed margin must be finite and nonnegative')
@@ -327,6 +336,13 @@ def _half_period_ps(ladders: dict, rows: int, cols: int,
     return max(row[budget_field], col[budget_field]) + joint_ps, row, col
 
 
+def _cell_widths(config: Any, cell_type: str) -> dict:
+    cell = getattr(config, cell_type.lower())
+    return {name: [round(float(v) * 1e9, 3) for v in (getattr(cell, name).value if isinstance(getattr(cell, name).value, list)
+                                                       else [getattr(cell, name).value])]
+            for name in ('nmos_width', 'pmos_width', 'length')}
+
+
 def _validate_completion_baseline(block: dict, config: Any, sizes: Any) -> dict | None:
     from .driver_sizing import _mapping, _overlap_reference, load_lookup, lookup_classes
     options = _mapping(getattr(config.global_config, 'sizing', {}))
@@ -350,9 +366,18 @@ def _validate_completion_baseline(block: dict, config: Any, sizes: Any) -> dict 
     if sizes.physical_key not in baseline.get('physical_keys', []):
         raise ValueError('Self-timed budgets require the baseline physical RC profile')
     row, _ = lookup_classes(lookup, sizes.rows, sizes.cols)
-    reference = row['self_timed']['replica']
+    reference = dict(row['self_timed']['replica'])
+    if getattr(sizes, 'recovery_overlap', False):
+        reference.update(_overlap_reference(lookup, sizes.rows, sizes.cols).get('replica', {}))
     if (sizes.replica_k, sizes.dc_stages) != (min(reference['K'], sizes.rows, sizes.cols), reference['N']):
         raise ValueError('Self-timed budgets require the measured replica timing reference')
+    cell = baseline.get('cell')
+    if cell is not None:
+        widths = _cell_widths(config, sizes.cell_type)
+        if widths != cell.get('widths') or sizes.replica_cell_type != cell.get('replica_cell_type', ''):
+            raise ValueError(f'{sizes.cell_type} clocks were measured on the {cell.get("widths")} nm cell with a '
+                             f'{cell.get("replica_cell_type") or "native"} replica; use that cell, fixed diagnostic timing, '
+                             'or sizing.access_speedup: false for the legacy controller')
     if 'restore_stages' in options:
         default = _overlap_reference(lookup, sizes.rows, sizes.cols)['restore_stages']
         if sizes.restore_stages != default:
@@ -362,6 +387,17 @@ def _validate_completion_baseline(block: dict, config: Any, sizes: Any) -> dict 
                 raise ValueError('No exact clock for this restore-stage override; use fixed diagnostic timing')
             return profile
     return None
+
+
+def _within(block: dict, rows: int, cols: int) -> bool:
+    if block.get('cell_type') == 'SRAM_10T_CELL':
+        # 10T clocks cover only the measured shapes. Inside a class the
+        # narrowest member has the thinnest first-read decoder reserve: a
+        # 10T 32x36 macro on the 32x64 controller kept 30 ps against 122 ps
+        # at 32x64 itself.
+        return ((rows in {e['max_rows'] for e in block['row_classes']})
+                and (cols in {e['max_cols'] for e in block['column_classes']}))
+    return rows <= block['row_classes'][-1]['max_rows'] and cols <= block['column_classes'][-1]['max_cols']
 
 
 def resolve_timing(config, driver_sizes, context=None):
@@ -404,9 +440,14 @@ def resolve_timing(config, driver_sizes, context=None):
         return timing
     completion = table.get('self_timed') if driver_sizes.access_speedup and table['schema'] == 2 else None
     if getattr(driver_sizes, 'recovery_overlap', False):
-        completion = table.get('overlapped_recovery') if table['schema'] == 2 else None
+        name = next(k for k, cell in _OVERLAP_BLOCKS.items() if cell == driver_sizes.cell_type)
+        completion = table.get(name) if table['schema'] == 2 else None
         if completion is None:
-            raise ValueError('Overlapped-recovery clocks need an overlapped_recovery budget table; use fixed diagnostic timing')
+            raise ValueError(f'Overlapped-recovery clocks need an {name} budget table; use fixed diagnostic timing')
+        if not _within(completion, driver_sizes.rows, driver_sizes.cols):
+            raise ValueError(f'No measured {driver_sizes.cell_type} overlapped-recovery clock for '
+                             f'{driver_sizes.rows}x{driver_sizes.cols}; use fixed diagnostic timing, or '
+                             'sizing.access_speedup: false for the legacy controller')
     if driver_sizes.access_speedup and completion is None:
         raise ValueError('Self-timed automatic clocks require a completion-budget table; use fixed diagnostic timing')
     margin = options.get('margin', completion.get('margin', .10) if completion else .25)
@@ -414,7 +455,7 @@ def resolve_timing(config, driver_sizes, context=None):
         raise ValueError('Timing margin must be finite and nonnegative')
     if completion:
         if driver_sizes.cell_type != completion['cell_type']:
-            raise ValueError('Self-timed budgets belong to a different cell architecture')
+            raise ValueError('Self-timed budgets belong to a different cell architecture; use fixed diagnostic timing')
         if (driver_sizes.control_architecture.split(':')[0] != completion['control_architecture']
                 or driver_sizes.compact_control != completion['compact_control']):
             raise ValueError('Self-timed budgets belong to a different control architecture')
@@ -444,7 +485,7 @@ def resolve_timing(config, driver_sizes, context=None):
                            size_class=size_class,
                            extrapolated=any(entry.get('evidence_status') == 'extrapolated' for entry in
                                             ((joint,) if joint is not None else (row,col))),
-                           budget='6T-self-timed')
+                           budget=f"{driver_sizes.cell_type.split('_')[1]}-self-timed")
     ladders, budget = _budget_ladders(table, driver_sizes.cell_type, driver_sizes.mux)
     half_ps, row, col = _half_period_ps(ladders, driver_sizes.rows, driver_sizes.cols)
     if ladders is not table:

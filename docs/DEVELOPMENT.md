@@ -1,5 +1,47 @@
 # OpenYield V2.3.0 development tools
 
+## V2.3.0 guard sizing (`dev/v230s/`)
+
+The [guard-sizing record](design/timing/GUARD_TRIM_V2_3_0.md) and its
+[protocol](../tests/spice/v230_guard_trim_cases.json) come from the ignored
+`dev/v230s/` helpers. Run them from a detached worktree of the compiler with
+the experiment patches (`outputs/v230x/tree`). A second worktree
+(`outputs/v230x/port`, selected with `OY_BUILD_TREE`) builds layouts with the
+release generator. Never edit `sram_compiler/`, `utils/`, `tests/spice/` or
+`tran_models/` in the experiment tree while a campaign prepares decks:
+`phased_access.check_sources` aborts the campaign. Edit `dev/` freely.
+
+- `exp.py source|build|run|summary` generates a source deck from a candidate
+  sizing lookup, builds and verifies the complete macro (Calibre DRC, LVS,
+  R+C+CC), and runs FineSim cases. A file-lock slot limiter (`OY_SLOTS`)
+  caps concurrent solvers, and `hold_slots.py` reserves slots.
+  `pipe.sh`, `after_build.sh` (17- or 9-case screen plus a stalled SS read
+  stream) and `confirm.sh` chain these steps.
+- `budget.py` recomputes a clock from a campaign and its stalled stream.
+  It applies the stream bound, the idle bound and the read deadline.
+  `floors.py` reports worst-corner margins against the trim floors, and
+  `tails.py` measures far-end control tails.
+- `scope.py` lists shapes whose controller a candidate lookup changes, and
+  `pin.py` pins neighbouring classes at their previous stage counts.
+  `identity.py` regenerates measured decks under a final lookup and compares
+  the netlists. `shared.py` compares 6T and 10T TIME_CONTROL netlists, and
+  `baseline_mos.py` counts controller transistors before and after.
+- `anchors.py` turns confirmations into timing anchors. It rejects an anchor
+  whose recomputed budget exceeds its tested clock, or whose margins miss a
+  floor without a written waiver. `tables.py` writes both timing blocks, the
+  monotone grid and the baselines into a tree's `layout_timing_lookup.json`.
+  `evidence.py` assembles the tracked evidence JSON, and `report.py` and
+  `doc_tables.py` print its tables. `rescore.py` rescores a finished
+  campaign at another read deadline on the same waveforms; the deadline only
+  places the scorer's windows. `wl_inputs.py` reports which input, the setup
+  chain or the PRE-off request, starts a first-read wordline.
+- `events.sh` (for a monitor) prints each final execution verdict and runner
+  error. `status.py` rewrites `outputs/v230x/status.md` every two minutes.
+
+Raw decks, layouts and waveforms stay under ignored `outputs/v230x/`.
+
+## Earlier V2.3.0 work
+
 The [V2.3.0 timing record](design/timing/OVERLAPPED_RECOVERY_V2_3_0.md) links the
 extracted access checks, tested clocks, area baselines and local progress monitors.
 The [compact 6T class characterization](design/timing/OVERLAPPED_RECOVERY_V2_2_9.md)

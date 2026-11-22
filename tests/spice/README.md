@@ -1,5 +1,9 @@
 # Phased SRAM access integration checks
 
+The [V2.3.0 guard-sizing protocol](v230_guard_trim_cases.json) gives the
+corners, case sets, trim floors, clock rule and release gate behind the
+[guard-sizing record](../../docs/design/timing/GUARD_TRIM_V2_3_0.md).
+
 The [V2.3.0 shared-controller protocol](v230_10t_overlapped_recovery_cases.json)
 covers nominal transistor corners on complete extracted 10T SRAMs. The
 [V2.3.0 record](../../docs/design/timing/OVERLAPPED_RECOVERY_V2_3_0.md) links

@@ -1,5 +1,6 @@
 # Design records
 
+- [V2.3.0 measured guard sizing for the shared 6T/10T controller](timing/GUARD_TRIM_V2_3_0.md): released V2.3.0 clocks, stage counts, floors and evidence.
 - [V2.3.0 complete macro area and controller inventories](layout/V2_3_0_PHYSICAL_COMPARISON.md)
 - [V2.3.0 compact 6T and 10T FineSim timing study](timing/OVERLAPPED_RECOVERY_V2_3_0.md)
 - [V2.2.9 compact 6T overlapped-recovery class clocks](timing/OVERLAPPED_RECOVERY_V2_2_9.md)

@@ -23,13 +23,16 @@ extracted macro, for example 6.60 / 7.80 / 10.05 / 16.90 / 25.20 ns at 32×32 /
 16.20 ns). `sizing.recovery_overlap: false` keeps the V2.2.9
 recovery-before-capture controller
 ([area and timing record](docs/design/timing/ACCESS_SPEEDUP_AREA_V2_2_9.md)).
-V2.3.0 adds [exact 6T clocks](docs/design/timing/EXACT_6T_CLOCKS_V2_3_0.md), including
-5.75 ns at 16×4 and 14.00 ns at 128×256 on their existing layouts,
-plus an opt-in 6.50 ns 32×32
-controller with eight fewer MOS devices. It also adds a compact 10T bank with a physical 6T reference. It can use the same
-TIME_CONTROL as 6T with an explicit diagnostic clock. The default schematic
-10T profile keeps its original timing. See the
-[extracted FineSim results and area comparisons](docs/design/timing/OVERLAPPED_RECOVERY_V2_3_0.md).
+**V2.3.0** resizes the overlapped-recovery guards of the measured classes from
+extracted FineSim measurements and shares that controller with compact 10T banks
+([guard-sizing record](docs/design/timing/GUARD_TRIM_V2_3_0.md)). The control
+logic is unchanged and every resized controller is smaller. 6T clocks fall to 6.45 /
+7.20 / 8.90 / 14.10 ns at 32×32 / 64×64 / 128×128 / 256×256 (5.40 ns at
+16×4). Compact muxed 10T banks, with a 6T replica and the 287.5 nm
+pull-down, run at 6.50 / 7.45 / 9.25 ns at 32×32 / 64×64 / 128×128. Those
+clocks cover the nine measured 32–128-row, 32–128-column 10T shapes; other
+10T shapes need `--period`. The default schematic 10T profile keeps its
+original controller and timing.
 
 The supported class-based timing envelope is 512 rows
 by 256 columns. Complete macros of 47 sizes per controller pass DRC/LVS and

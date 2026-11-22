@@ -1,5 +1,12 @@
 # V2.3.0 exact-geometry 6T clocks
 
+**Superseded in part.** This record measured exact shapes on the unchanged
+V2.2.9 controller. The released V2.3.0 guard sizing
+([record](GUARD_TRIM_V2_3_0.md)) runs 16×4 at 5.40 ns and the default 32×32
+at 6.45 ns on the same footprints. It also drops the six-stage 32×32 restore
+profile described below. The exact-shape rule and the 128×256 clock
+(14.00 ns, unchanged controller) remain current.
+
 The compact 16×4 macro runs at **5.75 ns, 173.91 MHz**, up from 151.52 MHz at its V2.2.9 covering-class clock. Its absolute read deadline remains 4.15 ns. The new clock uses the same bitcell, replica, buffers, recovery interlock and transistor widths. Rebuilding the macro and subtracting one layout from the other in both directions gave zero polygon differences on all 28 GDS layers. Both bounding boxes measure 35.9475 × 28.1125 µm (1,010.5741 µm²).
 
 ## Clock selection

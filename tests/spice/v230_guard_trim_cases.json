@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "compiler_version": "V2.3.0",
+  "status": "protocol",
+  "scope": "Complete extracted compact 6T and 10T macros with the shared overlapped-recovery TIME_CONTROL and measured guard stage counts; nominal devices, finite corner screen, not yield qualification",
+  "architecture": {
+    "control_architecture": "v2.2.9-overlapped-recovery-1:compact",
+    "column_mux": 2,
+    "cells": {
+      "SRAM_6T_CELL": {
+        "replica_cell": "SRAM_6T_CELL"
+      },
+      "SRAM_10T_CELL": {
+        "replica_cell": "SRAM_6T_CELL",
+        "candidate_widths_m": {
+          "pd": 2.875e-07,
+          "pg": 1.35e-07,
+          "fd": 1.35e-07,
+          "pu": 9e-08
+        },
+        "length_m": 5e-08
+      }
+    },
+    "shared_controller": "6T and 10T macros use one TIME_CONTROL generator and one sizing lookup; a class's 10T controller differs from its 6T controller only in delay-chain lengths set by the lookup's per-cell overrides"
+  },
+  "corners": [
+    {
+      "tag": "SS",
+      "corner": "SS",
+      "vdd": 0.9,
+      "temperature_c": 125
+    },
+    {
+      "tag": "SFc",
+      "corner": "SF",
+      "vdd": 0.9,
+      "temperature_c": -40
+    },
+    {
+      "tag": "FSh",
+      "corner": "FS",
+      "vdd": 0.9,
+      "temperature_c": 125
+    },
+    {
+      "tag": "FFc",
+      "corner": "FF",
+      "vdd": 1.1,
+      "temperature_c": -40
+    },
+    {
+      "tag": "FFh",
+      "corner": "FF",
+      "vdd": 1.1,
+      "temperature_c": 125
+    }
+  ],
+  "case_sets": {
+    "square_17": [
+      "SS_seq",
+      "SS_mixed",
+      "SFc_seq",
+      "SFc_mixed",
+      "FSh_seq",
+      "FSh_mixed",
+      "FFc_seq",
+      "FFc_mixed",
+      "FFh_seq",
+      "FFh_mixed",
+      "FFc_first_read",
+      "SFc_first_read",
+      "SS_reads",
+      "FFc_reads",
+      "SS_hold",
+      "SS_masked",
+      "SS_stopped"
+    ],
+    "non_square_9": [
+      "SS_seq",
+      "SS_reads",
+      "FFc_seq",
+      "FFh_seq",
+      "FSh_seq",
+      "FFc_first_read",
+      "SFc_first_read",
+      "SS_masked",
+      "SS_stopped"
+    ],
+    "stalled": [
+      "SS_reads below the sustained cycle"
+    ],
+    "assignment": "square_17 for 32x32 and 64x64 (6T and 10T), 6T 16x4 and 6T 128x128; non_square_9 for non-square classes, 10T 128x128 and 6T 256x256 (about 5 and 12-16 FineSim hours per case on the shared host)"
+  },
+  "patterns": {
+    "seq": "four alternating write/read accesses on the last row and two columns",
+    "mixed": "writes and reads on rows 0 and last with alternating data and mux inputs (first four accesses)",
+    "first_read": "cold first read at 70 percent duty, then writes and reads; first-read decoder 1.5x setup reserve",
+    "reads": "two writes, then six back-to-back reads alternating rows; admission lag must not grow",
+    "hold": "SS mixed with cycles 1 and 3 deselected and the select input parked",
+    "masked": "SS mixed with cycle 3 deselected while the write request is active",
+    "stopped": "SS mixed with the clock parked high after four captures; autonomous completion and recovery"
+  },
+  "solver": {
+    "name": "FineSim V-2023.12-SP1",
+    "mode": "spicexd",
+    "maximum_step_s": 2e-11,
+    "start_state": "schematic DC operating point (HSPICE) pinned with .IC"
+  },
+  "rc": {
+    "extraction": "Calibre R+C+CC",
+    "reduction": {
+      "series_merge_ohm": 20,
+      "short_ohm": 1,
+      "coupling_grounded_below_f": 1e-17
+    },
+    "all_supply_pins_fed": true,
+    "via_resistance": "kit values unchanged"
+  },
+  "scorer": "tests/spice/phased_waveforms.py contract verdict (0.2 VDD device-off level) with the strict 0.1/0.9 verdict recorded; first-read decoder reserve gate from the campaign runner",
+  "trim_floors_ps": {
+    "read_completion_margin": 40,
+    "write_completion_margin": 40,
+    "decoder_setup_1_5_margin": 40,
+    "isolation_before_enable": 100,
+    "driver_on_before_wl": 100,
+    "enable_off_before_precharge": 100,
+    "applies_to": "every margin of a 10T class and the margins of trimmed 6T guards; untrimmed 6T guards are reported against their shipped values, and any margin below its floor needs a written waiver in the anchor"
+  },
+  "timing_policy": {
+    "stream_cycle": "max(SS read/write occupancy + stalled recovered->admit delay, 0.96 VDD far-restore spacing)",
+    "stalled_admission": "an admission whose capture-to-admit lag grows over the previous access",
+    "idle_bound": "period >= max capture->recovered + 100 ps (contract: recovered at 0.8 VDD by the next capture of an idle cycle or parked clock); no extra margin",
+    "access": "worst CLK->OUT",
+    "margin": 0.1,
+    "round_up_ps": 50,
+    "monotone_grid": "joint class budgets never decrease with either dimension; an exact shape may use its own anchor"
+  },
+  "scope_rules": {
+    "pinned_classes": "non-square anchors not re-measured keep their V2.2.9 stage counts via explicit overlap references",
+    "unchanged_controller": "recovery_overlap false (V2.2.9 recovery-before-capture) and legacy-controller decks are identical under the V2.2.9 and V2.3.0 sizing lookups",
+    "ten_t_range": "10T automatic clocks cover the measured 287.5 nm cell from the smallest measured class (32x32) to the largest (128x128); other 10T shapes and cells need fixed diagnostic timing"
+  },
+  "release_gate": "A published class clock requires a clean physical receipt and every case of its set passing at that clock, with the budget recomputed from the confirmation itself not exceeding it and every margin at or above its floor unless waived in writing."
+}

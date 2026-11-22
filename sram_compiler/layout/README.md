@@ -30,6 +30,15 @@ Timing/sizing promotion requires completed extracted simulations for each
 requested size. The [first integration record](../../docs/design/layout/COMPACT_10T_BANK_V2_2_8.md)
 preserves the earlier upper-band floorplan and its verification limits.
 
+In V2.3.0 a compact muxed 10T source selects the shared overlapped-recovery
+controller and its 6T replica by default. Its clocks for 32–128 rows and
+columns are in the [guard-sizing record](../../docs/design/timing/GUARD_TRIM_V2_3_0.md).
+The bank generator first tries the routed 10T frames recorded for 32×32,
+64×64 and 256×256, then the generic frame search. A 10T bank of 128 or more
+columns without a measured supply recipe draws peripheral VDD/VSS feeds over
+both halves wherever the tracks are free. The supply-grid report lists
+any skipped tap under `peripheral_supply_skipped`.
+
 The [requested square-array campaign](../../docs/design/layout/COMPACT_10T_SQUARE_V2_2_8.md)
 covers 32×32, 64×64, 128×128 and 256×256, with separate physical,
 conditional DC IR-drop and passive coupling diagnostics. Its passive

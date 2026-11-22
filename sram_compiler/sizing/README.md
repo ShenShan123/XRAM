@@ -33,9 +33,10 @@ not interpolate or fall back to estimated sizes. These nominal PVT budgets are
 separate from the local-mismatch-qualified `sizing_table.json` records.
 The [10T completion-controlled baseline](../../docs/design/layout/TEN_T_DENSITY_ACCESS_V2_2_9.md)
 and [shared-controller study](../../docs/design/timing/OVERLAPPED_RECOVERY_V2_3_0.md)
-identify each tested geometry. Set `timing.mode: fixed` for diagnostic 10T
-hardware. With `access_speedup: true`, 10T uses the recovery-before-capture
-controller unless `sizing.recovery_overlap: true` explicitly selects overlap.
+identify each tested geometry. A compact muxed 10T bank defaults to the
+shared overlapped-recovery controller (below). With `recovery_overlap: false`,
+`access_speedup: true` selects the recovery-before-capture controller, which
+needs `timing.mode: fixed`.
 
 A class table may carry four optional fields (V2.2.8 layout candidate 3,
 [`layout_sizing_lookup.json`](layout_sizing_lookup.json)): a row class may set
@@ -113,23 +114,32 @@ characterize it at a fixed diagnostic clock before publishing new budgets.
 ### Exact compact 6T clocks
 
 A geometry listed in `overlapped_recovery.exact_shapes` uses its own measured
-budget at the characterized hardware settings. The 16×4 and 128×256 entries select 5.75 and 14.00 ns respectively.
-Other shapes round up to the existing row/column class. The [exact clock record](../../docs/design/timing/EXACT_6T_CLOCKS_V2_3_0.md)
-documents source equivalence, clock rounding, area and access coverage.
-On the compact 32×32 6T layout, `sizing.restore_stages: 6` or the CLI option
-`--restore-stages 6` selects the verified 6.50 ns period. Omitting this
-setting retains the eight-stage implementation. An automatic clock requires
-a matching restore-depth reference.
+budget at the characterized hardware settings. The 16×4, 128×128, 128×256
+and 256×256 entries select 5.40, 8.90, 14.00 and 14.10 ns respectively.
+Other shapes round up to the existing row/column class. The
+[guard-sizing record](../../docs/design/timing/GUARD_TRIM_V2_3_0.md) and the
+[exact clock record](../../docs/design/timing/EXACT_6T_CLOCKS_V2_3_0.md)
+document clock rounding, area and access coverage.
+`sizing.restore_stages` (CLI `--restore-stages`) overrides the restore guard.
+No restore-depth profile is published in V2.3.0, so a value other than the
+class's own restore count needs `timing.mode: fixed`.
 
-### Overlapped recovery (default compact 6T controller)
+### Overlapped recovery (default compact 6T and 10T controller)
 
 When the lookup carries `overlapped_recovery_references`, compact self-timed
-6T arrays use the overlapped-recovery `TIME_CONTROL`
-(`v2.2.9-overlapped-recovery-1`): the next access is captured, decoded and set
-up while the previous access's bitlines restore. `sizing.recovery_overlap:
-false` selects the V2.2.9 recovery-before-capture controller. Each array takes
-the smallest reference class that covers it (`read_completion_stages`,
-`write_completion_stages`, `restore_stages` and optional guard overrides).
+6T arrays and compact muxed 10T banks use the overlapped-recovery
+`TIME_CONTROL` (`v2.2.9-overlapped-recovery-1`): the next access is captured,
+decoded and set up while the previous access's bitlines restore. A 10T bank
+gets a physical 6T replica column. `sizing.recovery_overlap: false` selects
+the V2.2.9 recovery-before-capture controller. Each array takes the smallest
+reference class that covers it (`read_completion_stages`,
+`write_completion_stages`, `restore_stages` and optional guard, setup and
+`replica` overrides). An entry's `cell_overrides` maps `SRAM_6T_CELL` or
+`SRAM_10T_CELL` to stage counts that replace the class values for that cell
+only. V2.3.0 uses it for longer 10T PRE-off guards at 32×32, 64×32 and
+64×64, four more 10T setup stages at 128×128, and trimmed 10T guards at
+64×128. The V2.3.0 stage counts come from extracted macros
+([guard-sizing record](../../docs/design/timing/GUARD_TRIM_V2_3_0.md)).
 512-row classes have explicit entries; the 512×256 entry raises
 `enable_off_stages` from 22 to 30, because at 22 stages ISO released 25 ps
 (FF −40 °C) before far `W_EN` was off. The
@@ -141,20 +151,37 @@ joint class measured post-layout (FineSim, extracted macros). The cycle budget
 is the larger of the longest SS 0.9 V 125 °C read occupancy (admission to
 `recovered`) plus the stalled recovered-to-admission delay, and the
 restore-limited spacing (admission to the last far bitline at 0.96 VDD, worst
-measured corner). The access budget is the worst CLK→OUT at that spacing. Both
+measured corner). V2.3.0 adds an idle bound: the longest capture-to-`recovered`
+time plus 100 ps. The access budget is the worst CLK→OUT at that spacing. Both
 receive one 10% margin and 50 ps rounding, as in V2.2.9:
 
 | Rows \ Cols | 32 | 64 | 128 | 256 |
 |---|---|---|---|---|
-| 32 | 6.60 / 4.15 | 7.40 / 4.80 | 8.70 / 5.75 | 14.75 / 9.95 |
-| 64 | 7.15 / 4.75 | 7.80 / 5.00 | 9.70 / 6.65 | 14.75 / 9.95 |
-| 128 | 8.90 / 6.20 | 9.20 / 6.45 | 10.05 / 7.15 | 14.75 / 10.30 |
-| 256 | 11.15 / 7.85 | 11.80 / 8.20 | 13.00 / 9.20 | 16.90 / 12.15 |
+| 32 | 6.45 / 4.15 | 6.75 / 4.40 | 7.80 / 5.15 | 14.75 / 9.95 |
+| 64 | 6.75 / 4.60 | 7.20 / 4.80 | 9.70 / 6.65 | 14.75 / 9.95 |
+| 128 | 8.00 / 5.60 | 8.30 / 5.75 | 9.70 / 6.65 | 14.75 / 10.30 |
+| 256 | 11.15 / 7.85 | 11.80 / 8.20 | 13.00 / 9.20 | 14.75 / 10.30 |
 | 512 | 14.70 / 11.15 | 16.05 / 11.70 | 19.50 / 13.45 | 25.20 / 16.20 |
 
-(clock / read deadline, ns). 64×256 and 128×256 measure 13.05 and 14.00 ns but
-are raised to 32×256's budget, because the grid must not decrease with either
-dimension.
+(clock / read deadline, ns). The grid must not decrease with either dimension,
+so 64×256, 128×128, 128×256 and 256×256 are raised to a smaller neighbour's
+budget; 128×128 (8.90 ns), 128×256 (14.00 ns) and 256×256 (14.10 ns) keep their
+own anchors as exact shapes.
+
+The `overlapped_recovery_10t` block holds the compact 10T clocks, measured on
+the 287.5 nm cell with a 6T replica:
+
+| Rows \ Cols | 32 | 64 | 128 |
+|---|---|---|---|
+| 32 | 6.50 / 4.30 | 6.70 / 4.50 | 8.00 / 5.35 |
+| 64 | 7.15 / 5.00 | 7.45 / 5.20 | 9.10 / 6.10 |
+| 128 | 8.10 / 5.75 | 8.45 / 5.95 | 9.25 / 6.45 |
+
+These apply to the nine listed shapes only. The narrowest member of a class
+has the thinnest first-read decoder reserve, so the clocks do not cover other
+shapes in the class. Other 10T shapes, or another 10T cell width, need
+`timing.mode: fixed` or `sizing.access_speedup: false`. Its baseline records
+the cell widths and replica type.
 
 The V2.2.9 `self_timed` block is unchanged except for its 512-row classes:
 512×32 / 512×64 / 512×128 are measured post-layout on the macros with the

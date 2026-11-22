@@ -406,6 +406,8 @@ def _ys(lo: float, hi: float, step: float = STEP):
 # (Bank LVS source SHA, TIME_CONTROL identity) selects the measured wiring.
 # None feeds only the left half. A pair adds right-half feeds with its
 # top VDD bus this far above its rail and its top VSS bus at the given Y.
+PERIPHERAL_BUS_MIN_COLS = 128
+_GENERIC_RIGHT_BUSES = (2100., 2750.)
 _PERIPHERAL_BUSES = {
     # 128x128
     ('91ff6ff7b19f7438263c324c52a33250b1c67e10b9eef357aaaa8db74155cc32',
@@ -417,26 +419,38 @@ _PERIPHERAL_BUSES = {
 
 
 def _peripheral_taps(g: Grid, net: str, rail_y: float, bus_y: float, first_x: float,
-                     pitch: float, columns: range, jog_layer: int, half_jog: float) -> None:
-    """Join one M4 rail to its VDD or VSS bus at the source-validated tap sites."""
+                     pitch: float, columns: range, jog_layer: int, half_jog: float,
+                     skipped: list | None = None) -> None:
+    """Join one M4 rail to its VDD or VSS bus at the source-validated tap sites.
+
+    With a `skipped` list (unmeasured frames) a blocked site is recorded and
+    left out; otherwise it is an error."""
     top = NET_LAYER[net]
+
+    def blocked(message: str) -> None:
+        if skipped is None:
+            raise ValueError(message)
+        skipped.append(message)
+
     for col in columns:
         x = first_x + col * pitch
         if not g.stack(net, x, rail_y, 4, jog_layer):
-            raise ValueError(f'Blocked {net} peripheral supply stack at {(x, rail_y)} nm')
+            blocked(f'Blocked {net} peripheral supply stack at {(x, rail_y)} nm')
+            continue
         if bus_y != rail_y:
             jog = g.box(x - half_jog, min(rail_y, bus_y) - half_jog,
                         x + half_jog, max(rail_y, bus_y) + half_jog)
             layer = f'm{jog_layer}'
             if not g.clear(layer, jog, net):
-                raise ValueError(f'Blocked {net} peripheral supply jog at {(x, rail_y)} nm')
+                blocked(f'Blocked {net} peripheral supply jog at {(x, rail_y)} nm')
+                continue
             g.draw(layer, jog, net)
         if jog_layer != top and not g.stack(net, x, bus_y, jog_layer, top):
-            raise ValueError(f'Blocked {net} upper peripheral supply stack at {(x, bus_y)} nm')
+            blocked(f'Blocked {net} upper peripheral supply stack at {(x, bus_y)} nm')
 
 
 def _peripheral_supply_buses(g: Grid, bank: dict, left: dict[str, tuple], right: dict[str, tuple],
-                           right_top: tuple[float, float] | None) -> list[dict]:
+                           right_top: tuple[float, float] | None, skipped: list | None = None) -> list[dict]:
     """Reinforce source-owned DIN/write supply rails using measured upper-metal tracks."""
     pitch = bank['core_pitch_nm']['column']
     columns = range(0, bank['cols'] // 2, MESH_PITCH)
@@ -466,12 +480,15 @@ def _peripheral_supply_buses(g: Grid, bank: dict, left: dict[str, tuple], right:
             half = STRAP[k] / 2
             for rail_y, first_x, bus_y, jog_layer in tracks:
                 if not g.strap(net, origin + 400., bus_y - half, sum(spines[net]) / 2, bus_y + half):
-                    raise ValueError(f'Blocked {side} {net} peripheral bus at {bus_y} nm')
+                    if skipped is None:
+                        raise ValueError(f'Blocked {side} {net} peripheral bus at {bus_y} nm')
+                    skipped.append(f'Blocked {side} {net} peripheral bus at {bus_y} nm')
+                    continue
                 # The left-only candidate uses an M7-pad-wide upper jog.
                 half_jog = PAD[7][0] / 2 if right_top is None else half
                 if jog_layer == 6:
                     half_jog = PAD[6][0] / 2
-                _peripheral_taps(g, net, rail_y, bus_y, origin + first_x, pitch, columns, jog_layer, half_jog)
+                _peripheral_taps(g, net, rail_y, bus_y, origin + first_x, pitch, columns, jog_layer, half_jog, skipped)
                 joins.append(dict(side=side, net=net, rail_y_nm=rail_y, bus_y_nm=bus_y, taps=len(columns)))
     return joins
 
@@ -714,6 +731,16 @@ def add_grid(b, bm: dict, left_trunks: dict, root: dict, macro_box: tuple, frame
     identity = (bm.get('source_sha256'), controller_identity)
     if bm.get('cell_type') == '10T' and identity in _PERIPHERAL_BUSES:
         report['peripheral_supply_buses'] = _peripheral_supply_buses(g, bm, left, right, _PERIPHERAL_BUSES[identity])
+    elif bm.get('cell_type') == '10T' and bm['cols'] >= PERIPHERAL_BUS_MIN_COLS:
+        # Unmeasured 10T frames (another controller or shape) get the
+        # peripheral feeds on both halves wherever the tracks are free: at
+        # 128 columns a one-ended write-supply rail let DIN_BUF sag to
+        # 0.71 VDD (FF -40 C), and a 32x128 bank fed on the left only still
+        # sagged to 0.86 VDD in the right half. The right-half bus offsets
+        # are the 256x256 measured ones; blocked taps are skipped and reported.
+        skipped = []
+        report['peripheral_supply_buses'] = _peripheral_supply_buses(g, bm, left, right, _GENERIC_RIGHT_BUSES, skipped)
+        report['peripheral_supply_skipped'] = skipped
     return report
 
 

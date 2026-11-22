@@ -147,12 +147,8 @@ class DriverSizes:
         if self.control_architecture != architecture:
             raise ValueError("Frozen driver sizes belong to a different control architecture")
         cfg = sram_config.global_config
-        if (self.cell_type == 'SRAM_10T_CELL'
-                and (self.access_speedup or self.replica_cell_type)
-                and _mapping(getattr(cfg, 'timing', {})).get('mode') != 'fixed'):
-            raise ValueError('10T diagnostic drivers require fixed diagnostic timing until post-layout qualification')
         options = _mapping(getattr(cfg, 'sizing', {}))
-        if _mapping(options.get('replica', {})).get('cell_type', '') != self.replica_cell_type:
+        if _replica_cell_type(options, cell_type, self.recovery_overlap) != self.replica_cell_type:
             raise ValueError('Frozen driver sizes belong to a different replica topology')
         if self.source == 'lookup':
             lookup = load_lookup(options.get('lookup'))
@@ -182,7 +178,8 @@ class DriverSizes:
         # Archived snapshots can still be read, but the current topology must
         # not silently add an observer or common gate to an older load budget.
         expected_access = 1.25 * max(1, ceil(self.loads.wl_load / (24.0 if self.effort_buffers else 32.0))) + 2.5
-        stages = _stage_policy(options, cfg.num_rows, cfg.num_cols, self.access_speedup, self.recovery_overlap)
+        stages = _stage_policy(options, cfg.num_rows, cfg.num_cols, self.access_speedup, self.recovery_overlap,
+                               self.cell_type)
         if self.access_speedup and any(getattr(self,name) != stages[name] for name in _COMPLETION_STAGES):
             raise ValueError('Frozen driver sizes require the current completion timing references')
         if self.recovery_overlap and self.restore_stages != stages['restore_stages']:
@@ -332,14 +329,14 @@ def _replica_reference(value: object, where: str) -> dict:
 
 
 def _recovery_overlap(options: dict, access_speedup: bool, cell_type: str, table: dict | None = None) -> bool:
-    """Only 6T defaults to its characterized compact overlap references."""
+    """6T and compact 10T default to the characterized compact overlap references."""
     if 'recovery_overlap' in options:
         value = options['recovery_overlap']
         if type(value) is not bool:
             raise ValueError('recovery_overlap must be boolean')
         return value
-    if not (cell_type == 'SRAM_6T_CELL' and access_speedup is True and options.get('compact_control') is True
-            and options.get('mode', 'lookup') == 'lookup'):
+    if not (_shared_control_cell(options, cell_type) and access_speedup is True
+            and options.get('compact_control') is True and options.get('mode', 'lookup') == 'lookup'):
         return False
     table = load_lookup(options.get('lookup')) if table is None else table
     return bool(table.get('overlapped_recovery_references'))
@@ -359,10 +356,27 @@ def _self_timed_control(options: dict, cell_type: str, mux: bool, table: dict | 
         if type(options['access_speedup']) is not bool:
             raise ValueError('access_speedup must be boolean')
         return options['access_speedup']
-    if cell_type != 'SRAM_6T_CELL' or not mux or options.get('mode', 'lookup') != 'lookup':
+    if not mux or options.get('mode', 'lookup') != 'lookup' or not _shared_control_cell(options, cell_type):
         return False
     table = load_lookup(options.get('lookup')) if table is None else table
+    if cell_type != 'SRAM_6T_CELL' and not table.get('overlapped_recovery_references'):
+        # 10T shares only the overlapped-recovery controller; without its
+        # references the compact 10T bank keeps the legacy controller.
+        return False
     return table.get('self_timed_control_architecture') == SELF_TIMED_CONTROL_ARCHITECTURE
+
+
+def _shared_control_cell(options: dict, cell_type: str) -> bool:
+    """6T arrays, and compact 10T banks, default to the shared self-timed TIME_CONTROL."""
+    return cell_type == 'SRAM_6T_CELL' or (cell_type == 'SRAM_10T_CELL' and options.get('compact_control') is True)
+
+
+def _replica_cell_type(options: dict, cell_type: str, recovery_overlap: bool) -> str:
+    """The compact 10T bank carries a physical 6T replica column; other arrays replicate their own cell."""
+    value = _mapping(options.get('replica', {})).get('cell_type', '')
+    if not value and cell_type == 'SRAM_10T_CELL' and recovery_overlap:
+        value = 'SRAM_6T_CELL'
+    return value
 
 
 def load_lookup(path=None):
@@ -472,8 +486,17 @@ def load_lookup(path=None):
             raise ValueError('Overlapped-recovery references must be a non-empty list')
         seen = set()
         for entry in references:
-            if not isinstance(entry, dict) or entry.keys() - {'max_rows', 'max_cols', *_OVERLAP_FIELDS}:
+            if not isinstance(entry, dict) or entry.keys() - {'max_rows', 'max_cols', 'replica', 'cell_overrides',
+                                                              *_OVERLAP_FIELDS}:
                 raise ValueError('Unsupported overlapped-recovery reference field')
+            overrides = entry.get('cell_overrides', {})
+            if (not isinstance(overrides, dict) or overrides.keys() - {'SRAM_6T_CELL', 'SRAM_10T_CELL'}
+                    or any(not isinstance(v, dict) or v.keys() - set(_OVERLAP_FIELDS)
+                           or any(type(n) is not int or n < 2 or n % 2 for n in v.values())
+                           for v in overrides.values())):
+                raise ValueError('Overlapped-recovery cell overrides need even stage counts per cell type')
+            if 'replica' in entry:
+                _replica_reference(entry['replica'], f"overlapped-recovery {entry.get('max_rows')}x{entry.get('max_cols')}")
             pair = (entry.get('max_rows'), entry.get('max_cols'))
             if (any(type(value) is not int for value in pair) or pair[0] not in row_bounds
                     or pair[1] not in col_bounds or pair in seen):
@@ -535,7 +558,7 @@ def lookup_classes(table, rows, cols):
 
 
 def _stage_policy(options: dict, rows: int, cols: int, access_speedup: bool = False,
-                  recovery_overlap: bool = False) -> dict:
+                  recovery_overlap: bool = False, cell_type: str = 'SRAM_6T_CELL') -> dict:
     """TIME_CONTROL fixed-delay stage counts for an array: the class table's
     `setup_stages` (row class) and `guard_stages` (column class) when the
     lookup sets them, otherwise the fixed defaults. Self-timed completion
@@ -582,6 +605,10 @@ def _stage_policy(options: dict, rows: int, cols: int, access_speedup: bool = Fa
         for field in _OVERLAP_FIELDS:
             if field in reference:
                 stages[field] = int(reference[field])
+        # The shared controller may need a longer guard for one cell (the
+        # taller 10T rows settle the decoder later); topology is unchanged.
+        for field, value in reference.get('cell_overrides', {}).get(cell_type, {}).items():
+            stages[field] = int(value)
         if 'enable_off_stages' not in reference and 'guard_stages' in reference:
             stages['enable_off_stages'] = int(reference['guard_stages'])
     if 'restore_stages' in options:
@@ -654,16 +681,19 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
     replica = dict(_mapping(options.get("replica", {})))
     if replica.keys() - {"K", "N", "matched", "cell_type"}:
         raise ValueError("replica accepts only K, N, matched and cell_type")
-    replica_cell_type = replica.get('cell_type', '')
+    replica_cell_type = _replica_cell_type(options, cell_type, recovery_overlap)
     if replica_cell_type:
         if (cell_type != 'SRAM_10T_CELL' or replica_cell_type != 'SRAM_6T_CELL'
-                or not options.get('compact_control', False)
-                or _mapping(getattr(cfg, 'timing', {})).get('mode') != 'fixed'):
-            raise ValueError('A 6T reference for 10T requires compact control and fixed diagnostic timing')
+                or not options.get('compact_control', False)):
+            raise ValueError('A 6T reference for 10T requires compact control')
     replica_default = dict(lookup.get('replica', {})) if lookup is not None else {}
     if row_class is not None and access_speedup is True:
         reference = lookup['row_classes'][-1] if row_class.get('extrapolated') else row_class
         replica_default.update(reference.get('self_timed', {}).get('replica', {}))
+    if recovery_overlap and lookup is not None:
+        # An overlapped-recovery class may retune its own replica trigger; the
+        # recovery-before-capture controller keeps the row-class reference.
+        replica_default.update(_overlap_reference(lookup, rows, cols).get('replica', {}))
     default_k = replica_default.get('K', 1)
     if access_speedup is True:
         default_k = min(default_k, rows, cols)
@@ -682,10 +712,6 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
     if any(not isinstance(value, bool) for value in
            (replica_matched, scale_decoder, effort_buffers, canonical_read, compact_control, access_speedup)):
         raise ValueError("replica.matched and circuit feature switches must be boolean")
-    if access_speedup and cell_type != 'SRAM_6T_CELL':
-        timing = _mapping(getattr(cfg, 'timing', {}))
-        if timing.get('mode') != 'fixed':
-            raise ValueError('10T completion control requires fixed diagnostic timing until post-layout qualification')
     if access_speedup and not mux:
         raise ValueError('Self-timed access requires the standard 2:1 column mux')
     architecture = COMPACT_CONTROL_ARCHITECTURE if compact_control else CONTROL_ARCHITECTURE
@@ -732,7 +758,7 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
     nand_units = round(nand_gate / 0.45e-6, 12)
     rc_input_units = (_positive('pi_cap', context.get('pi_cap', _RULES['peripheral_rc_cap_f'])) / _RULES['unit_inverter_cap_f']
                       if context.get('w_rc', False) else 0.0)
-    stages = _stage_policy(options, rows, cols, access_speedup, recovery_overlap)
+    stages = _stage_policy(options, rows, cols, access_speedup, recovery_overlap, cell_type)
     guard_stages = options.get('precharge_guard_stages', stages['wordline_off_stages'])
     if type(guard_stages) is not int or guard_stages < 0 or guard_stages % 2:
         raise ValueError('precharge_guard_stages must be a nonnegative even integer')

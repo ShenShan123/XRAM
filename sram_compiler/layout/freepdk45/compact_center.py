@@ -928,6 +928,15 @@ _10T_32_FRAMES = {
 }
 
 
+# Recorded routed 10T frames per shape, smallest first, tried for controllers
+# without an exact entry above before the generic frame search.
+_10T_SHAPE_FRAMES = {
+    (32, 32): ((3400., 0., 1700.), (3400., 0., 2200.)),
+    (64, 64): ((3500., 0., 7000.),),
+    (256, 256): ((0., 4500., 8000.),),
+}
+
+
 def _source_area_frame(component: Component, rows: int, cols: int, ten: bool,
                        bank_identity: str = '') -> Optional[tuple[float, float, float]]:
     if ten:
@@ -957,8 +966,8 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
     bm = json.loads((bank_dir / 'layout.json').read_text())
     tc = read_component(deck, 'XTIME_CONTROL', allow_passives=True)
     share_completion, completion_source_order, _ = _centre_policy(tc, source.rows, source.cols)
-    recipe = _source_area_frame(tc, source.rows, source.cols, bm.get('cell_type') == '10T',
-                                bm['schematic_identity'])
+    ten = bm.get('cell_type') == '10T'
+    recipe = _source_area_frame(tc, source.rows, source.cols, ten, bm['schematic_identity'])
     if recipe is not None:
         pad, gap, extra = recipe
         if pad or extra:
@@ -966,6 +975,20 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
             build_bank(deck, bank_dir, core_x=bm['array_origin_nm'][0]+pad+extra if extra else None,
                        controller_channel=True, decoder_pad=pad)
         return build(deck, output, bank_dir, gap)
+    for pad, gap, extra in (_10T_SHAPE_FRAMES.get((source.rows, source.cols), ()) if ten else ()):
+        # A changed 10T controller first tries the routed frames recorded for
+        # its shape; the generic frame search remains the fallback.
+        shutil.rmtree(bank_dir)
+        build_bank(deck, bank_dir, core_x=bm['array_origin_nm'][0]+pad+extra if extra else None,
+                   controller_channel=True, decoder_pad=pad)
+        try:
+            return build(deck, output, bank_dir, gap)
+        except RoutingError as error:
+            print(f'MACRO recorded 10T frame pad {pad:.0f} gap {gap:.0f} extra {extra:.0f} did not route ({error}); '
+                  'generic frame search', flush=True)
+        shutil.rmtree(bank_dir)
+        build_bank(deck, bank_dir, controller_channel=True)
+        bm = json.loads((bank_dir / 'layout.json').read_text())
     _, _, rs = _register_slot(new_layout(), deck)
     width = snap(min(bm['control_trunks_nm'].values()) - TRUNK_GAP - bm['decoder_bbox_nm'][0] - FRAME_X)
     ceiling = int((bm['array_origin_nm'][1] - 460. - TOP_GAP) // GRID) * GRID

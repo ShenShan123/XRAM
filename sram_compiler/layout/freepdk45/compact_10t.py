@@ -6,8 +6,7 @@ mirror in both axes and share boundary contacts. M2 carries BL/BLB and VDD,
 M3 carries WL and local cross-coupling, and isolated M4 routes drive the
 feedback gates from their own storage nodes. Wells are tied in array straps.
 
-This view requires the explicitly approved 287.5 nm PD candidate. The
-released 287 nm sizing and simulation RC/timing policy are not changed.
+This view requires the 287.5 nm PD width, the YAML default since V2.3.0.
 """
 from __future__ import annotations
 

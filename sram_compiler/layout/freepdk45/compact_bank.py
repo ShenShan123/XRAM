@@ -447,7 +447,6 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
                     external_pins=pins, waveform_validation='not run', defaults_promotable=False)
     if ten:
         metadata.update(candidate='10T_PD287p5', release_qualified=False,
-                        sizing_exception=dict(device='PD', released_width_nm=287., candidate_width_nm=287.5),
                         replica_placement='side column and upper load row with native 6T well straps and frozen source devices')
     rx, ry = core.rwl_riser
     tracks = decoder.wlen_tracks

@@ -19,7 +19,9 @@ SRAM_10T_CELL:
       # V2.1.5: pd 由 2.05e-07 加宽到 2.87e-07。10T 下拉是两个串联 NMOS，读扰动凸起
       # 是读电流乘以两倍的 6T 下拉电阻；加宽后凸起与 6T 相当，512 行 10T 时钟由 14 ns
       # 降到 10 ns。见 docs/design/timing/TIMING_10T_BUDGET_V2_1_5.md
-      value: [2.87e-07, 1.35e-07, 1.35e-07]    # 默认值  pd默认287nm, pg默认135nm, fd默认135nm
+      # V2.3.0: pd 287 nm -> 287.5 nm, matching the compact 10T layout cell, on which the
+      # 10T clocks are measured (docs/design/timing/GUARD_TRIM_V2_3_0.md).
+      value: [2.875e-07, 1.35e-07, 1.35e-07]    # 默认值  pd默认287.5nm, pg默认135nm, fd默认135nm
       value_sweep: [[9.1e-08, 9.2e-08, 9.3e-08], [1.351e-07, 1.352e-07, 1.353e-07], [1.351e-07, 1.352e-07, 1.353e-07]] # 参数扫描向量
       description: "0:Pull-down MOS width, 1:Pass MOS width, 2:Feed-forward MOS width / 0:下拉, 1:传输, 2:前馈NMOS晶体管宽度"
     length: # 这个版本先使用同一个沟道长度 / In this version, we use a unified gate length

@@ -1,5 +1,11 @@
 # Characterisation and diagnostic data
 
+The [V2.3.0 guard-sizing evidence](GUARD_TRIM_V2_3_0.json) backs the released
+clocks in the [guard-sizing record](../design/timing/GUARD_TRIM_V2_3_0.md). For
+19 6T and 10T classes it holds the physical receipts, stage counts, controller
+MOS, recomputed budgets, worst margins against the trim floors, stalled-stream
+results and every confirmation case with its hashes.
+
 The [V2.3.0 FineSim study](../design/timing/OVERLAPPED_RECOVERY_V2_3_0.md) links the
 per-geometry clocks and access verdicts. The original
 [10T overlap receipts](OVERLAPPED_RECOVERY_10T_V2_3_0.json) and
