@@ -69,12 +69,14 @@ def run(cmd: list[str], cwd: Path, log: str, e: dict) -> int:
         return subprocess.run(cmd, cwd=cwd, env=e, stdout=f, stderr=subprocess.STDOUT).returncode
 
 
-def drc(gds: Path, top: str, out: Path, pdk_dir: Path) -> dict:
+def drc(gds: Path, top: str, out: Path, pdk_dir: Path, flat: bool = False) -> dict:
+    """flat=True for blocks of library standard cells: their per-cell fins differ in length, which the
+    deck's hierarchical FIN.S.1 check reports (DRM note on FIN.S.1); flat runs see one merged grating."""
     out.mkdir(parents=True, exist_ok=False)
     renamed_gds(gds, top, out / 'test.gds', 'TOPCELL')
     deck = rules(pdk_dir, 'drc')
     (out / 'runset').write_text(f'DRC MAXIMUM RESULTS ALL\nINCLUDE "{deck}"\n')
-    rc = run(['calibre', '-drc', '-hier', 'runset'], out, 'drc.log', env(pdk_dir))
+    rc = run(['calibre', '-drc', *([] if flat else ['-hier']), 'runset'], out, 'drc.log', env(pdk_dir))
     report = out / 'drc_report'
     if rc or not report.exists():
         raise RuntimeError(f'Calibre DRC failed (rc={rc}); see {out / "drc.log"}')
@@ -82,7 +84,7 @@ def drc(gds: Path, top: str, out: Path, pdk_dir: Path) -> dict:
     counts = {m[1]: int(m[2]) for m in re.finditer(r'RULECHECK (\S+) \.+ TOTAL Result Count = (\d+)', text)}
     total = re.search(r'TOTAL DRC Results Generated:\s+(\d+)', text)
     checks = re.search(r'TOTAL DRC RuleChecks Executed:\s+(\d+)', text)
-    res = dict(tool='calibre drc', deck=str(deck), deck_sha256=sha256(deck), top=top,
+    res = dict(tool='calibre drc' + (' (flat)' if flat else ' -hier'), deck=str(deck), deck_sha256=sha256(deck), top=top,
                rulechecks=int(checks[1]) if checks else None, total=int(total[1]) if total else None,
                violations={k: v for k, v in counts.items() if v})
     (out / 'drc.json').write_text(json.dumps(res, indent=1) + '\n')
@@ -154,11 +156,12 @@ def main():
     ap.add_argument('out', type=Path)
     ap.add_argument('--pdk-dir', type=Path, default=os.environ.get('ASAP7_PDK_DIR'))
     ap.add_argument('--cdl', type=Path)
+    ap.add_argument('--flat', action='store_true', help='flat DRC (standard-cell blocks)')
     args = ap.parse_args()
     if args.pdk_dir is None:
         ap.error('--pdk-dir or ASAP7_PDK_DIR is required')
     if args.kind == 'drc':
-        res = drc(args.gds, args.top, args.out, args.pdk_dir.resolve())
+        res = drc(args.gds, args.top, args.out, args.pdk_dir.resolve(), flat=args.flat)
     elif args.kind == 'lvs':
         res = lvs(args.gds, args.top, args.cdl, args.out, args.pdk_dir.resolve())
     else:

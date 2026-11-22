@@ -117,9 +117,16 @@ points.
 
 - **Supply nets need a grid.** VDD runs per row on M1 and VSS per column on M2;
   the macro grid must strap them. The test arrays join them by name only.
-- **Bank edges still to come:** the decoder, column periphery and replica
-  column will replace the test arrays' bottom/top GCUT bands. The tap column
-  is the left/right array edge.
+- **Bank edges still to come:** bit lines run along x, so the column
+  periphery (precharge, mux, sense, write) sits beyond the left/right tap
+  columns. Its pitch is 270 nm per bit column, 540 nm per 2:1 pair. Word-line
+  drivers and the decoder replace the bottom/top GCUT bands, at 108 nm (two
+  gate tracks) per word line.
+- **Tap rules:** the test arrays draw SRAMDRC and SRAMVT over the tap columns
+  and the gate-end ring, so the taps are checked under the SRAM-relaxed rules.
+  Periphery outside the array must use the standard rules, without those
+  markers.
+- **Extraction corner:** the extraction uses the deck's typical-corner RC only.
 - **Mismatch:** the transient check is nominal, with no local mismatch.
 
 ## Evidence

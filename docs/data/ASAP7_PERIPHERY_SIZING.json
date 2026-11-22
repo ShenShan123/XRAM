@@ -1,0 +1,391 @@
+{
+ "scope": "Stage 3a of the FreePDK45 -> ASAP7 transfer: periphery sizing in fins (FineSim schematic slices, ideal PWL controls); first periphery layout cell and standard-cell qualification. No macro waveform or clock claimed.",
+ "periphery_vt": "rvt",
+ "sigma1_v": 0.03,
+ "dv_req_v": 0.1,
+ "weak_target_cell_sigma": 3,
+ "pvt": [
+  "TT/25/0.70",
+  "SS/-40/0.63",
+  "SS/125/0.63",
+  "FF/-40/0.77",
+  "FF/125/0.77",
+  "SF/-40/0.63 (synthetic)",
+  "FS/125/0.63 (synthetic)"
+ ],
+ "fixed_sizes": {
+  "wd_in": "1/1",
+  "mux_tg": "2/2",
+  "select_inverter": "1/1",
+  "sa": "latch 8 / load 4 / pass 6 / footer 8"
+ },
+ "sa_offset": [
+  {
+   "fins": {
+    "nl": 2,
+    "np": 1,
+    "npass": 2
+   },
+   "sigma_os_mv": 31.75,
+   "sensitivities": {
+    "m1": -1.0,
+    "m2": 0.1,
+    "m3": 1.0999999999999999,
+    "m4": 0.0,
+    "m5": 0.0,
+    "m6": 0.1
+   }
+  },
+  {
+   "fins": {
+    "nl": 4,
+    "np": 2,
+    "npass": 3
+   },
+   "sigma_os_mv": 22.47,
+   "sensitivities": {
+    "m1": -1.0,
+    "m2": 0.1,
+    "m3": 1.0999999999999999,
+    "m4": 0.0,
+    "m5": 0.0,
+    "m6": 0.1
+   }
+  },
+  {
+   "fins": {
+    "nl": 6,
+    "np": 3,
+    "npass": 4
+   },
+   "sigma_os_mv": 18.91,
+   "sensitivities": {
+    "m1": -1.1,
+    "m2": 0.1,
+    "m3": 0.9999999999999998,
+    "m4": -0.2,
+    "m5": -0.2,
+    "m6": 0.1
+   }
+  },
+  {
+   "fins": {
+    "nl": 8,
+    "np": 4,
+    "npass": 6
+   },
+   "sigma_os_mv": 16.35,
+   "sensitivities": {
+    "m1": -1.1,
+    "m2": 0.1,
+    "m3": 0.9999999999999998,
+    "m4": -0.2,
+    "m5": -0.2,
+    "m6": 0.1
+   }
+  }
+ ],
+ "row_classes": [
+  {
+   "rows": 16,
+   "t_dev_ps": 40,
+   "min_split_mv": 115.7,
+   "wd_out": 3,
+   "t_write_max_ps": 28.1,
+   "pre": 3,
+   "restore_min_vdd": 0.964,
+   "iterations": 3
+  },
+  {
+   "rows": 32,
+   "t_dev_ps": 50,
+   "min_split_mv": 103.6,
+   "wd_out": 4,
+   "t_write_max_ps": 35.6,
+   "pre": 4,
+   "restore_min_vdd": 0.973,
+   "iterations": 2
+  },
+  {
+   "rows": 64,
+   "t_dev_ps": 80,
+   "min_split_mv": 112.5,
+   "wd_out": 4,
+   "t_write_max_ps": 70.5,
+   "pre": 4,
+   "restore_min_vdd": 0.971,
+   "iterations": 2
+  },
+  {
+   "rows": 128,
+   "t_dev_ps": 130,
+   "min_split_mv": 107.5,
+   "wd_out": 6,
+   "t_write_max_ps": 103.2,
+   "pre": 6,
+   "restore_min_vdd": 0.98,
+   "iterations": 3
+  }
+ ],
+ "wordline_driver": {
+  "16": [
+   {
+    "nand": "2/2",
+    "inv": "2/4",
+    "worst_far_rise_ps": 48.106
+   }
+  ],
+  "pick_16": {
+   "nand": "2/2",
+   "inv": "2/4"
+  },
+  "32": [
+   {
+    "nand": "2/2",
+    "inv": "2/4",
+    "worst_far_rise_ps": 96.06
+   },
+   {
+    "nand": "2/3",
+    "inv": "3/6",
+    "worst_far_rise_ps": 70.05600000000001
+   },
+   {
+    "nand": "3/4",
+    "inv": "4/8",
+    "worst_far_rise_ps": 54.687
+   },
+   {
+    "nand": "4/6",
+    "inv": "6/12",
+    "worst_far_rise_ps": 41.294999999999995
+   }
+  ],
+  "pick_32": {
+   "nand": "4/6",
+   "inv": "6/12"
+  },
+  "64": [
+   {
+    "nand": "2/2",
+    "inv": "2/4",
+    "worst_far_rise_ps": NaN
+   },
+   {
+    "nand": "2/3",
+    "inv": "3/6",
+    "worst_far_rise_ps": 129.91
+   },
+   {
+    "nand": "3/4",
+    "inv": "4/8",
+    "worst_far_rise_ps": 128.11
+   },
+   {
+    "nand": "4/6",
+    "inv": "6/12",
+    "worst_far_rise_ps": 104.08
+   },
+   {
+    "nand": "6/8",
+    "inv": "8/16",
+    "worst_far_rise_ps": 92.453
+   },
+   {
+    "nand": "8/12",
+    "inv": "12/24",
+    "worst_far_rise_ps": 78.45700000000001
+   },
+   {
+    "nand": "11/16",
+    "inv": "16/32",
+    "worst_far_rise_ps": 73.609
+   },
+   {
+    "nand": "16/24",
+    "inv": "24/48",
+    "worst_far_rise_ps": 68.269
+   },
+   {
+    "nand": "2/2",
+    "inv": "2/4",
+    "worst_far_rise_ps": 210.34
+   },
+   {
+    "nand": "2/3",
+    "inv": "3/6",
+    "worst_far_rise_ps": 154.84
+   },
+   {
+    "nand": "3/4",
+    "inv": "4/8",
+    "worst_far_rise_ps": 128.11
+   },
+   {
+    "nand": "4/6",
+    "inv": "6/12",
+    "worst_far_rise_ps": 104.08
+   },
+   {
+    "nand": "6/8",
+    "inv": "8/16",
+    "worst_far_rise_ps": 92.453
+   },
+   {
+    "nand": "8/12",
+    "inv": "12/24",
+    "worst_far_rise_ps": 78.45700000000001
+   },
+   {
+    "nand": "11/16",
+    "inv": "16/32",
+    "worst_far_rise_ps": 73.609
+   },
+   {
+    "nand": "16/24",
+    "inv": "24/48",
+    "worst_far_rise_ps": 68.269
+   }
+  ],
+  "128": [
+   {
+    "nand": "2/2",
+    "inv": "2/4",
+    "worst_far_rise_ps": NaN
+   },
+   {
+    "nand": "2/3",
+    "inv": "3/6",
+    "worst_far_rise_ps": NaN
+   },
+   {
+    "nand": "3/4",
+    "inv": "4/8",
+    "worst_far_rise_ps": NaN
+   },
+   {
+    "nand": "4/6",
+    "inv": "6/12",
+    "worst_far_rise_ps": NaN
+   },
+   {
+    "nand": "6/8",
+    "inv": "8/16",
+    "worst_far_rise_ps": NaN
+   },
+   {
+    "nand": "8/12",
+    "inv": "12/24",
+    "worst_far_rise_ps": NaN
+   },
+   {
+    "nand": "11/16",
+    "inv": "16/32",
+    "worst_far_rise_ps": NaN
+   },
+   {
+    "nand": "16/24",
+    "inv": "24/48",
+    "worst_far_rise_ps": NaN
+   },
+   {
+    "nand": "2/2",
+    "inv": "2/4",
+    "worst_far_rise_ps": 508.2
+   },
+   {
+    "nand": "2/3",
+    "inv": "3/6",
+    "worst_far_rise_ps": 397.34999999999997
+   },
+   {
+    "nand": "3/4",
+    "inv": "4/8",
+    "worst_far_rise_ps": 353.82000000000005
+   },
+   {
+    "nand": "4/6",
+    "inv": "6/12",
+    "worst_far_rise_ps": 310.21999999999997
+   },
+   {
+    "nand": "6/8",
+    "inv": "8/16",
+    "worst_far_rise_ps": 288.31
+   },
+   {
+    "nand": "8/12",
+    "inv": "12/24",
+    "worst_far_rise_ps": 269.44
+   },
+   {
+    "nand": "11/16",
+    "inv": "16/32",
+    "worst_far_rise_ps": 266.21999999999997
+   },
+   {
+    "nand": "16/24",
+    "inv": "24/48",
+    "worst_far_rise_ps": 263.19
+   }
+  ]
+ },
+ "precharge_cell": {
+  "drc": {
+   "tool": "calibre drc (flat)",
+   "deck_sha256": "1929e51ea03ae87296483fce6aa5755ab54049dbca159927d916dc4373924765",
+   "top": "PRE_TEST",
+   "rulechecks": 334,
+   "total": 0,
+   "violations": {}
+  },
+  "lvs": {
+   "tool": "calibre lvs",
+   "deck_sha256": "3b5a5a3b07de5c46798ae4c820816742591001d96f0ab85e58a5a3d06476ad4b",
+   "top": "PRE_TEST",
+   "verdict": "CORRECT",
+   "virtual_connect": [
+    "VDD",
+    "VSS"
+   ]
+  }
+ },
+ "stdcell_qualification": {
+  "drc_flat_results": 0,
+  "drc_hier": "FIN.S.1 x3 (per-cell fin lengths)",
+  "lvs": "CORRECT",
+  "cells": [
+   "TAPCELL",
+   "INVx1",
+   "NAND2xp33",
+   "NOR2xp33",
+   "BUFx2",
+   "DFFHQNx1"
+  ],
+  "library": "asap7sc7p5t_28 @ f970bd3 (R)"
+ },
+ "bitline_rc_per_cell": {
+  "r_ohm": 25.0,
+  "c_wire_f": 5e-17
+ },
+ "wordline_rc_per_cell": {
+  "r_ohm": 63.0,
+  "c_wire_f": 1.65e-16
+ },
+ "tool_sha256": {
+  "bitcell_char.py": "d38aeff2c8fc40268b62494dd37505ca8d8efefff49dfc65e032f20a18502a6d",
+  "class_size.py": "65fac7dfe80f62c925d18004aafcad1d1aa1525f4b2e49f8ba7804f526d53a48",
+  "colslice.py": "e57ace970095452f01b6c56cc80d040e2f8aeccd9d07ff1940fb2e059c6c646d",
+  "rowslice.py": "8b467d734be6365b924aa72f8ca1c18b0de8587361904229de7a525cf760e0bf",
+  "sa_offset.py": "57a2232c2c272514acbadb3eaf4b10da4d2e664316b524887cccc248c6bf80f2"
+ },
+ "code_sha256": {
+  "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "bitcell.py": "f4f259cf00ecac50b2361c1897fc7d40fdc048c99552120344ff66cccd5525b1",
+  "lib.py": "11c4423184def5f14b8a229226eb40006591edebe56a5f9897bc01b554ac3745",
+  "periph.py": "f5b9cf4b2fc0918bf0fbb93f088b20d400bd05ee70186eb2cfd1955abef209c4",
+  "verify.py": "75c984cf306e12a0ec1378fce59633decc9e185bb94a751cd9d0a36071ccf2d5"
+ },
+ "solver": "FineSim V-2023.12-SP1",
+ "calibre": "2025.1_16.10 with the official ASAP7 r1p7 decks"
+}
