@@ -8,6 +8,8 @@ The [stage-1 record](../design/asap7/BITCELL_SIZING_ASAP7.md) links the
 [per-candidate table](ASAP7_BITCELL_SIZING.csv) and the
 [provenance, single-cell write trips and sensitivities](ASAP7_BITCELL_SIZING.json)
 (FineSim DC; synthetic FS/SF; assumed 30 mV single-fin sigma).
+The [stage-2 layout evidence](ASAP7_BITCELL_LAYOUT.json) holds the official-deck DRC/LVS/xACT results,
+per-cell parasitics and the post-layout write/read transients.
 
 ## V2.2.9 self-timed access
 

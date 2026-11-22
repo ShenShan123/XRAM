@@ -1,0 +1,232 @@
+{
+ "scope": "ASAP7 122 bitcell layout, stage 2 of the FreePDK45 -> ASAP7 transfer. Test arrays with tap edge columns; no macro, no supply grid.",
+ "cell": {
+  "name": "SRAM6T_122",
+  "width_nm": 108,
+  "height_nm": 270,
+  "area_um2": 0.02916,
+  "fins": "PU 1 / PG 2 / PD 2",
+  "vt": "SRAMVT (pmos_sram/nmos_sram in LVS)"
+ },
+ "edge_tap_column": {
+  "width_nm": 162,
+  "contents": "3 dummy gates, P+ substrate taps to an M2 VSS line, N+ well taps to the row VDD M1 lines"
+ },
+ "calibre": {
+  "version": "2025.1_16.10",
+  "decks": "official ASAP7 r1p7 (encrypted; verified upstream on 2017.4_19.14)",
+  "drc_deck_sha256": "1929e51ea03ae87296483fce6aa5755ab54049dbca159927d916dc4373924765",
+  "lvs_deck_sha256": "3b5a5a3b07de5c46798ae4c820816742591001d96f0ab85e58a5a3d06476ad4b",
+  "pex_deck_sha256": "031c6ad36195b5a01a1126ffe92d012146419eb2d776af46a760559133a581a9",
+  "environment": "PDK_DIR, pdk_path, VAR_M4_YOFFSET=VAR_M5_XOFFSET=VAR_M6_YOFFSET=VAR_M7_XOFFSET=0"
+ },
+ "arrays": {
+  "4x4": {
+   "drc_rulechecks": 334,
+   "drc_results": 0,
+   "drc_violations": {},
+   "lvs": "CORRECT",
+   "lvs_virtual_connect": [
+    "VDD",
+    "VSS"
+   ],
+   "gds_sha256": "cc4156a35520a0b384c49276c00322b8eb1c18fa2565664e2e52c2a766a4220c"
+  },
+  "3x5": {
+   "drc_rulechecks": 334,
+   "drc_results": 0,
+   "drc_violations": {},
+   "lvs": "CORRECT",
+   "lvs_virtual_connect": [
+    "VDD",
+    "VSS"
+   ],
+   "gds_sha256": "2f2f1386fec218a46caffc5d3164d5b9599a6882b24203e5e076c08844f0b44c"
+  },
+  "8x8": {
+   "drc_rulechecks": 334,
+   "drc_results": 0,
+   "drc_violations": {},
+   "lvs": "CORRECT",
+   "lvs_virtual_connect": [
+    "VDD",
+    "VSS"
+   ],
+   "gds_sha256": "fe60c7b6f7667091efb73f64f49fb3ce52c7f3529c4025f4e31515711d2d9df5"
+  }
+ },
+ "pex_8x8": {
+  "mode": "xACT 3D, -rcc (R + C + coupling C)",
+  "lvs": "CORRECT",
+  "per_cell_f": {
+   "wl_wire": 1.6499999999999997e-16,
+   "bl_wire": 5.368749999999999e-17,
+   "blb_wire": 4.612499999999999e-17,
+   "storage_node": 1.927499999999999e-16
+  },
+  "note": "wiring and contact capacitance only; device gate/junction capacitance stays in the BSIM-CMG cards. BL vs BLB differ because the 8-cell BL has an extra edge contact.",
+  "nets": {
+   "WL0": {
+    "total_f": 1.32e-15,
+    "coupling_f": 1.01e-15
+   },
+   "WL1": {
+    "total_f": 1.32e-15,
+    "coupling_f": 1.04e-15
+   },
+   "WL2": {
+    "total_f": 1.32e-15,
+    "coupling_f": 1.04e-15
+   },
+   "WL3": {
+    "total_f": 1.32e-15,
+    "coupling_f": 1.04e-15
+   },
+   "WL4": {
+    "total_f": 1.32e-15,
+    "coupling_f": 1.04e-15
+   },
+   "WL5": {
+    "total_f": 1.32e-15,
+    "coupling_f": 1.04e-15
+   },
+   "WL6": {
+    "total_f": 1.32e-15,
+    "coupling_f": 1.04e-15
+   },
+   "WL7": {
+    "total_f": 1.32e-15,
+    "coupling_f": 1.01e-15
+   },
+   "BL0": {
+    "total_f": 4.28e-16,
+    "coupling_f": 3.01e-16
+   },
+   "BLB0": {
+    "total_f": 3.69e-16,
+    "coupling_f": 2.99e-16
+   },
+   "BLB1": {
+    "total_f": 3.69e-16,
+    "coupling_f": 2.99e-16
+   },
+   "BL1": {
+    "total_f": 4.3e-16,
+    "coupling_f": 3.02e-16
+   },
+   "BL2": {
+    "total_f": 4.3e-16,
+    "coupling_f": 3.02e-16
+   },
+   "BLB2": {
+    "total_f": 3.69e-16,
+    "coupling_f": 2.99e-16
+   },
+   "BLB3": {
+    "total_f": 3.69e-16,
+    "coupling_f": 2.99e-16
+   },
+   "BL3": {
+    "total_f": 4.3e-16,
+    "coupling_f": 3.02e-16
+   },
+   "BL4": {
+    "total_f": 4.3e-16,
+    "coupling_f": 3.02e-16
+   },
+   "BLB4": {
+    "total_f": 3.69e-16,
+    "coupling_f": 2.99e-16
+   },
+   "BLB5": {
+    "total_f": 3.69e-16,
+    "coupling_f": 2.99e-16
+   },
+   "BL5": {
+    "total_f": 4.3e-16,
+    "coupling_f": 3.02e-16
+   },
+   "BL6": {
+    "total_f": 4.3e-16,
+    "coupling_f": 3.02e-16
+   },
+   "BLB6": {
+    "total_f": 3.69e-16,
+    "coupling_f": 2.99e-16
+   },
+   "BLB7": {
+    "total_f": 3.69e-16,
+    "coupling_f": 2.99e-16
+   },
+   "BL7": {
+    "total_f": 4.28e-16,
+    "coupling_f": 3.01e-16
+   }
+  }
+ },
+ "transient_check": {
+  "netlists": [
+   "schematic (source CDL)",
+   "xACT 8x8 netlist"
+  ],
+  "cell": "X0_0",
+  "cbl_f": 6e-15,
+  "drivers": "LVT precharge PMOS nfin 4 on BL0/BLB0, LVT write NMOS nfin 4 on BL0, ideal WL pulses (20 ps edges)",
+  "results": {
+   "pex_FF_125_0.77": {
+    "t_write": 9.3321e-12,
+    "bl_50": 0.46924,
+    "bl_100": 0.18892,
+    "t_split": 2.0658e-11,
+    "q_end": 2.9789e-06
+   },
+   "pex_SS_-40_0.63": {
+    "t_write": 1.39e-11,
+    "bl_50": 0.52859,
+    "bl_100": 0.4046,
+    "t_split": 4.9439e-11,
+    "q_end": -9.7525e-07
+   },
+   "pex_TT_25_0.70": {
+    "t_write": 1.0918e-11,
+    "bl_50": 0.50806,
+    "bl_100": 0.29452,
+    "t_split": 2.9551e-11,
+    "q_end": 1.5853e-07
+   },
+   "sch_FF_125_0.77": {
+    "t_write": 7.0997e-12,
+    "bl_50": 0.44816,
+    "bl_100": 0.16529,
+    "t_split": 1.9402e-11,
+    "q_end": -1.6194e-05
+   },
+   "sch_SS_-40_0.63": {
+    "t_write": 1.0135e-11,
+    "bl_50": 0.51941,
+    "bl_100": 0.38849,
+    "t_split": 4.6029e-11,
+    "q_end": 2.0036e-06
+   },
+   "sch_TT_25_0.70": {
+    "t_write": 8.3805e-12,
+    "bl_50": 0.49387,
+    "bl_100": 0.27036,
+    "t_split": 2.786e-11,
+    "q_end": 8.9549e-07
+   }
+  },
+  "solver": "FineSim V-2023.12-SP1"
+ },
+ "code_sha256": {
+  "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "bitcell.py": "f4f259cf00ecac50b2361c1897fc7d40fdc048c99552120344ff66cccd5525b1",
+  "lib.py": "11c4423184def5f14b8a229226eb40006591edebe56a5f9897bc01b554ac3745",
+  "verify.py": "ba30004a94ae35bbbd324c17b9454bcf5858054a95b7e95e83805b904e9d7657"
+ },
+ "commands": [
+  "python -c \"from sram_compiler.layout.asap7 import bitcell as bc; ly,top=bc.make_test_array(8,8); ly.write(...)\"",
+  "python -m sram_compiler.layout.asap7.verify {drc|lvs|pex} array8x8.gds SRAM6T_122_ARRAY_8x8 OUT --pdk-dir $ASAP7_PDK_DIR [--cdl array8x8.cdl]",
+  "python -m dev.asap7.cell_tran NETLIST TOP 8 8 OUT --pdk-dir $ASAP7_PDK_DIR --corner C --temp T --vdd V --cbl 6e-15"
+ ]
+}

@@ -16,6 +16,7 @@ FreePDK45 → ASAP7 (7 nm FinFET) on `feat/asap7-transfer`, in stages: bitcell s
 read/write periphery, TIME_CONTROL.
 
 - [Stage 1: 6T bitcell sizing (122, SRAM Vt)](asap7/BITCELL_SIZING_ASAP7.md)
+- [Stage 2: 122 bitcell layout, tap edge, DRC/LVS/xACT](asap7/BITCELL_LAYOUT_ASAP7.md)
 
 ## Layout
 
