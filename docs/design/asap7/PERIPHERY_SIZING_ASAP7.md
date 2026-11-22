@@ -7,8 +7,9 @@ the [122 cell](BITCELL_SIZING_ASAP7.md) and its
 
 Everything here comes from FineSim schematic slices driven by ideal PWL
 controls. TIME_CONTROL is stage 4, so no clock, period or macro waveform is
-claimed. The 32-row class is the closed target; other classes are labelled as
-estimates.
+claimed. The 32-row class is the target class: sized in schematic with ideal
+controls, with one of its five periphery cells drawn. Other classes are
+labelled as estimates.
 
 Topologies are unchanged from `sram_compiler/subcircuits`:
 - `PRECHARGE`: M1–M3 on `PREB`.
@@ -40,8 +41,8 @@ The read target is therefore **ΔV_req = 100 mV** at the sense-amp inputs.
   (25 Ω and 50 aF per cell on BL/BLB).
 - **Target cell:** the far cell, with PG_L and PD_L weakened by 3σ
   (3·30/√2 mV), so read 0 tests a slow cell.
-- **Other cells:** they store the complement, so their leakage works against
-  the read.
+- **Other cells:** they store 1. For read 0 that is the complement, so their
+  leakage works against the read. Read 1 does not test that case.
 - **Periphery:** the full periphery is included; all columns are written
   together, as in the compiler.
 - **Sequence:** precharge → write 0 → precharge → read 0 → precharge →
@@ -98,6 +99,15 @@ The other blocks are the same in every row class above:
 | Select inverter | 1 / 1 |
 | SA latch / load / pass / footer | 8 / 4 / 6 / 8 |
 
+- **Provisional sizes:** the write driver (4/4) and the mux (2/2) are
+  provisional until two checks run:
+  1. **Write margin:** measure the far-end BL level when the word line
+     closes, against the 152 mV trip minus kσ (σ ≈ 27 mV), on a cell with a
+     weak PG and a strong PU. The slice so far only checks that Q flips, and on
+     a cell weakened for read.
+  2. **Read recovery:** run read → precharge → read of opposite data, and
+     measure SAQ−SAQB when ISO closes. Every read in the slice follows two
+     precharge phases, and the 2-fin mux was chosen on read split alone.
 - **Mux:** a 4-fin mux gives a 100 mV split at 32 rows, the 2-fin mux 104 mV.
   The smaller gate adds less bit-line load and its resistance does not limit
   the read.
@@ -113,7 +123,7 @@ The other blocks are the same in every row class above:
 | 128 | – | – | 310 ps at 6/12 → 263 ps at 24/48 (floor) | **wire-limited** |
 
 From 64 cells up, the word line's own RC sets the rise, whatever the driver:
-63 Ω and ~370 fF per cell, wire plus two 2-fin PG gates. A 256-cell line is
+63 Ω and ~370 aF per cell, wire plus two 2-fin PG gates. A 256-cell line is
 about 16 kΩ·95 fF. These classes need a strapped (upper-metal) or split word
 line, which is a cell-metal change. The 512-row bit line (12.8 kΩ, ~41 fF of
 wire) needs the same review.
@@ -135,6 +145,15 @@ wire) needs the same review.
   opposite selects, and the BLB M1 track crowds the P-side gate contacts. The
   planned layout uses single-fin finger pairs with cut gates, gate contacts
   outside the N–P gap, and BL/BLB lifted to M3 in the periphery.
+- **Array abutment not checked yet.** Periphery rows mirror about axes 13.5 nm
+  from the array columns' axes. A mirrored (odd) row therefore needs BL/BLB at
+  row-frame 48–66 / 177–195, where the precharge BL contact would meet its
+  PREB LIG, so odd rows need a cell variant.
+- **SRAMDRC edge:** the rows' LIG rails must also stop short of the tap
+  column's SRAMDRC marker. Outside LIG, LISD and ACTIVE may not touch it.
+- **Next check:** 2 word lines × 2 columns, the tap column, two precharge rows
+  and the BL/BLB wiring, then DRC and LVS. No further periphery cell is drawn
+  until this passes.
 
 ## Not done in stage 3 (open)
 

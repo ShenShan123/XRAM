@@ -3,8 +3,11 @@
 Row frame: 270 nm tall, fins at 13.5 + 27 k, VSS rail (M1 + LIG) at y = 0, VDD rail at y = 270, gates at
 x = 27 + 54 j, source/drain columns at x = 54 i, dummy gates at the cell edges (the library's convention, so
 the cells abut library cells). Rows are mirrored like the array columns; a periphery row sits at array-column
-frame y - 13.5, so its fins continue the array's fin grating. The array's bit lines arrive on M1 at row-frame
-y = 75..93 (BL) and 204..222 (BLB) and leave each cell at its right edge (towards the array).
+frame y - 13.5, so its fins continue the array's fin grating. In an unmirrored row over an unmirrored
+(even) array column the bit lines arrive on M1 at row-frame y = 75..93 (BL) and 204..222 (BLB) and leave each
+cell at its right edge (towards the array). Rows mirror about axes 13.5 nm from the array columns' axes, so a
+mirrored (odd) row sees its column's BL/BLB at row-frame 48..66 / 177..195: the cells here cover even rows only;
+odd rows need their own variant (or a bit-line jog), not verified yet.
 
 Patterns copied from the library (asap7sc7p5t_28 INVx1 / NAND2xp33): 24 nm LISD columns 5 nm from the gates,
 SDT over the active part, gate contacts as LIG + V0 away from adjacent LISD, 18 nm M1/V0, LIG + M1 rails.
