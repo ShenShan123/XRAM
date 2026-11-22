@@ -10,6 +10,13 @@ For execution instructions, use the [compiler tutorial](../../sram_compiler/READ
 or [layout guide](../../sram_compiler/layout/README.md). The [documentation index](../README.md)
 tracks release status and open work.
 
+## ASAP7 technology transfer
+
+FreePDK45 → ASAP7 (7 nm FinFET) on `feat/asap7-transfer`, in stages: bitcell sizing, bitcell layout,
+read/write periphery, TIME_CONTROL.
+
+- [Stage 1: 6T bitcell sizing (122, SRAM Vt)](asap7/BITCELL_SIZING_ASAP7.md)
+
 ## Layout
 
 The default physical flow and optional complete controller integration:
