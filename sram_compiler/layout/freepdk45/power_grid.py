@@ -454,13 +454,22 @@ def _peripheral_supply_buses(g: Grid, bank: dict, left: dict[str, tuple], right:
     """Reinforce source-owned DIN/write supply rails using measured upper-metal tracks."""
     pitch = bank['core_pitch_nm']['column']
     columns = range(0, bank['cols'] // 2, MESH_PITCH)
-    edge = bank['periphery_bands_nm']['precharge'][1]
+    bands = bank['periphery_bands_nm']
+    edge = bands['precharge'][1]
     rails = {net: sorted(y for y in bank['supply_bars_nm'][net] if y <= edge)
              for net in ('VDD', 'VSS')}
-    if any(len(ys) != 3 for ys in rails.values()):
+    # Rails by role: the write slot's VDD, the sense slot's VDD and VSS, the
+    # sense/precharge VDD, the bottom VSS and the sense slot's bottom VSS
+    # (shared with the write slot's top, or V2.3.1 FakeRAM: the select-gated
+    # write slot ends on its own VDD rail below a separate sense slot).
+    write_top, (sense_lo, sense_hi) = bands['write'][1], bands['sense']
+    inside = lambda net, lo, hi: [y for y in rails[net] if lo < y < hi]
+    roles = dict(va=inside('VDD', 0., write_top)[:1], vb=inside('VDD', sense_lo, sense_hi),
+                 vc=[y for y in rails['VDD'] if y == sense_hi], ga=[y for y in rails['VSS'] if y == 0.],
+                 gb=[y for y in rails['VSS'] if y == sense_lo], gc=inside('VSS', sense_lo, sense_hi))
+    if any(len(ys) != 1 for ys in roles.values()):
         raise ValueError(f'Unexpected write, sense and precharge supply rails: {rails}')
-    va, vb, vc = rails['VDD']
-    ga, gb, gc = rails['VSS']
+    va, vb, vc, ga, gb, gc = (roles[k][0] for k in ('va', 'vb', 'vc', 'ga', 'gb', 'gc'))
     # (rail Y, first tap X relative to the half-array, upper bus Y, jog metal).
     left_vss_y = gb if right_top is None else gb - 300.
     lhs = {'VDD': ((va, 1000., va, 8), (vb, 600., vb + 450., 8), (vc, 600., vc, 8)),
