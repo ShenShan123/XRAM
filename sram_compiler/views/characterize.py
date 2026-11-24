@@ -47,7 +47,8 @@ def pvt_view(model: dict, cell: str, pvt: str, rows: int, cols: int, reference: 
     """Liberty view dict (liberty.write_lib) for one macro at one PVT.
 
     reference: the macro class's access_ps / cycle_ps at the reference PVT
-    (unmargined budgets) and the timing margin; pins: input capacitances (pF).
+    (unmargined budgets), its tested clock_ns and the timing margin; pins:
+    input capacitances (pF).
     """
     anchors = model['cells'][cell]
     ref_pvt = model['reference_pvt']
@@ -69,14 +70,24 @@ def pvt_view(model: dict, cell: str, pvt: str, rows: int, cols: int, reference: 
                           for c in LOADS])
     rise_tr = [a['tr_rise'][0] + a['tr_rise'][1] * c for c in LOADS]
     fall_tr = [a['tr_fall'][0] + a['tr_fall'][1] * c for c in LOADS]
-    # Minimum period: the class's reference cycle budget scaled by this
-    # PVT's anchor read occupancy plus admission, with the table margin.
+    # Minimum period: the class clock (tested at the reference PVT) scaled
+    # by the larger of this PVT's anchor ratios for the stream bound (read
+    # occupancy plus admission) and the idle bound (capture -> recovered).
     occ = lambda p: p['occupancy_ps'] + p['admit_ps']
-    min_period = reference['cycle_ps'] * occ(a) / occ(r) * (1 + margin) / 1000.
+    ratio = max(occ(a) / occ(r), a['recovered_ps'] / r['recovered_ps'])
+    min_period = reference['clock_ns'] * ratio
     # Setup/hold at the pins: flip-flop constraint at the internal clock
     # edge, shifted by the clock insertion (clk -> clk_buf) at the pin slew.
     dff = model['dff'][pvt]
     internal = a['internal_clock_slew_ns']
+    # Hold: the data registers at the ends of the tapped register clock line
+    # see a later clock than clk_buf; the line delay grows with the columns
+    # beyond the anchor's (measured on wide macros, scaled by this PVT's
+    # clk_buf insertion).
+    line = anchors.get('register_line', {})
+    far = max(0., line.get('ns_per_column_ref', 0.) * (cols - anchors['anchor']['shape'][1])
+              * np.polyval(a['clk_to_clkbuf_poly'], a['reference_slew_ns'])
+              / max(1e-12, np.polyval(r['clk_to_clkbuf_poly'], r['reference_slew_ns'])))
 
     def constraint(kind: str, rise: bool, extra: float) -> list[list[float]]:
         key = 'setup_ns' if kind == 'setup' else 'hold_ns'
@@ -91,7 +102,9 @@ def pvt_view(model: dict, cell: str, pvt: str, rows: int, cols: int, reference: 
             row = []
             for d_slew in SLEWS:
                 base = _interp2(grid, grid, table, internal, d_slew)
-                value = base - insertion + extra if kind == 'setup' else base + insertion - extra
+                # The ce_in/we_in inverter delays the data: it adds to setup,
+                # and its help to hold is not taken (an estimate, not measured).
+                value = base - insertion + extra if kind == 'setup' else base + insertion + far
                 row.append(value + guard)
             out.append(row)
         return out
@@ -156,11 +169,12 @@ def fit_pvt(char: dict, dff_table: dict, dff_slews: list[float]) -> dict:
                 internal_clock_slew_ns=float(np.median([c['clk_buf_slew_ns'] for c in cycles
                                                         if c.get('clk_buf_slew_ns')])),
                 occupancy_ps=char['occupancy_ps'], admit_ps=char['admit_ps'], access_ps=char['access_ps'],
+                recovered_ps=char['recovered_ps'],
                 energy_read_pj=float(np.mean(energies['read'])), energy_write_pj=float(np.mean(energies['write'])),
                 energy_idle_pj=float(np.mean(energies['idle'])), leakage_uw=float(np.mean(idle)) * char['vdd'],
-                # The ce_in/we_in input inverter: half the flip-flop's clk->Q
-                # (two inverter stages) as its delay estimate.
-                input_inverter_ns=0.5 * q, input_energy_pj=0.0, period_ns=char['period_ns'])
+                # The ce_in/we_in input inverter: bounded by the flip-flop's
+                # clk->Q (two inverter stages) for setup.
+                input_inverter_ns=q, input_energy_pj=0.0, period_ns=char['period_ns'])
 
 
 def build_model(anchors: dict[str, dict], dff: dict, reference_pvt: str = 'ss_0p90v_125c') -> dict:

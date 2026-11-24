@@ -30,9 +30,11 @@ def macro_name(cell: str, rows: int, cols: int) -> str:
 
 
 def class_reference(cell: str, rows: int, cols: int, lookup: Path | None = None) -> dict:
-    """The FakeRAM timing block's budgets (reference PVT) for this macro."""
-    path = lookup or ROOT / 'sram_compiler/sizing/layout_timing_lookup.json'
-    table = json.loads(Path(path).read_text())
+    """The FakeRAM timing block's budgets (reference PVT) for this macro: its
+    exact anchor, else the joint class of its row and column classes, as the
+    compiler resolves the macro's clock (sizing.timing.resolve_timing)."""
+    from sram_compiler.sizing.timing import _completion_time, _within, load_timing_lookup
+    table = load_timing_lookup(str(lookup or ROOT / 'sram_compiler/sizing/layout_timing_lookup.json'))
     block = table.get(BLOCKS[cell])
     if block is None:
         raise ValueError(f'No {BLOCKS[cell]} timing block: no FakeRAM clock for {cell}')
@@ -40,13 +42,16 @@ def class_reference(cell: str, rows: int, cols: int, lookup: Path | None = None)
     if shape in block.get('exact_shapes', []):
         entry = block['anchors'][shape]
         return dict(access_ps=entry['access_ps'], cycle_ps=entry['cycle_ps'], margin=block['margin'],
-                    size_class=f'exact {shape}', evidence=entry.get('evidence_status', 'postlayout'))
-    for entry in sorted(block['joint_classes'], key=lambda e: (e['max_rows'] * e['max_cols'], e['max_rows'])):
-        if rows <= entry['max_rows'] and cols <= entry['max_cols']:
-            return dict(access_ps=entry['access_ps'], cycle_ps=entry['cycle_ps'], margin=block['margin'],
-                        size_class=f"rows<={entry['max_rows']}/cols<={entry['max_cols']}",
-                        evidence=entry.get('evidence_status', 'postlayout'))
-    raise ValueError(f'No FakeRAM {cell} clock covers {shape}')
+                    clock_ns=round(_completion_time(entry['cycle_ps'], block['margin']) * 1e9, 3),
+                    size_class=f'exact {shape}', evidence='postlayout')
+    if not _within(block, rows, cols):
+        raise ValueError(f'No FakeRAM {cell} clock covers {shape}')
+    row = min(e['max_rows'] for e in block['row_classes'] if e['max_rows'] >= rows)
+    col = min(e['max_cols'] for e in block['column_classes'] if e['max_cols'] >= cols)
+    entry = next(e for e in block['joint_classes'] if (e['max_rows'], e['max_cols']) == (row, col))
+    return dict(access_ps=entry['access_ps'], cycle_ps=entry['cycle_ps'], margin=block['margin'],
+                clock_ns=round(_completion_time(entry['cycle_ps'], block['margin']) * 1e9, 3),
+                size_class=f'rows<={row}/cols<={col}', evidence=entry.get('evidence_status', 'postlayout'))
 
 
 def pin_capacitance(verify: Path, ports: list[str]) -> dict[str, float]:
