@@ -1,7 +1,7 @@
 from PySpice.Unit import u_Ohm, u_pF
 from typing import Optional
 from sram_compiler.subcircuits.mux_and_sa import SenseAmp, ColumnMux
-from sram_compiler.subcircuits.precharge_and_write_driver import Precharge,WriteDriver
+from sram_compiler.subcircuits.precharge_and_write_driver import Precharge,WriteDriver,GatedWriteDriver
 from sram_compiler.subcircuits.wordline_driver import WordlineDriver
 from sram_compiler.subcircuits.sram_6t_core import Sram6TCell, Sram6TCore
 from sram_compiler.subcircuits.sram_10t_core import Sram10TCell, Sram10TCore
@@ -237,7 +237,8 @@ class WriteDriverFactory:
                  sweep_writedriver=False,
                  pmos_modle_choices=None, nmos_modle_choices=None,param_model_file=None,
                  scale=None, out_scale=None,
-                 pi_res=100 @ u_Ohm, pi_cap=0.001 @ u_pF
+                 pi_res=100 @ u_Ohm, pi_cap=0.001 @ u_pF,
+                 gated=False
                  ):
         
         self.nmos_model = nmos_model
@@ -246,6 +247,7 @@ class WriteDriverFactory:
         self.pmos_width = pmos_width
         self.length = length
         self.num_rows = num_rows
+        self.gated = gated  # V2.3.1: column-select gated enable (FakeRAM interface)
         self.scale = self.width_scale(num_rows) if scale is None else scale
         self.out_scale = self.scale if out_scale is None else out_scale
         
@@ -303,7 +305,7 @@ class WriteDriverFactory:
         }
     def create(self):
         config = self._get_config()
-        return WriteDriver(**config)
+        return (GatedWriteDriver if self.gated else WriteDriver)(**config)
     
 class WordlineDriverFactory:
     """
@@ -921,8 +923,12 @@ class TimeControlFactory:
                  delay_loads_per_stage: Optional[int] = None,
                  recovery_overlap: bool = False,
                  restore_stages: Optional[int] = None,
+                 interface: str = 'legacy',
+                 sel_load: Optional[float] = None,
                  ):
 
+        self.interface = interface
+        self.sel_load = sel_load
         self.interconnect = interconnect
         self.nmos_model = nmos_model
         self.pmos_model = pmos_model
@@ -1008,6 +1014,8 @@ class TimeControlFactory:
             delay_loads_per_stage=self.delay_loads_per_stage,
             recovery_overlap=self.recovery_overlap,
             restore_stages=self.restore_stages,
+            interface=self.interface,
+            sel_load=self.sel_load,
         )
     
 class Sram10TCellFactory:

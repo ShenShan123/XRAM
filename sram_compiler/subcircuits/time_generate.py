@@ -554,22 +554,32 @@ class DataRegister(BaseSubcircuit):
     NAME = "DATA_REGISTER"
 
     def __init__(self, nmos_model: str = None, pmos_model: str = None,
-                 num_cols: int = None, interconnect=None, control_config=None) -> None:
+                 num_cols: int = None, interconnect=None, control_config=None,
+                 registers: Optional[int] = None) -> None:
         self.control_config = resolve_time_control_config(control_config)
         cfg = self.control_config
         nmos_model = cfg.models.nmos if nmos_model is None else nmos_model
         pmos_model = cfg.models.pmos if pmos_model is None else pmos_model
         num_cols = cfg.defaults.num_cols if num_cols is None else num_cols
         self.num_cols = num_cols
+        # FakeRAM words keep one register per column pair, at the pair's first
+        # column tap of the same clock wire.
+        registers = num_cols if registers is None else int(registers)
+        if registers not in (num_cols, num_cols // 2) or registers < 1:
+            raise ValueError('Data registers are one per column or one per column pair')
+        self.registers = registers
+        if registers != num_cols:
+            self.NAME = 'DATA_REGISTER_WORD'
         self.interconnect = resolve_interconnect(interconnect)
-        self.NODES = (['VDD', 'VSS', 'CLK'] + [f'DIN{i}' for i in range(num_cols)]
-                      + [f'DIN_dff{i}' for i in range(num_cols)])
+        self.NODES = (['VDD', 'VSS', 'CLK'] + [f'DIN{i}' for i in range(registers)]
+                      + [f'DIN_dff{i}' for i in range(registers)])
         super().__init__(nmos_model, pmos_model, self.control_config.devices.flop.nmos_width_m, self.control_config.devices.flop.pmos_width_m, self.control_config.devices.gate_length_m, w_rc=False)
         flop = Dff(nmos_model, pmos_model, control_config=self.control_config)
         self.subcircuit(flop)
         clocks = add_tapped_line(self, 'CLK_line', 'CLK', num_cols, self.interconnect.wire('data_register_clock'))
-        for i in range(num_cols):
-            self.X(f'dff_{i}', flop.NAME, 'VDD', 'VSS', f'DIN{i}', f'DIN_dff{i}', clocks[i])
+        step = num_cols // registers
+        for i in range(registers):
+            self.X(f'dff_{i}', flop.NAME, 'VDD', 'VSS', f'DIN{i}', f'DIN_dff{i}', clocks[i * step])
 
 
 # Gate identities: PySpice keeps one subcircuit definition per name and scope,
@@ -1070,7 +1080,9 @@ class TIME_CONTROL(BaseSubcircuit):
                  delay_driver_scale: Optional[float] = None,
                  delay_loads_per_stage: Optional[int] = None,
                  recovery_overlap: bool = False,
-                 restore_stages: Optional[int] = None) -> None:
+                 restore_stages: Optional[int] = None,
+                 interface: str = 'legacy',
+                 sel_load: Optional[float] = None) -> None:
         """
         recovery_overlap: with access_speedup, a capture may follow access
                   completion before bitline recovery ends; PRE release, the
@@ -1220,6 +1232,16 @@ class TIME_CONTROL(BaseSubcircuit):
         self.num_rows = num_rows
         self.num_cols = num_cols
         self.n_bits = address_bits(num_rows)
+        if interface not in ('legacy', 'fakeram'):
+            raise ValueError("interface must be 'legacy' or 'fakeram'")
+        if interface == 'fakeram' and (num_cols % 2 or not access_speedup):
+            raise ValueError('The FakeRAM interface needs a 2:1 mux and the self-timed controller')
+        # V2.3.1 FakeRAM interface: active-high ce_in/we_in (inverted to the
+        # internal csb/web), addr_in[0] selects the mux input, addr_in[i+1]
+        # is row bit i, and one write-data register per cols/2-bit word.
+        self.fakeram = interface == 'fakeram'
+        self.data_bits = num_cols // 2 if self.fakeram else num_cols
+        self.sel_load = float(num_cols) if sel_load is None else float(sel_load)
         sizing = resolve_control_sizing(num_rows, num_cols, operation, effort_buffers,
                                         precharge_off_guard, num_sa, wl_load, pre_load, wen_load,
                                         sen_load, iso_load, sen_effort, access_load,
@@ -1269,20 +1291,34 @@ class TIME_CONTROL(BaseSubcircuit):
 
     # -- ports ---------------------------------------------------------------
     def _ports(self) -> list:
-        nodes = ['VDD', 'VSS', 'clk', 'csb', 'web', 'clk_buf', 'clk_bar',
+        nodes = ['VDD', 'VSS', 'clk', *(('ce_in', 'we_in') if self.fakeram else ('csb', 'web')), 'clk_buf', 'clk_bar',
                  'cs_bar', 'cs', 'we_bar', 'we', 'gated_clk_bar', 'gated_clk_buf', 'wl_en']
-        nodes.extend([f'A{i}' for i in range(self.n_bits)])
+        nodes.extend(self.address_inputs())
         nodes.extend([f'A_dff{i}' for i in range(self.n_bits)])
         if self.writes:
-            nodes.extend([f'DIN{i}' for i in range(self.num_cols)])
-            nodes.extend([f'DIN_dff{i}' for i in range(self.num_cols)])
+            nodes.extend(self.data_inputs())
+            nodes.extend([f'DIN_dff{i}' for i in range(self.data_bits)])
         nodes += ['rbl', 'rbl_delay', 'rbl_delay_bar', 's_en', 'w_en', 'PRE', 'sa_iso']
         if self.replica_precharge_guard:
             nodes.append('rwl')
         if self.precharge_off_guard:
             nodes.append('pre_far')
         nodes.extend(('iso_far', 'sen_far', 'wen_far'))
+        if self.fakeram:
+            nodes.extend(('SEL0', 'SEL1'))
         return nodes
+
+    def address_inputs(self) -> list:
+        """External address pins: A{i}, or addr_in[0] (column) and addr_in[i+1] (row bit i)."""
+        if self.fakeram:
+            return [f'addr_in[{i}]' for i in range(self.n_bits + 1)]
+        return [f'A{i}' for i in range(self.n_bits)]
+
+    def data_inputs(self) -> list:
+        """External write-data pins: DIN{col}, or wd_in[k] for the cols/2-bit word."""
+        if self.fakeram:
+            return [f'wd_in[{k}]' for k in range(self.data_bits)]
+        return [f'DIN{i}' for i in range(self.num_cols)]
 
     # -- gate helpers -----------------------------------------------------------
     def _unit_inverter(self, num: str = '', scale: float = 1.0) -> Pinv:
@@ -1324,8 +1360,9 @@ class TIME_CONTROL(BaseSubcircuit):
         """
         register = AddressRegister(self.nmos_model, self.pmos_model, num_rows=self.num_rows, control_config=self.control_config)
         self.subcircuit(register)
+        rows_in = self.address_inputs()[1:] if self.fakeram else self.address_inputs()
         self.X('dff_buf_addr', register.NAME, 'VDD', 'VSS', 'clk_buf',
-               *[f'A{i}' for i in range(self.n_bits)], *[f'A_reg{i}' for i in range(self.n_bits)])
+               *rows_in, *[f'A_reg{i}' for i in range(self.n_bits)])
         buffer = TaperedBuffer('ADDRESS_BUFFER', drive_scale=self.sizing.addr_scale,
                                nmos_model=self.nmos_model, pmos_model=self.pmos_model,
                                effort_based=self.effort_buffers, load_units=self.sizing.addr_fanout_units, control_config=self.control_config)
@@ -1333,16 +1370,38 @@ class TIME_CONTROL(BaseSubcircuit):
         for i in range(self.n_bits):
             self.X(f'addr_buf_{i}', buffer.NAME,
                    'VDD', 'VSS', f'A_reg{i}', f'A_dff{i}')
+        if self.fakeram:
+            self._add_column_select()
+
+    def _add_column_select(self) -> None:
+        """addr_in[0] -> column register -> SEL1 = col, SEL0 = !col (FakeRAM).
+
+        The column bit is captured with the row address and decoded into the
+        two mux/write select lines, each driven by a buffer sized for its line.
+        """
+        flop = Dff(self.nmos_model, self.pmos_model, control_config=self.control_config)
+        inverter = self._unit_inverter('_col')
+        buffer = TaperedBuffer('SELECT_BUFFER', drive_scale=max(1, ceil(self.sel_load / 8)),
+                               nmos_model=self.nmos_model, pmos_model=self.pmos_model,
+                               effort_based=self.effort_buffers, load_units=self.sel_load,
+                               control_config=self.control_config)
+        for sub in (flop, inverter, buffer):
+            self.subcircuit(sub)
+        self.X('dff_col', flop.NAME, 'VDD', 'VSS', 'addr_in[0]', 'col_reg', 'clk_buf')
+        self.X('inv_col', inverter.NAME, 'VDD', 'VSS', 'col_reg', 'col_reg_bar')
+        self.X('sel_buf_1', buffer.NAME, 'VDD', 'VSS', 'col_reg', 'SEL1')
+        self.X('sel_buf_0', buffer.NAME, 'VDD', 'VSS', 'col_reg_bar', 'SEL0')
 
     def _add_data_register(self) -> None:
         """DIN{i} -> DIN_dff{i} on clk_buf (write operations only)."""
         if not self.writes:
             return
         register = DataRegister(self.nmos_model, self.pmos_model, num_cols=self.num_cols,
-                                interconnect=self.interconnect, control_config=self.control_config)
+                                interconnect=self.interconnect, control_config=self.control_config,
+                                registers=self.data_bits)
         self.subcircuit(register)
         self.X('dff_buf_data', register.NAME, 'VDD', 'VSS', 'clk_buf',
-               *[f'DIN{i}' for i in range(self.num_cols)], *[f'DIN_dff{i}' for i in range(self.num_cols)])
+               *self.data_inputs(), *[f'DIN_dff{i}' for i in range(self.data_bits)])
 
     def _add_clock_tree(self) -> None:
         """clk -> clk_buf (sized for the register count) -> clk_bar."""
@@ -1355,7 +1414,16 @@ class TIME_CONTROL(BaseSubcircuit):
         self.X('inv_clk_bar', inverter.NAME, 'VDD', 'VSS', 'clk_buf', 'clk_bar')
 
     def _add_select_and_write_registers(self) -> None:
-        """csb -> cs / cs_bar and web -> we / we_bar on the rising clk_buf edge."""
+        """csb -> cs / cs_bar and web -> we / we_bar on the rising clk_buf edge.
+
+        The FakeRAM interface inverts its active-high ce_in / we_in to the
+        internal csb / web, so everything after the inputs is unchanged.
+        """
+        if self.fakeram:
+            inverter = self._unit_inverter('_in')
+            self.subcircuit(inverter)
+            self.X('inv_ce_in', inverter.NAME, 'VDD', 'VSS', 'ce_in', 'csb')
+            self.X('inv_we_in', inverter.NAME, 'VDD', 'VSS', 'we_in', 'web')
         select = DffBuffer(self.nmos_model, self.pmos_model, control_config=self.control_config)
         self.subcircuit(select)
         self.X('dff_buf', select.NAME, 'VDD', 'VSS', 'csb', 'cs_bar', 'cs', 'clk_buf')

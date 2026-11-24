@@ -308,6 +308,8 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
 
     def add_meas_and_print(self, simulator, init_cond, operation):
         self._add_native_meas_and_print(simulator, init_cond, operation)
+        if self.fakeram:
+            self._rename_fakeram_probes(simulator)
         path = self.interconnect.calibrated_profile
         automatic = path is None
         if automatic:
@@ -384,6 +386,60 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
             'net_model_overrides': self.interconnect.net_models,
             'power_models': self.interconnect.power_models,
             'initialization':'complete common logical initial state; UIC; original stimuli retained'}
+
+    def fakeram_node(self, node: str) -> str:
+        """Legacy probe name -> FakeRAM macro node (identity for internal nodes)."""
+        match = re.fullmatch(r'(?i)(OUT|OUT_B|WEB|CSB|A(\d+)|DIN(\d+))', node)
+        if not match:
+            return node
+        name = match[1].upper()
+        group = self.target_col // self.mux_in
+        if name == 'OUT':
+            return f'rd_out[{group}]'
+        if name == 'OUT_B':
+            return f'RD_QB{group}'
+        if name in ('WEB', 'CSB'):
+            return {'WEB': 'we_in', 'CSB': 'ce_in'}[name]
+        if match[2] is not None:
+            return f'addr_in[{int(match[2]) + 1}]'
+        return f'wd_in[{int(match[3]) // 2}]'
+
+    def _rename_fakeram_probes(self, simulator) -> None:
+        """Point the native measures, prints and initial conditions at FakeRAM pins."""
+        def probe(node: str) -> str:
+            # A printed column register is its word's register.
+            column = re.fullmatch(r'(?i)DIN_dff(\d+)', node)
+            return f'DIN_dff{int(column[1]) // 2}' if column else self.fakeram_node(node)
+
+        def rename(text: str) -> str:
+            return re.sub(r'V\(([^()]+)\)', lambda m: f'V({probe(m[1])})', str(text))
+
+        class _Renamed:
+            def __init__(self, text):
+                self.text = text
+
+            def __str__(self):
+                return self.text
+        simulator.circuit.raw_spice = rename(simulator.circuit.raw_spice)
+        simulator._measures = [_Renamed(rename(m)) for m in simulator._measures]
+        data_bits = self.num_cols // 2
+        renamed = {}
+        for key, value in simulator._initial_condition.items():
+            node = re.fullmatch(r'V\((.+)\)', key, re.I)
+            name = node[1] if node else key
+            dff = re.fullmatch(r'(?i)DIN_dff(\d+)', name)
+            if dff and int(dff[1]) >= data_bits:
+                continue
+            renamed[f'V({self.fakeram_node(name)})' if node else key] = value
+        target = f'V(rd_out[{self.target_col // self.mux_in}])'
+        if target in renamed:
+            # Every output latch starts in the target latch's state.
+            from sram_compiler.parasitics import spice_value
+            level = spice_value(str(renamed[target]).rstrip('Vv'))
+            for group in range(data_bits):
+                renamed[f'V(rd_out[{group}])'] = renamed[target]
+                renamed[f'V(RD_QB{group})'] = f'{float(self.vdd) - level:.12g}'
+        simulator._initial_condition = renamed
 
     def _add_native_meas_and_print(self, simulator, init_cond, operation):
         # Internal nodes' names of the target cell
@@ -929,6 +985,13 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
             # address register output (inside TIME_CONTROL) and the held / buffered copy
             init_cond[f'XTIME_CONTROL:A_reg{bit}'] = 0 @ u_V
             init_cond[f'A_dff{bit}'] = 0 @ u_V
+        if self.fakeram:
+            # Column register holds the target's mux input from the start.
+            odd = self.target_col % self.mux_in
+            init_cond['XTIME_CONTROL:col_reg'] = (self.vdd if odd else 0) @ u_V
+            init_cond['XTIME_CONTROL:col_reg_bar'] = (0 if odd else self.vdd) @ u_V
+            init_cond['SEL1'] = (self.vdd if odd else 0) @ u_V
+            init_cond['SEL0'] = (0 if odd else self.vdd) @ u_V
         init_cond['cs_bar'] = self.vdd @ u_V   # cs_bar初始化为高电平
         # Slave node of the CS flip-flop (cs = ~qint).  Without this the slave latch
         # powers up in a random state; when it comes up "selected" the start-up clamp
@@ -948,6 +1011,7 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
             # consistently instead of letting DC Newton choose their state.
             for col in range(self.num_cols):
                 init_cond[f'DIN_buf{col}'] = 0 @ u_V
+            for col in range(self.num_cols // 2 if self.fakeram else self.num_cols):
                 # At clk=0 the master is transparent with DIN=0; the slave
                 # holds zero. Initialize every feedback node consistently.
                 prefix = f'XTIME_CONTROL:Xdff_buf_data:Xdff_{col}'

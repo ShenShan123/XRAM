@@ -110,3 +110,55 @@ class WriteDriver(BaseSubcircuit):
         self.M(10, blb_node, enb_node, 'int3', 'VDD', model=self.pmos_model, w=self.out_pmos_width, l=self.length)
         self.M(11, blb_node, en_node, 'int4', 'VSS', model=self.nmos_model, w=self.out_nmos_width, l=self.length)
         self.M(12, 'int4', d_node, 'VSS', 'VSS', model=self.nmos_model, w=self.out_nmos_width, l=self.length)
+
+
+class GatedWriteDriver(WriteDriver):
+    """Write driver enabled by its column select (V2.3.1 FakeRAM interface).
+
+    A 2:1-mux word writes only the selected column of each pair, so the
+    shared ``EN`` (``w_en``) is gated locally: ``ENB = NAND(EN, SEL)`` keeps
+    the PMOS stacks off and ``EN_loc = !ENB`` drives the NMOS stacks. The
+    NAND input stage is sized like the ungated enable inverter, with the
+    series NMOS doubled; ``EN_loc`` uses the same inverter size. With
+    ``SEL`` low both bitlines stay precharged and the column is not written.
+    """
+    NAME = "WRITEDRIVER_SEL"
+    NODES = ('VDD', 'VSS', 'EN', 'SEL', 'DIN', 'BL', 'BLB')
+
+    def add_driver_transistors(self):
+        if self.w_rc:
+            d_node = self.add_rc_networks_to_node('DIN', 1)
+            db_node = self.add_rc_networks_to_node('DINB', 1)
+            bl_node = self.add_rc_networks_to_node('BL', 2)
+            blb_node = self.add_rc_networks_to_node('BLB', 2)
+            en_node = self.add_rc_networks_to_node('EN', 1)
+            sel_node = self.add_rc_networks_to_node('SEL', 1)
+            enb_node = self.add_rc_networks_to_node('ENB', 1)
+            enl_node = self.add_rc_networks_to_node('EN_loc', 1)
+        else:
+            d_node, db_node = 'DIN', 'DINB'
+            bl_node, blb_node = 'BL', 'BLB'
+            en_node, sel_node, enb_node, enl_node = 'EN', 'SEL', 'ENB', 'EN_loc'
+        wn, wp, l = self.nmos_width, self.pmos_width, self.length
+        series = (2 * wn) if isinstance(wn, (int, float)) else f'{{2*{str(wn).strip("{}")}}}'
+        # DIN -> DINB
+        self.M(1, 'DINB', d_node, 'VDD', 'VDD', model=self.pmos_model, w=wp, l=l)
+        self.M(2, 'DINB', d_node, 'VSS', 'VSS', model=self.nmos_model, w=wn, l=l)
+        # ENB = NAND(EN, SEL)
+        self.M(3, 'ENB', en_node, 'VDD', 'VDD', model=self.pmos_model, w=wp, l=l)
+        self.M(13, 'ENB', sel_node, 'VDD', 'VDD', model=self.pmos_model, w=wp, l=l)
+        self.M(4, 'ENB', en_node, 'nsel', 'VSS', model=self.nmos_model, w=series, l=l)
+        self.M(14, 'nsel', sel_node, 'VSS', 'VSS', model=self.nmos_model, w=series, l=l)
+        # EN_loc = !ENB
+        self.M(15, 'EN_loc', enb_node, 'VDD', 'VDD', model=self.pmos_model, w=wp, l=l)
+        self.M(16, 'EN_loc', enb_node, 'VSS', 'VSS', model=self.nmos_model, w=wn, l=l)
+        # BL tristate
+        self.M(5, 'int1', db_node, 'VDD', 'VDD', model=self.pmos_model, w=self.out_pmos_width, l=l)
+        self.M(6, bl_node, enb_node, 'int1', 'VDD', model=self.pmos_model, w=self.out_pmos_width, l=l)
+        self.M(7, bl_node, enl_node, 'int2', 'VSS', model=self.nmos_model, w=self.out_nmos_width, l=l)
+        self.M(8, 'int2', db_node, 'VSS', 'VSS', model=self.nmos_model, w=self.out_nmos_width, l=l)
+        # BLB tristate
+        self.M(9, 'int3', d_node, 'VDD', 'VDD', model=self.pmos_model, w=self.out_pmos_width, l=l)
+        self.M(10, blb_node, enb_node, 'int3', 'VDD', model=self.pmos_model, w=self.out_pmos_width, l=l)
+        self.M(11, blb_node, enl_node, 'int4', 'VSS', model=self.nmos_model, w=self.out_nmos_width, l=l)
+        self.M(12, 'int4', d_node, 'VSS', 'VSS', model=self.nmos_model, w=self.out_nmos_width, l=l)

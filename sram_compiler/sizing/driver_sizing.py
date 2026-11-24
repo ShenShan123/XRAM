@@ -68,6 +68,8 @@ class DriverLoads:
     access_load: float | None = None
     observer_load_units: float | None = None
     far_enable_observer_load_units: float | None = None
+    # V2.3.1 FakeRAM interface: registered column-select line load (one line).
+    sel_load: float | None = None
 
 
 @dataclass(frozen=True)
@@ -128,6 +130,7 @@ class DriverSizes:
     recovery_overlap: bool = False
     restore_stages: int = 0
     replica_cell_type: str = ''
+    interface: str = 'legacy'
 
     def to_dict(self):
         """JSON-ready experiment metadata, including the result's evidence source."""
@@ -167,6 +170,8 @@ class DriverSizes:
         if 'compact_control' in options:
             if options['compact_control'] != self.compact_control:
                 raise ValueError('Frozen driver sizes belong to a different control architecture')
+        if options.get('interface', 'legacy') != self.interface:
+            raise ValueError('Frozen driver sizes belong to a different macro interface')
         if (cfg.num_rows, cfg.num_cols, cell_type, mux) != (
             self.rows, self.cols, self.cell_type, self.mux
         ):
@@ -369,6 +374,24 @@ def _self_timed_control(options: dict, cell_type: str, mux: bool, table: dict | 
 def _shared_control_cell(options: dict, cell_type: str) -> bool:
     """6T arrays, and compact 10T banks, default to the shared self-timed TIME_CONTROL."""
     return cell_type == 'SRAM_6T_CELL' or (cell_type == 'SRAM_10T_CELL' and options.get('compact_control') is True)
+
+
+def _interface(options: dict, mux: bool, compact_control: bool, access_speedup: bool) -> str:
+    """Macro interface: 'legacy' (per-column DIN, external SEL, one OUT latch)
+    or 'fakeram' (V2.3.1: clk, ce_in, we_in, addr_in with the column bit,
+    wd_in/rd_out of cols/2 bits, select-gated writes, one latch per bit)."""
+    value = options.get('interface', 'legacy')
+    if value not in ('legacy', 'fakeram'):
+        raise ValueError("sizing.interface must be 'legacy' or 'fakeram'")
+    if value == 'fakeram' and not (mux and compact_control and access_speedup):
+        raise ValueError('The FakeRAM interface requires the 2:1 mux and compact self-timed control')
+    return value
+
+
+def _mux_select_units(sram_config) -> float:
+    """Gate load of one column-mux select input: its SEL inverter and the BL/BLB NMOS pass gates."""
+    mux = sram_config.column_mux
+    return (2 * float(mux.nmos_width.value) + float(mux.nmos_width.value) + float(mux.pmos_width.value)) / 0.36e-6
 
 
 def _replica_cell_type(options: dict, cell_type: str, recovery_overlap: bool) -> str:
@@ -654,7 +677,7 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
         "mode", "parasitic_factor", "wd_floor_margin", "k_w", "pre_min",
         "replica", "scale_decoder", "effort_buffers", "canonical_read",
         "table", "lookup", "precharge_guard_stages", "compact_control", "access_speedup",
-        "recovery_overlap", "restore_stages",
+        "recovery_overlap", "restore_stages", "interface",
     }
     if unknown:
         raise ValueError(f"Unsupported sizing options: {sorted(unknown)}")
@@ -714,6 +737,7 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
         raise ValueError("replica.matched and circuit feature switches must be boolean")
     if access_speedup and not mux:
         raise ValueError('Self-timed access requires the standard 2:1 column mux')
+    interface = _interface(options, mux, compact_control, access_speedup)
     architecture = COMPACT_CONTROL_ARCHITECTURE if compact_control else CONTROL_ARCHITECTURE
     if access_speedup:
         architecture = SELF_TIMED_CONTROL_ARCHITECTURE + (':compact' if compact_control else ':schematic')
@@ -787,17 +811,25 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
     controller = resolve_time_control_config(getattr(sram_config, 'time_control', None))
     observer_units = sum(controller.physical_width(w) for w in controller.widths('observer')) / controller.sizing.unit_input_width_m
     far_enable_units = sum(controller.widths('far_enables_nor')) / controller.sizing.unit_input_width_m
+    fakeram = interface == 'fakeram'
+    # FakeRAM: each write driver's enable is a NAND2 input (enable-inverter
+    # PMOS plus a doubled series NMOS); each sense group also drives one
+    # output D latch (two NAND2 enable inputs, D_latch default 0.27/0.18 um).
+    gated_input = (wp + 2 * wn) * scales["wd_in"] / 0.36e-6
+    latch_enable_units = 2 * (0.27e-6 + 0.18e-6) / 0.36e-6
     loads = DriverLoads(
         # The access guard observes far PRE with its configured inverter.
         pre_load=(cols + 1) * 3 * pre_width / 0.36e-6 + (cols + 1) * rc_input_units + observer_units,
         # The replica write driver is enabled with the real ones (write slot).
-        wen_load=(cols + 1) * (2 * wn * scales["wd_out"] + (wn + wp) * scales["wd_in"])
-        / 0.36e-6 + (0 if compact_control else 4 * wenb_scale) + (cols + 1) * rc_input_units + 1.75,
+        wen_load=((cols + 1) * gated_input if fakeram else
+                  (cols + 1) * (2 * wn * scales["wd_out"] + (wn + wp) * scales["wd_in"]) / 0.36e-6)
+        + (0 if compact_control else 4 * wenb_scale) + (cols + 1) * rc_input_units + 1.75,
         # The matched replica driver adds one NAND2 with the same local RC.
         wl_load=wl_load,
         num_sa=num_sa,
         wenb_scale=wenb_scale,
-        sen_load=num_sa * (sa_n_units + rc_sa_units) + 3.5 + (0 if compact_control else senb_scale) + 1.75,
+        sen_load=num_sa * (sa_n_units + rc_sa_units) + 3.5 + (0 if compact_control else senb_scale) + 1.75
+        + ((num_sa - 1) * latch_enable_units if fakeram else 0.),
         iso_load=num_sa * (sa_iso_units + rc_sa_units),
         sen_effort=3.0 if rc_input_units else 4.0,
         # Wordline-request NAND2 input (1.25 units per unit of wl_en scale) plus
@@ -805,6 +837,11 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
         access_load=1.25 * wl_en_scale + 2.5,
         observer_load_units=observer_units,
         far_enable_observer_load_units=far_enable_units,
+        # One select line: per mux group the SEL inverter and two NMOS pass
+        # gates of the column mux, plus the gated write-driver NAND inputs of
+        # its parity, with one local RC section per tap.
+        sel_load=((cols // 2) * (_mux_select_units(sram_config) + gated_input + rc_input_units)
+                  if fakeram else None),
     )
     periphery = _peripheral_inputs(sram_config)
     pdk = _pdk_inputs(cfg)
@@ -853,6 +890,8 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
         path_options['write_drive_guard_stages']=stages['write_drive_stages']
     if recovery_overlap:
         path_options.update(recovery_overlap=True, restore_stages=stages['restore_stages'])
+    if fakeram:
+        path_options['interface'] = 'fakeram'
     if 'delay_driver_scale' in joint_sizing:
         path_options.update(delay_driver_scale=float(joint_sizing['delay_driver_scale']),
                             delay_loads_per_stage=joint_sizing['delay_loads_per_stage'])
@@ -888,7 +927,8 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
             'canonical_read':canonical_read,'replica_matched':replica_matched,
             'compact_control':compact_control,'access_speedup':access_speedup,
             'precharge_guard_override':options.get('precharge_guard_stages'),
-            **({'recovery_overlap':True} if recovery_overlap else {})}),
+            **({'recovery_overlap':True} if recovery_overlap else {}),
+            **({'interface':'fakeram'} if fakeram else {})}),
         area_precharge_width=pre_width,
         area_wordline_width=max(
             _positive('WL NAND NMOS width', wl.nmos_width.value[0]) * scales['wl_nand'],

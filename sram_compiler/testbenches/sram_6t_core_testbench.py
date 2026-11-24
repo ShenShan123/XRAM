@@ -1,3 +1,4 @@
+from __future__ import annotations
 from PySpice.Spice.Netlist import Circuit 
 from PySpice.Unit import u_V, u_ns, u_Ohm, u_pF, u_A, u_mA 
 from sram_compiler.subcircuits.time_generate import TaperedBuffer
@@ -127,6 +128,28 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         self.timing_config.apply(self)
         #self.set_vdd(5)
 
+    @property
+    def interface(self) -> str:
+        return getattr(self.driver_sizes, 'interface', 'legacy')
+
+    @property
+    def fakeram(self) -> bool:
+        """V2.3.1 FakeRAM macro interface (sizing.interface: fakeram)."""
+        return self.interface == 'fakeram'
+
+    def output_node(self, col: int | None = None) -> str:
+        """Latched read output observing `col` (default: the target column)."""
+        col = self.target_col if col is None else col
+        return f'rd_out[{col // 2}]' if self.fakeram else 'OUT'
+
+    def address_node(self, bit: int) -> str:
+        """External pin of row-address bit `bit`."""
+        return f'addr_in[{bit + 1}]' if self.fakeram else f'A{bit}'
+
+    def data_node(self, col: int) -> str:
+        """External write-data pin feeding column `col`."""
+        return f'wd_in[{col // 2}]' if self.fakeram else f'DIN{col}'
+
     def create_time_control_circuit(self, circuit: Circuit,operation: str):
         """Create the TIME_CONTROL block (control-signal generator)"""
         self.operation=operation
@@ -170,6 +193,8 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             delay_loads_per_stage=self.driver_sizes.delay_loads_per_stage,
             recovery_overlap=self.driver_sizes.recovery_overlap,
             restore_stages=self.driver_sizes.restore_stages if self.driver_sizes.recovery_overlap else None,
+            interface=self.interface,
+            sel_load=loads.sel_load,
         ).create()
         circuit.subcircuit(time_control)   # Add to main circuit
         
@@ -177,17 +202,17 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         n_bits = ceil(log2(self.num_rows)) if self.num_rows > 1 else 1
         
         # Address nodes
-        address_input_nodes = [f'A{i}' for i in range(n_bits)]
+        address_input_nodes = time_control.address_inputs()
         address_output_nodes = [f'A_dff{i}' for i in range(n_bits)]
         
         if operation == 'write' or operation == 'read&write':
             # Data nodes
-            data_input_nodes = [f'DIN{i}' for i in range(self.num_cols)]
-            data_output_nodes = [f'DIN_dff{i}' for i in range(self.num_cols)]
+            data_input_nodes = time_control.data_inputs()
+            data_output_nodes = [f'DIN_dff{i}' for i in range(time_control.data_bits)]
         
         # All TIME_CONTROL connections
         control_connections = [
-            'VDD', 'VSS', 'clk', 'csb', 'web', 'clk_buf', 'clk_bar',
+            'VDD', 'VSS', 'clk', *(('ce_in', 'we_in') if self.fakeram else ('csb', 'web')), 'clk_buf', 'clk_bar',
             'cs_bar', 'cs', 'we_bar', 'we', 'gated_clk_bar', 'gated_clk_buf', 'wl_en'
         ]
         
@@ -218,6 +243,9 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         control_connections.append('XREPLICA_SENSEAMP:ISO_end' if self.w_rc else self.control_tap('sa_iso'))
         control_connections.append('XREPLICA_SENSEAMP:EN_end' if self.w_rc else self.control_tap('s_en'))
         control_connections.append('XREPLICA_WDRV_LOAD:EN_end' if self.w_rc else self.control_tap('w_en'))
+        if self.fakeram:
+            # The registered column bit drives both select lines.
+            control_connections.extend(('SEL0', 'SEL1'))
 
         # Instantiate the TIME_CONTROL block (instance XTIME_CONTROL)
         circuit.X(
@@ -527,6 +555,13 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         # Add subcircuit definition to this testbench
         circuit.subcircuit(d_latch)
         
+        if self.fakeram:
+            # FakeRAM: every sense group has its own output latch (rd_out[k]),
+            # enabled by s_en at its own amplifier like the single V2.3.0 latch.
+            for group in range(self.num_cols // self.mux_in):
+                circuit.X(f'D_LATCH_{group}', d_latch.NAME, 'VDD', 'VSS', f'SA_Q{group}',
+                          self.control_tap('s_en', group * self.mux_in), f'rd_out[{group}]', f'RD_QB{group}')
+            return circuit
         # Connect D_latch instance to circuit.  With a column mux there is one sense amp
         # per mux group, so the latch input is SA_Q{target_col // mux_in}.
         circuit.X(
@@ -606,6 +641,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             selects = {f'SEL{i}': add_tapped_line(circuit, f'SEL{i}_line', f'SEL{i}',
                                                  self.num_cols, self.interconnect.wire('mux_select'))
                        for i in range(self.mux_in)}
+            self.select_taps = selects
             if use_external_selb:
                 selects.update({f'SELB{i}': add_tapped_line(circuit, f'SELB{i}_line', f'SELB{i}',
                                                            self.num_cols, self.interconnect.wire('mux_select'))
@@ -632,7 +668,8 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             # target column never changes), so SEL is a DC level: the target group is
             # selected, the others are off.  This keeps the SA inputs precharged through
             # the mux and does not depend on t_pulse or t_period.
-            for i in range(self.mux_in):
+            # FakeRAM: TIME_CONTROL drives SEL from the registered addr_in[0].
+            for i in range(0 if self.fakeram else self.mux_in):
                 selected = (i == target_col % self.mux_in)   #目标列所在的目标组
                 circuit.V(f'SEL_{i}', f'SEL{i}', self.gnd_node,
                           self.vdd @ u_V if selected else 0 @ u_V)
@@ -708,9 +745,15 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             pmos_modle_choices = self.sram_config.write_driver.pmos_model.choices,
             nmos_modle_choices = self.sram_config.write_driver.nmos_model.choices,
             param_model_file =self.sim_path + '/param_sweep_models.data',
+            gated=self.fakeram,
         ).create()
 
         circuit.subcircuit(write_drv)   #添加写驱动子电路实例到主电路
+        # FakeRAM drivers take their column select (SEL{col % 2} at the column's tap).
+        def select(col=None):
+            if not self.fakeram:
+                return ()
+            return ('VDD',) if col is None else (self.select_taps[f'SEL{col % self.mux_in}'][col],)
         self.wdrv_inst_name = write_drv.name
         self.wdrv_inst_prefix = f"X{write_drv.name}"
 
@@ -718,14 +761,14 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             # The replica bitline must see the same disabled output-stack drain
             # load as a real bitline, including on large row-scaled drivers.
             circuit.X('REPLICA_WDRV_LOAD', write_drv.name,
-                      self.power_node, self.gnd_node, self.control_tap('w_en'), self.gnd_node,
+                      self.power_node, self.gnd_node, self.control_tap('w_en'), *select(), self.gnd_node,
                       self.periphery_tap('BL', None, 'write'), self.periphery_tap('BLB', None, 'write'))
 
         if operation == 'read':
             # Keep disabled output stacks on both bitlines during read accesses.
             for col in range(self.num_cols):
                 circuit.X(f'{write_drv.name}_{col}', write_drv.name,
-                          self.power_node, self.gnd_node, self.control_tap('w_en', col),
+                          self.power_node, self.gnd_node, self.control_tap('w_en', col), *select(col),
                           self.gnd_node, self.periphery_tap('BL', col, 'write'),
                           self.periphery_tap('BLB', col, 'write'))
             return circuit
@@ -745,7 +788,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         for col in range(self.num_cols):
             circuit.X(
                 f'DIN_BUF_{col}', buffer.NAME,
-                self.power_node, self.gnd_node, f'DIN_dff{col}', f'DIN_buf{col}',
+                self.power_node, self.gnd_node, f'DIN_dff{col // 2 if self.fakeram else col}', f'DIN_buf{col}',
             )
             data_tap = add_tapped_line(circuit, f'DIN_DATA_{col}', f'DIN_buf{col}',
                                       1, self.interconnect.wire('write_data'))[0]
@@ -755,6 +798,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                 self.power_node,  # Power net
                 self.gnd_node,  # Ground net
                 self.control_tap('w_en', col),  # Write Enable signal
+                *select(col),  # FakeRAM column select
                 data_tap,  # Independently configured write-data interconnect
                 self.periphery_tap('BL', col, 'write'),
                 self.periphery_tap('BLB', col, 'write'),
@@ -772,10 +816,10 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                 data_width = 0.2 * self.t_period
             else:
                 data_width = self.select_every * self.t_period - self.t_rise
-            for col in range(self.num_cols):    
+            for source, node in self.data_sources():
                 #circuit.V(f'DIN{col}', f'DIN{col}', self.gnd_node, self.vdd @ u_V)
                 circuit.PulseVoltageSource(
-                    f'DIN{col}', f'DIN{col}', self.gnd_node,
+                    source, node, self.gnd_node,
                         initial_value=0 @ u_V, pulsed_value=self.vdd @ u_V,
                         delay_time=1.0 @ u_ns +0.1 * self.t_period,  # 预充电开始后0.5ns,留1s静默
                         rise_time=self.t_rise,fall_time=self.t_fall,
@@ -783,10 +827,10 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                         period=2 * self.select_every * self.t_period)
         elif operation =="read&write":
             # Write `1` into all columns    设置输入数据为高低转换
-            for col in range(self.num_cols):    
+            for source, node in self.data_sources():
                 #circuit.V(f'DIN{col}', f'DIN{col}', self.gnd_node, self.vdd @ u_V)
                 circuit.PulseVoltageSource(
-                    f'DIN{col}', f'DIN{col}', self.gnd_node,
+                    source, node, self.gnd_node,
                         initial_value=0 @ u_V, pulsed_value=self.vdd @ u_V,
                         delay_time=1.0 @ u_ns +0.1 * self.t_period,  # 预充电开始后0.5ns，,留1s静默
                         rise_time=self.t_rise,fall_time=self.t_fall,
@@ -797,6 +841,24 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         # sense amplifiers are created by create_read_periphery(), which
         # create_testbench() now calls for every transient operation.
         return circuit
+
+    def request_source(self, name: str) -> tuple[str, str, str]:
+        """(source, node, ground) of the chip-select or write request."""
+        if self.fakeram:
+            return ({'CSB': 'CE', 'WEB': 'WE'}[name], {'CSB': 'ce_in', 'WEB': 'we_in'}[name], self.gnd_node)
+        return (name, name.lower(), self.gnd_node)
+
+    def request_level(self, name: str, level):
+        """Active-low csb/web level, inverted for the FakeRAM ce_in/we_in pins."""
+        if not self.fakeram:
+            return level @ u_V
+        return (float(self.vdd) - float(level)) @ u_V
+
+    def data_sources(self) -> list[tuple[str, str]]:
+        """(source name, pin) of every external write-data input."""
+        if self.fakeram:
+            return [(f'WD{k}', f'wd_in[{k}]') for k in range(self.num_cols // 2)]
+        return [(f'DIN{col}', f'DIN{col}') for col in range(self.num_cols)]
 
     def create_single_cell_for_snm(self, circuit: Circuit, operation: str):
         """
@@ -1229,7 +1291,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         for bit in range(n_bits):
             bit_val = (self.target_row >> bit) & 1
             next_val = (next_row >> bit) & 1
-            node_name = f'A{bit}'
+            node_name = self.address_node(bit)
             if bit_val and next_val:
                 circuit.PulseVoltageSource(
                     f'ADDR_{bit}', node_name, self.gnd_node,
@@ -1253,6 +1315,10 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                 )
             else:
                 circuit.V(f'ADDR_{bit}', node_name, self.gnd_node, 0 @ u_V)
+        if self.fakeram:
+            # addr_in[0] selects the target column's mux input for every access.
+            circuit.V('ADDR_COL', 'addr_in[0]', self.gnd_node,
+                      (self.vdd if self.target_col % self.mux_in else 0) @ u_V)
 
         # 添加时钟信号源 VCLK
         circuit.PulseVoltageSource(
@@ -1267,8 +1333,8 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         # 添加片选信号源 VCSB
         if self.select_every == 1:
             circuit.PulseVoltageSource(
-                'CSB', 'csb', self.gnd_node,
-                initial_value=0 @ u_V, pulsed_value=self.vdd @ u_V,
+                *self.request_source('CSB'),
+                initial_value=self.request_level('CSB', 0), pulsed_value=self.request_level('CSB', self.vdd),
                 delay_time=1.0 @ u_ns,
                 rise_time=self.t_rise, fall_time=self.t_fall,
                 pulse_width=0.1 * self.t_period,
@@ -1278,8 +1344,8 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             # Selected only around every select_every-th capture edge (setup =
             # hold = 0.1 T, like the address bits); high at the other edges.
             circuit.PulseVoltageSource(
-                'CSB', 'csb', self.gnd_node,
-                initial_value=self.vdd @ u_V, pulsed_value=0 @ u_V,
+                *self.request_source('CSB'),
+                initial_value=self.request_level('CSB', self.vdd), pulsed_value=self.request_level('CSB', 0),
                 delay_time=1.0 @ u_ns + 0.1 * self.t_period,
                 rise_time=self.t_rise, fall_time=self.t_fall,
                 pulse_width=0.2 * self.t_period,
@@ -1289,8 +1355,8 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         if operation == 'read':
         # 添加写使能信号源 VWEB
             circuit.PulseVoltageSource(
-                'WEB', 'web', self.gnd_node,
-                initial_value=0 @ u_V, pulsed_value=self.vdd @ u_V,
+                *self.request_source('WEB'),
+                initial_value=self.request_level('WEB', 0), pulsed_value=self.request_level('WEB', self.vdd),
                 delay_time=1.0 @ u_ns + 0.1 * self.t_period,
                 rise_time=self.t_rise, fall_time=self.t_fall,
                 pulse_width=0.98 * self.t_period,
@@ -1299,8 +1365,8 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         elif operation == 'write':
         # 添加写使能信号源 VWEB
             circuit.PulseVoltageSource(
-                'WEB', 'web', self.gnd_node,
-                initial_value=self.vdd @ u_V, pulsed_value=0 @ u_V,
+                *self.request_source('WEB'),
+                initial_value=self.request_level('WEB', self.vdd), pulsed_value=self.request_level('WEB', 0),
                 delay_time=1.0 @ u_ns + 0.1 * self.t_period,
                 rise_time=self.t_rise, fall_time=self.t_fall,
                 pulse_width=0.98 * self.t_period,
@@ -1309,8 +1375,8 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         elif operation == 'read&write':
         # 添加写使能信号源 VWEB
             circuit.PulseVoltageSource(
-                'WEB', 'web', self.gnd_node,
-                initial_value=self.vdd @ u_V, pulsed_value=0 @ u_V,
+                *self.request_source('WEB'),
+                initial_value=self.request_level('WEB', self.vdd), pulsed_value=self.request_level('WEB', 0),
                 delay_time=1.0 @ u_ns + 0.1 * self.t_period,
                 rise_time=self.t_rise, fall_time=self.t_fall,
                 pulse_width=0.98 * self.t_period,
