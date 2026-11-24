@@ -22,6 +22,7 @@ LAYOUT_ACTIONS = {
     'waveform-metrics': 'waveform_metrics',
     'driver-audit': 'driver_audit',
     'preview': 'preview',
+    'views': 'views',
 }
 CIRCUIT_ALGORITHMS = (
     'sa', 'pso', 'cmaes', 'random', 'smac', 'cbo', 'roseopt',

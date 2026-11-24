@@ -151,9 +151,15 @@ def load_timing_lookup(path=None):
             overlap = table['overlapped_recovery']
             _validate_completion_ladders(overlap)
             _validate_exact_anchors(overlap)
-        for name, cell in _OVERLAP_BLOCKS.items():
+        for name, cell in {**_OVERLAP_BLOCKS, **_FAKERAM_BLOCKS}.items():
             if name in table and table[name].get('cell_type') != cell:
                 raise ValueError(f'{name} budgets must describe {cell}')
+        for name in _FAKERAM_BLOCKS:
+            if name in table:
+                # V2.3.1: FakeRAM-interface macros (per-bit latches, gated
+                # writes) carry their own measured budgets and baseline.
+                _validate_completion_ladders(table[name])
+                _validate_exact_anchors(table[name])
         if 'overlapped_recovery_10t' in table:
             # V2.3.0: compact 10T banks share the overlapped-recovery
             # TIME_CONTROL; their clocks are measured on 10T macros.
@@ -166,6 +172,7 @@ def load_timing_lookup(path=None):
 
 _CELL_TYPES = ('SRAM_6T_CELL', 'SRAM_10T_CELL')
 _OVERLAP_BLOCKS = {'overlapped_recovery': 'SRAM_6T_CELL', 'overlapped_recovery_10t': 'SRAM_10T_CELL'}
+_FAKERAM_BLOCKS = {'overlapped_recovery_fakeram': 'SRAM_6T_CELL', 'overlapped_recovery_fakeram_10t': 'SRAM_10T_CELL'}
 _BOUNDS = {'row_classes': 'max_rows', 'column_classes': 'max_cols'}
 
 
@@ -390,6 +397,9 @@ def _validate_completion_baseline(block: dict, config: Any, sizes: Any) -> dict 
 
 
 def _within(block: dict, rows: int, cols: int) -> bool:
+    if block.get('coverage') == 'classes':
+        # Every class member is covered (its narrowest member probed).
+        return rows <= block['row_classes'][-1]['max_rows'] and cols <= block['column_classes'][-1]['max_cols']
     if block.get('cell_type') == 'SRAM_10T_CELL':
         # 10T clocks cover only the measured shapes. Inside a class the
         # narrowest member has the thinnest first-read decoder reserve: a
@@ -440,7 +450,9 @@ def resolve_timing(config, driver_sizes, context=None):
         return timing
     completion = table.get('self_timed') if driver_sizes.access_speedup and table['schema'] == 2 else None
     if getattr(driver_sizes, 'recovery_overlap', False):
-        name = next(k for k, cell in _OVERLAP_BLOCKS.items() if cell == driver_sizes.cell_type)
+        fakeram = getattr(driver_sizes, 'interface', 'legacy') == 'fakeram'
+        blocks = _FAKERAM_BLOCKS if fakeram else _OVERLAP_BLOCKS
+        name = next(k for k, cell in blocks.items() if cell == driver_sizes.cell_type)
         completion = table.get(name) if table['schema'] == 2 else None
         if completion is None:
             raise ValueError(f'Overlapped-recovery clocks need an {name} budget table; use fixed diagnostic timing')
