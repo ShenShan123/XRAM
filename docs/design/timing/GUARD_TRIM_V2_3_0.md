@@ -223,21 +223,29 @@ controller and clocks).
 The same effect bounds the 6T classes. Where the setup chain starts the
 wordline (6T 128-row classes, later by 99–280 ps), a narrower member cannot
 start it sooner. Where the PRE-off request starts it, the narrowest member
-was measured. On the 32×64 controller, 6T 16×36 and 32×36 kept 88–103 and 75–83 ps of decoder reserve (FF and SF −40 °C). On the 32×128 controller, 32×68 kept 149–152 ps. The trimmed 256×256 controller failed at 256×132, as described above.
+was measured. On the 32×64 controller, 6T 16×36 and 32×36 kept 88–103 and 75–83 ps of decoder reserve (FF and SF −40 °C). On the 32×128 controller, 32×68 kept 149–152 ps. On the 64×64 controller, 40×36 kept 74–101 ps (68–79 ps at 64×64 itself). Its FF-cold read stream passed with ISO before `s_en` at 114 ps and read completion at 75 ps. The trimmed 256×256 controller failed at 256×132, as described above.
 
 ## Scope
 
-Only the trimmed classes change. Overlapped-recovery references pick the
-smallest covering class, so a trimmed square would also change its
-neighbours. Non-square anchors that were not re-measured are pinned at
-their V2.2.9 stage counts (`dev/v230s/pin.py`, checked by
-`dev/v230s/scope.py`), and their published clocks keep their original
-evidence. Regenerating all 19 measured source decks under the final lookup
-reproduces every netlist, with the experiment's explicit options and with
-the release defaults (`dev/v230s/identity.py`). The V2.2.9
-recovery-before-capture controller and the legacy controller are untouched:
-their decks are identical under both lookups, and their clocks rebind to
-the new sizing lookup.
+Only shapes up to 128×128 change. Overlapped-recovery references pick the
+smallest covering class, so the sizing lookup lists every 32–128-row,
+32–128-column class explicitly. 64×128 keeps its V2.2.9 stage counts for 6T
+in that list. Every class with 256 rows or 256 columns, and every 512-row
+class, resolves to its V2.2.9 entry (`dev/v230s/scope.py`), and their
+published clocks keep their original evidence. Regenerating the 18 released
+measured source decks under the final lookup reproduces every netlist, with
+the experiment's explicit options and with the release defaults
+(`dev/v230s/identity.py`); the unreleased 6T 256×256 deck now differs, as
+intended. Default compact 6T sources of 64×128, 32×256, 128×256, 256×128,
+256×256 and 512×256 generate the same netlists as before V2.3.0 (branch base
+`b653d64`, its own lookup). The V2.2.9 recovery-before-capture controller
+and the legacy controller are untouched: their decks are identical under
+both lookups, and their clocks rebind to the new sizing lookup.
+
+Trim floors are verified on the confirmation anchors. The narrow-member
+probes ran first reads, and 40×36 also an FF-cold read stream. Their ordering
+slacks (ISO before `s_en` 113–169 ps, write drive before the wordline
+183–228 ps, enables off before PRE 160–467 ps) stay above the floors.
 
 ## 6T and 10T share one controller
 

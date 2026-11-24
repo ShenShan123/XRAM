@@ -31,8 +31,8 @@ requested size. The [first integration record](../../docs/design/layout/COMPACT_
 preserves the earlier upper-band floorplan and its verification limits.
 
 In V2.3.0 a compact muxed 10T source selects the shared overlapped-recovery
-controller and its 6T replica by default. Its clocks for 32–128 rows and
-columns are in the [guard-sizing record](../../docs/design/timing/GUARD_TRIM_V2_3_0.md).
+controller and its 6T replica by default. Its clocks for the nine measured
+32–128-row, 32–128-column shapes are in the [guard-sizing record](../../docs/design/timing/GUARD_TRIM_V2_3_0.md).
 The bank generator first tries the routed 10T frames recorded for 32×32,
 64×64 and 256×256, then the generic frame search. A 10T bank of 128 or more
 columns without a measured supply recipe draws peripheral VDD/VSS feeds over

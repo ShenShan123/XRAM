@@ -11,7 +11,7 @@
   "rejected_6t_64x128": "trimmed 6T 64x128 candidates B and C left 39.8 and 36.5-41.7 ps of W_EN-on before WL at FF -40 C (s6b64128_T9p70, s6c64128_C8p80) against 91 ps shipped and a 100 ps floor; 64x128 keeps its V2.2.9 stage counts",
   "waivers": "6T 16x4 untrimmed PRE-off, ISO and enable-off guards: see the anchor margin_waivers in layout_timing_lookup.json",
   "tested_above_budget": "where the recomputed budget is below the tested clock the published clock is the tested one (anchor binding confirmed_clock)",
-  "probes": "first-read decoder 1.5x reserve on the narrowest class members (FF/SF -40 C): 6T 16x36 88.4/102.6 ps and 32x36 75.0/82.8 ps (32x64 class), 32x68 152.4/148.5 ps (32x128 class), 256x132 -178.6/34.5 ps (trimmed 256x256 class, not released); 10T 32x36 34.7/30.1 ps (32x64 class; 10T clocks published for measured shapes only)"
+  "probes": "first-read decoder 1.5x reserve on the narrowest class members (FF/SF -40 C): 6T 16x36 88.4/102.6 ps and 32x36 75.0/82.8 ps (32x64 class), 32x68 152.4/148.5 ps (32x128 class), 40x36 74.1/100.7 ps with a passing FF-cold read stream (64x64 class), 256x132 -178.6/34.5 ps (trimmed 256x256 class, not released); 10T 32x36 34.7/30.1 ps (32x64 class; 10T clocks published for measured shapes only)"
  },
  "classes": [
   {

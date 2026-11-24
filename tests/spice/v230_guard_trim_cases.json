@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "compiler_version": "V2.3.0",
-  "status": "protocol",
+  "status": "final",
   "scope": "Complete extracted compact 6T and 10T macros with the shared overlapped-recovery TIME_CONTROL and measured guard stage counts; nominal devices, finite corner screen, not yield qualification",
   "architecture": {
     "control_architecture": "v2.2.9-overlapped-recovery-1:compact",
@@ -89,7 +89,8 @@
     "stalled": [
       "SS_reads below the sustained cycle"
     ],
-    "assignment": "square_17 for 32x32 and 64x64 (6T and 10T), 6T 16x4 and 6T 128x128; non_square_9 for non-square classes, 10T 128x128 and 6T 256x256 (about 5 and 12-16 FineSim hours per case on the shared host)"
+    "assignment": "square_17 for 32x32 and 64x64 (6T and 10T), 6T 16x4 and 6T 128x128; non_square_9 for non-square classes and 10T 128x128 (about 5 FineSim hours per case on the shared host); the trimmed 6T 256x256 candidate also ran non_square_9 (12-16 hours per case) and was not released",
+    "narrow_member_probe": "FFc_first_read and SFc_first_read on the narrowest member of a class whose first-read wordline the PRE-off request starts (6T 16x36, 32x36, 32x68, 40x36; 6T 256x132 rejected the trimmed 256x256 class; 10T 32x36 confined 10T clocks to measured shapes)"
   },
   "patterns": {
     "seq": "four alternating write/read accesses on the last row and two columns",
@@ -138,7 +139,7 @@
   "scope_rules": {
     "pinned_classes": "non-square anchors not re-measured keep their V2.2.9 stage counts via explicit overlap references",
     "unchanged_controller": "recovery_overlap false (V2.2.9 recovery-before-capture) and legacy-controller decks are identical under the V2.2.9 and V2.3.0 sizing lookups",
-    "ten_t_range": "10T automatic clocks cover the measured 287.5 nm cell from the smallest measured class (32x32) to the largest (128x128); other 10T shapes and cells need fixed diagnostic timing"
+    "ten_t_range": "10T automatic clocks cover the nine measured shapes of the 287.5 nm cell (32, 64 and 128 rows x 32, 64 and 128 columns); other 10T shapes and cells need fixed diagnostic timing or the legacy controller"
   },
-  "release_gate": "A published class clock requires a clean physical receipt and every case of its set passing at that clock, with the budget recomputed from the confirmation itself not exceeding it and every margin at or above its floor unless waived in writing."
+  "release_gate": "A published class clock requires a clean physical receipt and every case of its set passing at that clock, with the budget recomputed from the confirmation itself not exceeding it, every margin at or above its floor unless waived in writing, and the narrow-member first-read probe at or above the decoder floor where the PRE-off request starts the wordline."
 }

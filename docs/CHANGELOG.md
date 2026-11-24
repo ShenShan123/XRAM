@@ -9,7 +9,7 @@ were condensed after V2.2.6; the previous full text is at
 proposals and that circuit review were purged after V2.2.6; retrieve them with
 `git show b4987df:<path>`.
 
-## V2.3.0 — 2026-11-22 — measured guard sizing and one controller for 6T and 10T
+## V2.3.0 — 2026-11-24 — measured guard sizing and one controller for 6T and 10T
 
 [Guard-sizing record](design/timing/GUARD_TRIM_V2_3_0.md);
 [development record](design/timing/OVERLAPPED_RECOVERY_V2_3_0.md) and
