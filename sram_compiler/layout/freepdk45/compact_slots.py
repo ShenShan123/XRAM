@@ -601,13 +601,16 @@ def make_gated_write_slot(layout: pya.Layout, name: str, writes: dict[str, Compo
             s.track(net, SEL_TRACK[r], extra=(y,))
             s.b.via(3, SEL_TRACK[r], y); s.b.sq('m4', SEL_TRACK[r], y, 140)
             pins[net].append((SEL_TRACK[r], y, 'm4'))
-        for r in ('L', 'U'):
-            s.track(r + 'B.X', BUFFER['X_' + r])
-            s.track(r + 'B.A', BUFFER['A_' + r], extra=(-300.,))
-            pins[r + 'B.A'].append((BUFFER['A_' + r], -300., 'm3'))
         # One word bit feeds both columns' data buffers: join the two buffer
         # inputs on M2 at the select-gate level, clear between the islands.
+        # Only the L input reaches below the slot to the word's register; the
+        # U input stops at the jumper (the latch slot's tracks lie below).
         jy = s.bars['SEL0'][0][0]
+        for r in ('L', 'U'):
+            s.track(r + 'B.X', BUFFER['X_' + r])
+        s.track('LB.A', BUFFER['A_L'], extra=(-300.,))
+        pins['LB.A'].append((BUFFER['A_L'], -300., 'm3'))
+        s.track('UB.A', BUFFER['A_U'], extra=(jy,))
         if any(abs(y - jy) < 140. and x1 > BUFFER['A_L'] - 140. and x0 < BUFFER['A_U'] + 140.
                for net, items in s.bars.items() for y, x0, x1 in items):
             raise ValueError('Data-input jumper crosses a NAND-row bar')
