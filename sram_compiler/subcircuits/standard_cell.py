@@ -364,3 +364,23 @@ class D_latch(BaseSubcircuit):
         self.X('NAND2', self.nand1.name, 'VDD', 'VSS', db_node, en_node, int2_node)
         self.X('NAND3', self.nand1.name, 'VDD', 'VSS', int1_node, qb_node, q_node)
         self.X('NAND4', self.nand1.name, 'VDD', 'VSS', int2_node, q_node, qb_node)
+
+
+class OutputBuffer(BaseSubcircuit):
+    """Non-inverting macro output driver (V2.3.1 FakeRAM rd_out).
+
+    A unit inverter and a 4x inverter (two fingers each side) isolate the
+    output latch's cross-coupled node from the external load: an unbuffered
+    latch output loaded with 0.1 pF could not swing before its enable closed
+    and fell back to the old value.
+    """
+    NAME = "OUTPUT_BUFFER"
+    NODES = ('VDD', 'VSS', 'A', 'Z')
+
+    def __init__(self, nmos_model, pmos_model, length=0.05e-6,
+                 first=(0.18e-6, 0.27e-6), last=(0.54e-6, 1.08e-6)):
+        super().__init__(nmos_model, pmos_model, first[0], first[1], length, False, 100 @ u_Ohm, 0.001 @ u_pF)
+        self.M('ob1_pmos', 'nb', 'A', 'VDD', 'VDD', model=pmos_model, w=first[1], l=length)
+        self.M('ob1_nmos', 'nb', 'A', 'VSS', 'VSS', model=nmos_model, w=first[0], l=length)
+        self.M('ob2_pmos', 'Z', 'nb', 'VDD', 'VDD', model=pmos_model, w=last[1], l=length, raw_spice='NF=2')
+        self.M('ob2_nmos', 'Z', 'nb', 'VSS', 'VSS', model=nmos_model, w=last[0], l=length, raw_spice='NF=2')

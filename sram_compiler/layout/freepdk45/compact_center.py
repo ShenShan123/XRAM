@@ -86,8 +86,9 @@ def _register_slot(layout, deck):
     registers = [(p, c, m) for p, c, m in units(tc) if p.startswith('Xdff_buf_data/')]
     if _fakeram(deck):
         latch = read_component(deck, 'XD_LATCH_0')
+        buffer = read_component(deck, 'XRD_BUF_0')
         return tc, registers, make_register_latch_slot(layout, 'CMP_REGISTER_LATCH_SLOT', registers[0][1], latch,
-                                                       geometry=GEOMETRY)
+                                                       buffer, geometry=GEOMETRY)
     return tc, registers, make_register_slot(layout, 'CMP_REGISTER_SLOT', registers[0][1], geometry=GEOMETRY)
 
 
@@ -254,9 +255,13 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
         # One output latch per word bit, each on its own group's sense output and enable.
         for k in range(groups):
             latch_k, sense_k = source.instances[f'XD_LATCH_{k}']['pins'], source.instances[f'XSENSEAMP_{k}']['pins']
-            if latch_k['D'] != sense_k['Q'] or latch_k['EN'] != sense_k['EN'] or latch_k['Q'] != f'rd_out[{k}]':
-                raise ValueError(f'XD_LATCH_{k} must latch its own group sense output on its own enable')
+            buffer_k = source.instances[f'XRD_BUF_{k}']['pins']
+            if (latch_k['D'] != sense_k['Q'] or latch_k['EN'] != sense_k['EN']
+                    or buffer_k['A'] != latch_k['Q'] or buffer_k['Z'] != f'rd_out[{k}]'):
+                raise ValueError(f'XD_LATCH_{k} must latch its own group sense output on its own enable '
+                                 f'and drive rd_out[{k}] through XRD_BUF_{k}')
         latch_c = read_component(deck, 'XD_LATCH_0')
+        buffer_c = read_component(deck, 'XRD_BUF_0')
     else:
         latch = source.instances['XD_LATCH']['pins']; sense = source.instances[f'XSENSEAMP_{groups - 1}']['pins']
         if latch['D'] != sense['Q'] or latch['EN'] != sense['EN']:
@@ -308,10 +313,11 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
             q = f'DIN_dff{pair}'
             if bp[q][0] != x + rs.pins['L.Q'][0][0]:
                 raise ValueError(f'{q}: register Q track is not under its buffer input')
-            path, c, m = by_q[q]; roles['L'] = 'XTIME_CONTROL/' + path; roles['U'] = f'XD_LATCH_{pair}'
+            path, c, m = by_q[q]
+            roles.update(L='XTIME_CONTROL/' + path, U=f'XD_LATCH_{pair}', B=f'XRD_BUF_{pair}')
             dx, dy, layer = rs.pins['L.D'][0]
             reg_pins[m['D']] = (x + dx, reg_y + dy, layer)
-            ox, oy, olayer = rs.pins['U.Q'][0]
+            ox, oy, olayer = rs.pins['B.Z'][0]
             reg_pins[f'rd_out[{pair}]'] = (x + ox, reg_y + oy, olayer)
             qx, qy, qlayer = rs.pins['L.Q'][0]
             if reg_y + qy + 70. < bp[q][1] - 70.:
@@ -923,8 +929,9 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     specs = {n: read_component(deck, n) for n in bm['included_instances']}
     bc = Component(bm['primary'], bank_ports, (), tuple(Instance(n, tuple(source.instances[n]['pins'][p] for p in c.ports), c)
                                                      for n, c in specs.items()))
-    latches = ([Instance(f'XD_LATCH_{k}', tuple(source.instances[f'XD_LATCH_{k}']['pins'][p] for p in latch_c.ports), latch_c)
-                for k in range(groups)] if fakeram else [])
+    latches = ([Instance(f'{kind}_{k}', tuple(source.instances[f'{kind}_{k}']['pins'][p] for p in comp.ports), comp)
+                for k in range(groups) for kind, comp in (('XD_LATCH', latch_c), ('XRD_BUF', buffer_c))]
+               if fakeram else [])
     component = Component(b.name, ports, (), (Instance('XBANK', bank_ports, bc),
         Instance('XTIME_CONTROL', tuple(formal[p] for p in tc.ports), tc),
         *(Instance(n, tuple(source.instances[n]['pins'][p] for p in v.component.ports), v.component)
@@ -948,7 +955,8 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     metadata = dict(artifact_kind='bank', rows=rows, cols=cols, controller_layout=True, floorplan='column_split',
         core_pitch_nm=bm['core_pitch_nm'], cell_type=bm.get('cell_type', '6T'), row_span=rows, column_span=cols, column_mux=2,
         included_instances=list(bm['included_instances']) + ['XTIME_CONTROL', 'XRWL']
-        + ([f'XD_LATCH_{k}' for k in range(groups)] if fakeram else ['XD_LATCH']), excluded_instances=[],
+        + ([f'{kind}_{k}' for k in range(groups) for kind in ('XD_LATCH', 'XRD_BUF')] if fakeram else ['XD_LATCH']),
+        excluded_instances=[],
         routing=('control logic: grid router below the shared decoder; interface: planned straight tracks'),
         split=split, controller_frame_nm=[frame_x, y0, frame_x + width, y0 + ctrl.height_nm],
         controller_block_nm=block, controller_block_area_um2=width * (band_top - y0) / 1e6,

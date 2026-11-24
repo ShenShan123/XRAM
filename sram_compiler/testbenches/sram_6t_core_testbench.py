@@ -556,11 +556,16 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         circuit.subcircuit(d_latch)
         
         if self.fakeram:
-            # FakeRAM: every sense group has its own output latch (rd_out[k]),
-            # enabled by s_en at its own amplifier like the single V2.3.0 latch.
+            # FakeRAM: every sense group has its own output latch, enabled by
+            # s_en at its own amplifier like the single V2.3.0 latch, and an
+            # output buffer that drives rd_out[k] (the latch node stays internal).
+            from sram_compiler.subcircuits.standard_cell import OutputBuffer
+            buffer = OutputBuffer('NMOS_VTG', 'PMOS_VTG')
+            circuit.subcircuit(buffer)
             for group in range(self.num_cols // self.mux_in):
                 circuit.X(f'D_LATCH_{group}', d_latch.NAME, 'VDD', 'VSS', f'SA_Q{group}',
-                          self.control_tap('s_en', group * self.mux_in), f'rd_out[{group}]', f'RD_QB{group}')
+                          self.control_tap('s_en', group * self.mux_in), f'RD_Q{group}', f'RD_QB{group}')
+                circuit.X(f'RD_BUF_{group}', buffer.NAME, 'VDD', 'VSS', f'RD_Q{group}', f'rd_out[{group}]')
             return circuit
         # Connect D_latch instance to circuit.  With a column mux there is one sense amp
         # per mux group, so the latch input is SA_Q{target_col // mux_in}.

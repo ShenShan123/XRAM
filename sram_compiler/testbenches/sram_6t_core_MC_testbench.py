@@ -437,8 +437,11 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
             from sram_compiler.parasitics import spice_value
             level = spice_value(str(renamed[target]).rstrip('Vv'))
             for group in range(data_bits):
+                # Latch Q / QB, the buffer's inner node and its output.
                 renamed[f'V(rd_out[{group}])'] = renamed[target]
+                renamed[f'V(RD_Q{group})'] = renamed[target]
                 renamed[f'V(RD_QB{group})'] = f'{float(self.vdd) - level:.12g}'
+                renamed[f'V(XRD_BUF_{group}:nb)'] = f'{float(self.vdd) - level:.12g}'
         simulator._initial_condition = renamed
 
     def _add_native_meas_and_print(self, simulator, init_cond, operation):

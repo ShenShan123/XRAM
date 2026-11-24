@@ -34,8 +34,8 @@ def write_driver_prefix(inst) -> str:
 def excluded_instances(inst) -> tuple:
     """Instances the centre integration places (FakeRAM: per-bit latches XD_LATCH_k)."""
     if fakeram_deck(inst):
-        return ('XTIME_CONTROL', 'XRWL') + tuple(sorted((n for n in inst if n.startswith('XD_LATCH_') and '/' not in n),
-                                                       key=lambda n: int(n.rsplit('_', 1)[1])))
+        bits = sorted((n for n in inst if n.startswith('XD_LATCH_') and '/' not in n), key=lambda n: int(n.rsplit('_', 1)[1]))
+        return ('XTIME_CONTROL', 'XRWL') + tuple(bits) + tuple(f'XRD_BUF_{n.rsplit("_", 1)[1]}' for n in bits)
     return EXCLUDED
 DECODER_GAP = 225.             # FreePDK45 opposite-well spacing at array edges
 

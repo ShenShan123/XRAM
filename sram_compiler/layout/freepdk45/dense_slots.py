@@ -265,20 +265,25 @@ def make_register_slot(layout: pya.Layout, name: str, dff: Component,
 # ---------------------------------------------------------------------------
 # V2.3.1 FakeRAM interface: one data register and one output latch per pair.
 # ---------------------------------------------------------------------------
-LATCH_TRACKS = dict(D=562.5, EN=1687.5, Q=2030., DB=1050., INT1=420., INT2=280., QB=1190.)
+LATCH_TRACKS = dict(D=562.5, EN=1687.5, Z=2030., DB=1050., INT1=420., INT2=280., QB=712.5, Q=1012.5, nb=1247.5)
 
 
-def _latch_rows(layout: pya.Layout, name: str, latch: Component, width: float,
+def _latch_rows(layout: pya.Layout, name: str, latch: Component, buffer: Component, width: float,
                 tracks: dict = LATCH_TRACKS) -> tuple[RowView, RowView]:
-    """The source D_LATCH (INV + four NAND2) in two rows, topology preserved.
+    """The source D_LATCH (INV + four NAND2) and its OUTPUT_BUFFER in two rows.
 
     Row A: [INV1, NAND1 (A, B)] and [NAND2 (B, A)]; row B: [NAND3 (B, A),
-    NAND4 (A, B)]. Every NAND keeps its stack order (input A at VSS).
+    NAND4 (A, B)] and the buffer [INV1, INV2 x2 fingers]. Every NAND keeps
+    its stack order (input A at VSS). The latch node Q stays inside the slot;
+    the buffer output (B.Z) is rd_out.
     """
     pre = 'U.'
     kids = {i.name: i for i in latch.children}
     if set(kids) != {'XINV1', 'XNAND1', 'XNAND2', 'XNAND3', 'XNAND4'} or latch.ports != ('VDD', 'VSS', 'D', 'EN', 'Q', 'QB'):
         raise ValueError('Output latch view requires the source D_LATCH topology')
+    buf = {d.name: d for d in buffer.devices}
+    if set(buf) != {'Mob1_pmos', 'Mob1_nmos', 'Mob2_pmos', 'Mob2_nmos'} or buffer.ports != ('VDD', 'VSS', 'A', 'Z'):
+        raise ValueError('Output buffer view requires the source OUTPUT_BUFFER topology')
     net = lambda n: n if n in ('VDD', 'VSS') else pre + n
 
     def nets(inst: str) -> dict:
@@ -295,6 +300,16 @@ def _latch_rows(layout: pya.Layout, name: str, latch: Component, width: float,
         (mp, wp), (mn, wn) = dev(inst, p), dev(inst, n)
         return Gate(mp, 0, wp, nets(inst)), Gate(mn, 0, wn, nets(inst))
 
+    bnets = dict(VDD='VDD', VSS='VSS', A=net('Q'), nb='B.nb', Z='B.Z')
+
+    def bgate(stage: str, finger: int) -> tuple[Gate, Gate]:
+        p, n = buf[f'Mob{stage}_pmos'], buf[f'Mob{stage}_nmos']
+        count_p, count_n = max(1, p.fingers), max(1, n.fingers)
+        return (Gate(replace(p, name='B.' + p.name), finger, p.width_m * 1e9 / count_p, bnets),
+                Gate(replace(n, name='B.' + n.name), finger, n.width_m * 1e9 / count_n, bnets))
+
+    if buf['Mob2_pmos'].fingers != 2 or buf['Mob2_nmos'].fingers != 2 or buf['Mob1_pmos'].fingers > 1:
+        raise ValueError('Output buffer view expects a single-finger first stage and a two-finger last stage')
     inv = ('Mpinv_pmos', 'Mpinv_nmos')
     a = ('Mpnand2_pmos1', 'Mpnand2_nmos2')      # input A: P parallel, N at VSS
     b = ('Mpnand2_pmos2', 'Mpnand2_nmos1')      # input B: P parallel, N at the output
@@ -306,8 +321,11 @@ def _latch_rows(layout: pya.Layout, name: str, latch: Component, width: float,
         'B': ([gate('XNAND3', *b), gate('XNAND3', *a), gate('XNAND4', *a), gate('XNAND4', *b)],
               ['VDD', net('Q'), 'VDD', net('QB'), 'VDD'],
               [net('Q'), pre + 'XNAND3.n', 'VSS', pre + 'XNAND4.n', net('QB')]),
+        'BUF': ([bgate('1', 0), bgate('2', 0), bgate('2', 1)],
+                ['B.nb', 'VDD', 'B.Z', 'VDD'], ['B.nb', 'VSS', 'B.Z', 'VSS']),
     }
-    reach = {net(k): [v] for k, v in tracks.items()}
+    reach = {net(k): [v] for k, v in tracks.items() if k not in ('Z', 'nb')}
+    reach.update({'B.Z': [tracks['Z']], 'B.nb': [tracks['nb']]})
     # Levels checked by hand for the bar extents (pads at 190 nm pitch, bars
     # reach their tracks, 70 nm apart on a level; adjacent pads differ in level).
     levels = {
@@ -315,38 +333,39 @@ def _latch_rows(layout: pya.Layout, name: str, latch: Component, width: float,
               ('p', net('DB')): 0, ('p', net('INT1')): 1, ('p', net('INT2')): 2,
               ('n', net('DB')): 0, ('n', pre + 'XNAND1.n'): 1, ('n', net('INT1')): 2,
               ('n', net('INT2')): 3, ('n', pre + 'XNAND2.n'): 0},
-        'B': {('g', net('QB')): 0, ('g', net('INT1')): 1, ('g', net('INT2')): 2, ('g', net('Q')): 1,
-              ('p', net('Q')): 0, ('p', net('QB')): 1,
-              ('n', net('Q')): 0, ('n', pre + 'XNAND3.n'): 1, ('n', pre + 'XNAND4.n'): 1, ('n', net('QB')): 2},
+        'B': {('g', net('QB')): 0, ('g', net('INT1')): 1, ('g', net('INT2')): 2, ('g', net('Q')): 1, ('g', 'B.nb'): 0,
+              ('p', net('Q')): 0, ('p', net('QB')): 1, ('p', 'B.nb'): 1, ('p', 'B.Z'): 0,
+              ('n', net('Q')): 0, ('n', pre + 'XNAND3.n'): 1, ('n', pre + 'XNAND4.n'): 1, ('n', net('QB')): 2,
+              ('n', 'B.nb'): 1, ('n', 'B.Z'): 0},
     }
     rows = []
-    for tag, parts, x0s in (('A', ('A1', 'A2'), (100., 1100.)), ('B', ('B',), (100.,))):
+    for tag, parts, x0s in (('A', ('A1', 'A2'), (100., 1100.)), ('B', ('B', 'BUF'), (100., 1100.))):
         top_level = max(v for (k, _), v in levels[tag].items() if k == 'g')
+        region = {kind: max(355., max((g.width for part in parts for pair in islands[part][0]
+                                       for g in pair if g and g.mos.model == model), default=0.))
+                  for kind, model in (('p', 'PMOS_VTG'), ('n', 'NMOS_VTG'))}
         built = [make_row(layout, f'{name}_LATCH{tag}_{part}', islands[part][0], islands[part][1], islands[part][2],
-                          levels[tag], reach, width=width, x0=x0, min_gate_level=top_level)
+                          levels[tag], reach, width=width, x0=x0, min_gate_level=top_level, min_region=region)
                  for part, x0 in zip(parts, x0s)]
-        if len(built) == 1:
-            rows.append(built[0])
-        else:
-            from .compact_slots import _merge_rows
-            rows.append(_merge_rows(layout, f'{name}_LATCH{tag}', built))
+        from .compact_slots import _merge_rows
+        rows.append(built[0] if len(built) == 1 else _merge_rows(layout, f'{name}_LATCH{tag}', built))
     return tuple(rows)
 
 
 def make_register_latch_slot(layout: pya.Layout, name: str, dff: Component, latch: Component,
-                             *, geometry: dict, tracks: dict = LATCH_TRACKS) -> SlotView:
+                             buffer: Component, *, geometry: dict, tracks: dict = LATCH_TRACKS) -> SlotView:
     """FakeRAM pair slot: the word's data register (L rows) and its output latch (U rows).
 
     The register keeps the V2.3.0 L geometry: D lands below the band (wd_in)
     and Q climbs into the write slot's L buffer input. The latch's D and EN
     land on M5 for risers from the pair's sense amplifier and s_en bar; its
-    Q (rd_out) runs on M3 to the band's bottom edge.
+    buffered output (rd_out) runs on M3 to the band's bottom edge.
     """
     geo = geometry
     s = _Slot(layout, name)
     table = geo['register']
     regs = _register_rows(layout, name, 'L', dff, table, geo['width'])
-    lrows = _latch_rows(layout, name, latch, geo['width'], tracks)
+    lrows = _latch_rows(layout, name, latch, buffer, geo['width'], tracks)
     for i, row in enumerate((*regs, *lrows)):
         s.add(row, i % 2 == 1, None)
     top = s.y
@@ -364,10 +383,11 @@ def make_register_latch_slot(layout: pya.Layout, name: str, dff: Component, latc
     pins['L.D'].append((t['D'], -70., 'm3'))
     s.track('L.Q', t['Q'], extra=(top + 370.,))
     pins['L.Q'].append((t['Q'], top + 370., 'm3'))
-    for key in ('DB', 'INT1', 'INT2', 'QB'):
+    for key in ('DB', 'INT1', 'INT2', 'QB', 'Q'):
         s.track('U.' + key, tracks[key])
-    s.track('U.Q', tracks['Q'], extra=(-70.,))
-    pins['U.Q'].append((tracks['Q'], -70., 'm3'))
+    s.track('B.nb', tracks['nb'])
+    s.track('B.Z', tracks['Z'], extra=(-70.,))
+    pins['B.Z'].append((tracks['Z'], -70., 'm3'))
     # D and EN: M3 from their gate bars up to an M4/M5 landing in the top
     # latch row, where the pair's risers end.
     landing = top - 400.

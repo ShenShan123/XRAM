@@ -376,6 +376,11 @@ def _shared_control_cell(options: dict, cell_type: str) -> bool:
     return cell_type == 'SRAM_6T_CELL' or (cell_type == 'SRAM_10T_CELL' and options.get('compact_control') is True)
 
 
+# Revision of the FakeRAM macro topology in the sizing identity: per-bit
+# output latch on its group's s_en, an output buffer, select-gated writes.
+FAKERAM_REVISION = 'fakeram-v2.3.1-latch-buffer'
+
+
 def _interface(options: dict, mux: bool, compact_control: bool, access_speedup: bool) -> str:
     """Macro interface: 'legacy' (per-column DIN, external SEL, one OUT latch)
     or 'fakeram' (V2.3.1: clk, ce_in, we_in, addr_in with the column bit,
@@ -928,7 +933,7 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
             'compact_control':compact_control,'access_speedup':access_speedup,
             'precharge_guard_override':options.get('precharge_guard_stages'),
             **({'recovery_overlap':True} if recovery_overlap else {}),
-            **({'interface':'fakeram'} if fakeram else {})}),
+            **({'interface':FAKERAM_REVISION} if fakeram else {})}),
         area_precharge_width=pre_width,
         area_wordline_width=max(
             _positive('WL NAND NMOS width', wl.nmos_width.value[0]) * scales['wl_nand'],
