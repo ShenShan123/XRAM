@@ -291,11 +291,24 @@ def generate_deck(args: argparse.Namespace) -> tuple[Path, dict[str, Any]]:
         config.global_config.sizing = dict(config.global_config.sizing, restore_stages=args.restore_stages)
     if getattr(args, 'compact_control', False):
         config.global_config.sizing = dict(config.global_config.sizing, compact_control=True)
-        if (config.global_config.sram_cell_type == 'SRAM_6T_CELL'
-                and config.global_config.choose_columnmux
-                and config.global_config.sizing.get('mode', 'lookup') == 'lookup'):
-            config.global_config.sizing.setdefault(
-                'lookup', 'sram_compiler/sizing/layout_sizing_lookup.json')
+        sizing = config.global_config.sizing
+        # V2.3.1: compact 2:1-mux macros default to the FakeRAM interface
+        # (6T and 10T) and its own sizing lookup; --interface legacy keeps
+        # the V2.3.0 interface, lookups and decks.
+        lookup_mode = sizing.get('mode', 'lookup') == 'lookup'
+        interface = getattr(args, 'interface', None) or sizing.get('interface') or (
+            'fakeram' if config.global_config.choose_columnmux and lookup_mode else 'legacy')
+        fakeram = interface == 'fakeram'
+        if fakeram:
+            sizing['interface'] = 'fakeram'
+            if lookup_mode:
+                sizing.setdefault('lookup', 'sram_compiler/sizing/fakeram_sizing_lookup.json')
+        elif sizing.get('interface') == 'fakeram':
+            del sizing['interface']
+        if fakeram or (config.global_config.sram_cell_type == 'SRAM_6T_CELL'
+                       and config.global_config.choose_columnmux
+                       and sizing.get('mode', 'lookup') == 'lookup'):
+            sizing.setdefault('lookup', 'sram_compiler/sizing/layout_sizing_lookup.json')
             if config.global_config.timing.get('mode', 'lookup') == 'lookup':
                 config.global_config.timing = dict(config.global_config.timing)
                 config.global_config.timing.setdefault(
@@ -437,6 +450,8 @@ def parse_args(argv: Optional[Sequence[str]] = None, *, defaults=None) -> argpar
     parser.add_argument('--restore-stages', type=int, help='overlapped-recovery restore delay; automatic clocks require a matching reference')
     parser.add_argument('--compact-control', action='store_true',
                         help='use compact control and its reference lookups unless explicitly overridden')
+    parser.add_argument('--interface', choices=('fakeram', 'legacy'),
+                        help='macro interface with --compact-control (default: fakeram with the 2:1 mux)')
     timing = parser.add_mutually_exclusive_group()
     timing.add_argument("--period", type=float, help="fixed diagnostic clock period in seconds")
     timing.add_argument("--timing-lookup", type=Path, help="alternative timing class JSON table")
