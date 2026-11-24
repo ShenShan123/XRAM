@@ -27,8 +27,8 @@ recovery-before-capture controller
 extracted FineSim measurements and shares that controller with compact 10T banks
 ([guard-sizing record](docs/design/timing/GUARD_TRIM_V2_3_0.md)). The control
 logic is unchanged and every resized controller is smaller. 6T clocks fall to 6.45 /
-7.20 / 8.90 / 14.10 ns at 32×32 / 64×64 / 128×128 / 256×256 (5.40 ns at
-16×4). Compact muxed 10T banks, with a 6T replica and the 287.5 nm
+7.20 / 8.90 ns at 32×32 / 64×64 / 128×128 (5.40 ns at 16×4); classes with 256
+rows or columns keep their V2.2.9 clocks. Compact muxed 10T banks, with a 6T replica and the 287.5 nm
 pull-down, run at 6.50 / 7.45 / 9.25 ns at 32×32 / 64×64 / 128×128. Those
 clocks cover the nine measured 32–128-row, 32–128-column 10T shapes; other
 10T shapes need `--period`. The default schematic 10T profile keeps its

@@ -269,19 +269,6 @@
       "restore_stages": 2
     },
     {
-      "max_rows": 32,
-      "max_cols": 256,
-      "setup_stages": 2,
-      "precharge_off_stages": 44,
-      "isolation_stages": 44,
-      "wordline_off_stages": 22,
-      "write_drive_stages": 44,
-      "enable_off_stages": 22,
-      "read_completion_stages": 12,
-      "write_completion_stages": 30,
-      "restore_stages": 16
-    },
-    {
       "max_rows": 64,
       "max_cols": 32,
       "setup_stages": 26,
@@ -337,19 +324,6 @@
           "restore_stages": 2
         }
       }
-    },
-    {
-      "max_rows": 64,
-      "max_cols": 256,
-      "setup_stages": 26,
-      "precharge_off_stages": 44,
-      "isolation_stages": 44,
-      "wordline_off_stages": 22,
-      "write_drive_stages": 44,
-      "enable_off_stages": 22,
-      "read_completion_stages": 12,
-      "write_completion_stages": 30,
-      "restore_stages": 16
     },
     {
       "max_rows": 128,
@@ -408,73 +382,13 @@
       }
     },
     {
-      "max_rows": 128,
-      "max_cols": 256,
-      "setup_stages": 56,
-      "precharge_off_stages": 44,
-      "isolation_stages": 44,
-      "wordline_off_stages": 22,
-      "write_drive_stages": 44,
-      "enable_off_stages": 22,
-      "read_completion_stages": 12,
-      "write_completion_stages": 30,
-      "restore_stages": 16
-    },
-    {
-      "max_rows": 256,
-      "max_cols": 32,
-      "setup_stages": 74,
-      "precharge_off_stages": 4,
-      "isolation_stages": 4,
-      "wordline_off_stages": 22,
-      "write_drive_stages": 4,
-      "enable_off_stages": 22,
-      "read_completion_stages": 12,
-      "write_completion_stages": 30,
-      "restore_stages": 16
-    },
-    {
-      "max_rows": 256,
-      "max_cols": 64,
-      "setup_stages": 74,
-      "precharge_off_stages": 8,
-      "isolation_stages": 8,
-      "wordline_off_stages": 22,
-      "write_drive_stages": 8,
-      "enable_off_stages": 22,
-      "read_completion_stages": 12,
-      "write_completion_stages": 30,
-      "restore_stages": 16
-    },
-    {
-      "max_rows": 256,
-      "max_cols": 128,
-      "setup_stages": 74,
-      "precharge_off_stages": 16,
-      "isolation_stages": 16,
-      "wordline_off_stages": 22,
-      "write_drive_stages": 16,
-      "enable_off_stages": 22,
-      "read_completion_stages": 12,
-      "write_completion_stages": 30,
-      "restore_stages": 16
-    },
-    {
       "max_rows": 256,
       "max_cols": 256,
-      "read_completion_stages": 8,
-      "write_completion_stages": 12,
+      "read_completion_stages": 12,
+      "write_completion_stages": 30,
       "restore_stages": 16,
       "wordline_off_stages": 22,
-      "enable_off_stages": 22,
-      "setup_stages": 56,
-      "precharge_off_stages": 12,
-      "isolation_stages": 12,
-      "write_drive_stages": 12,
-      "replica": {
-        "K": 2,
-        "N": 1
-      }
+      "enable_off_stages": 22
     },
     {
       "max_rows": 512,

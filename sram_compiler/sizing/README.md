@@ -114,8 +114,8 @@ characterize it at a fixed diagnostic clock before publishing new budgets.
 ### Exact compact 6T clocks
 
 A geometry listed in `overlapped_recovery.exact_shapes` uses its own measured
-budget at the characterized hardware settings. The 16×4, 128×128, 128×256
-and 256×256 entries select 5.40, 8.90, 14.00 and 14.10 ns respectively.
+budget at the characterized hardware settings. The 16×4, 128×128 and 128×256
+entries select 5.40, 8.90 and 14.00 ns respectively.
 Other shapes round up to the existing row/column class. The
 [guard-sizing record](../../docs/design/timing/GUARD_TRIM_V2_3_0.md) and the
 [exact clock record](../../docs/design/timing/EXACT_6T_CLOCKS_V2_3_0.md)
@@ -160,13 +160,13 @@ receive one 10% margin and 50 ps rounding, as in V2.2.9:
 | 32 | 6.45 / 4.15 | 6.75 / 4.40 | 7.80 / 5.15 | 14.75 / 9.95 |
 | 64 | 6.75 / 4.60 | 7.20 / 4.80 | 9.70 / 6.65 | 14.75 / 9.95 |
 | 128 | 8.00 / 5.60 | 8.30 / 5.75 | 9.70 / 6.65 | 14.75 / 10.30 |
-| 256 | 11.15 / 7.85 | 11.80 / 8.20 | 13.00 / 9.20 | 14.75 / 10.30 |
+| 256 | 11.15 / 7.85 | 11.80 / 8.20 | 13.00 / 9.20 | 16.90 / 12.15 |
 | 512 | 14.70 / 11.15 | 16.05 / 11.70 | 19.50 / 13.45 | 25.20 / 16.20 |
 
 (clock / read deadline, ns). The grid must not decrease with either dimension,
-so 64×256, 128×128, 128×256 and 256×256 are raised to a smaller neighbour's
-budget; 128×128 (8.90 ns), 128×256 (14.00 ns) and 256×256 (14.10 ns) keep their
-own anchors as exact shapes.
+so 64×256, 128×128 and 128×256 are raised to a smaller neighbour's budget;
+128×128 (8.90 ns) and 128×256 (14.00 ns) keep their own anchors as exact
+shapes. Classes with 256 rows or columns keep their V2.2.9 stage counts.
 
 The `overlapped_recovery_10t` block holds the compact 10T clocks, measured on
 the 287.5 nm cell with a 6T replica:

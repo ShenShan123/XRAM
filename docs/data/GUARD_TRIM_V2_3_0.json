@@ -8,14 +8,17 @@
   "rescored": "s10e128q_C9p25_D6p45 rescores the s10e128q_C9p25 waveforms at a 6.45 ns read deadline (observer only; tested at 6.35 ns)",
   "case_sets": "17 cases for 32x32 and 64x64 (both cells), 6T 16x4 and 6T 128x128; 9 cases otherwise",
   "rejected_10t_preoff": "10T first-read decoder 1.5x reserve below the 40 ps floor on the shared controller's 6T PRE-off counts: 32x32 PRE-off 6 31.2/32.6 ps (FFc/SFc, s10c32_C6p25), 64x32 PRE-off 4 18.9/10.2 ps (s10b6432_C6p85), 64x64 PRE-off 8 10.0/-0.2 ps (s10c64_C7p20), PRE-off 10 33.8/31.2 ps (s10e64_D7p35); released 8, 8 and 12 stages",
-  "rejected_6t_64x128": "trimmed 6T 64x128 candidates B and C left 39.8 and 36.5-41.7 ps of W_EN-on before WL at FF -40 C (runs_old/s6b64128_T9p70, s6c64128_C8p80) against 91 ps shipped and a 100 ps floor; 64x128 keeps its V2.2.9 stage counts",
+  "rejected_6t_64x128": "trimmed 6T 64x128 candidates B and C left 39.8 and 36.5-41.7 ps of W_EN-on before WL at FF -40 C (s6b64128_T9p70, s6c64128_C8p80) against 91 ps shipped and a 100 ps floor; 64x128 keeps its V2.2.9 stage counts",
   "waivers": "6T 16x4 untrimmed PRE-off, ISO and enable-off guards: see the anchor margin_waivers in layout_timing_lookup.json",
-  "tested_above_budget": "where the recomputed budget is below the tested clock the published clock is the tested one (anchor binding confirmed_clock)"
+  "tested_above_budget": "where the recomputed budget is below the tested clock the published clock is the tested one (anchor binding confirmed_clock)",
+  "probes": "first-read decoder 1.5x reserve on the narrowest class members (FF/SF -40 C): 6T 16x36 88.4/102.6 ps and 32x36 75.0/82.8 ps (32x64 class), 32x68 152.4/148.5 ps (32x128 class), 256x132 -178.6/34.5 ps (trimmed 256x256 class, not released); 10T 32x36 34.7/30.1 ps (32x64 class; 10T clocks published for measured shapes only)"
  },
  "classes": [
   {
    "cell": "6T",
    "shape": "16x4",
+   "released": true,
+   "note": null,
    "baseline": {
     "clock_ns": 6.6,
     "deadline_ns": 4.15,
@@ -925,6 +928,8 @@
   {
    "cell": "6T",
    "shape": "32x32",
+   "released": true,
+   "note": null,
    "baseline": {
     "clock_ns": 6.6,
     "deadline_ns": 4.15,
@@ -1834,6 +1839,8 @@
   {
    "cell": "6T",
    "shape": "32x64",
+   "released": true,
+   "note": null,
    "baseline": {
     "clock_ns": 7.4,
     "deadline_ns": 4.8,
@@ -2372,6 +2379,8 @@
   {
    "cell": "6T",
    "shape": "64x32",
+   "released": true,
+   "note": null,
    "baseline": {
     "clock_ns": 7.15,
     "deadline_ns": 4.75,
@@ -2907,6 +2916,8 @@
   {
    "cell": "6T",
    "shape": "64x64",
+   "released": true,
+   "note": null,
    "baseline": {
     "clock_ns": 7.8,
     "deadline_ns": 5.0,
@@ -3837,6 +3848,8 @@
   {
    "cell": "6T",
    "shape": "32x128",
+   "released": true,
+   "note": null,
    "baseline": {
     "clock_ns": 8.7,
     "deadline_ns": 5.75,
@@ -4371,6 +4384,8 @@
   {
    "cell": "6T",
    "shape": "128x32",
+   "released": true,
+   "note": null,
    "baseline": {
     "clock_ns": 8.9,
     "deadline_ns": 6.2,
@@ -4904,6 +4919,8 @@
   {
    "cell": "6T",
    "shape": "128x64",
+   "released": true,
+   "note": null,
    "baseline": {
     "clock_ns": 9.2,
     "deadline_ns": 6.45,
@@ -5437,6 +5454,8 @@
   {
    "cell": "6T",
    "shape": "128x128",
+   "released": true,
+   "note": null,
    "baseline": {
     "clock_ns": 10.05,
     "deadline_ns": 7.15,
@@ -6346,6 +6365,8 @@
   {
    "cell": "6T",
    "shape": "256x256",
+   "released": false,
+   "note": "Passed its 9 cases at 14.10 / 8.75 ns, but the narrowest class member 6T 256x132 on the same controller failed the first-read decoder 1.5x reserve (FF -40 C -178.6 ps, SF -40 C 34.5 ps; s6g256132_D14p75): the trimmed 56-stage setup chain starts the wordline once the shorter PRE line releases early. The 256x256 class keeps its V2.2.9 stage counts and 16.90 ns clock.",
    "baseline": {
     "clock_ns": 16.9,
     "deadline_ns": 12.15,
@@ -6883,6 +6904,8 @@
   {
    "cell": "10T",
    "shape": "32x32",
+   "released": true,
+   "note": null,
    "baseline": {
     "clock_ns": 10.0,
     "area_um2": 5159.37,
@@ -7797,6 +7820,8 @@
   {
    "cell": "10T",
    "shape": "32x64",
+   "released": true,
+   "note": null,
    "baseline": {
     "clock_ns": 11.0,
     "time_control_mos": 2562
@@ -8334,6 +8359,8 @@
   {
    "cell": "10T",
    "shape": "64x32",
+   "released": true,
+   "note": null,
    "baseline": {
     "clock_ns": 12.0,
     "time_control_mos": 2004
@@ -8886,6 +8913,8 @@
   {
    "cell": "10T",
    "shape": "64x64",
+   "released": true,
+   "note": null,
    "baseline": {
     "clock_ns": 12.0,
     "area_um2": 14543.79,
@@ -9802,6 +9831,8 @@
   {
    "cell": "10T",
    "shape": "32x128",
+   "released": true,
+   "note": null,
    "baseline": {
     "clock_ns": 13.0,
     "time_control_mos": 4310
@@ -10354,6 +10385,8 @@
   {
    "cell": "10T",
    "shape": "64x128",
+   "released": true,
+   "note": null,
    "baseline": {
     "clock_ns": 14.0,
     "time_control_mos": 4576
@@ -10888,6 +10921,8 @@
   {
    "cell": "10T",
    "shape": "128x32",
+   "released": true,
+   "note": null,
    "baseline": {
     "clock_ns": 19.0,
     "time_control_mos": 2458
@@ -11419,6 +11454,8 @@
   {
    "cell": "10T",
    "shape": "128x64",
+   "released": true,
+   "note": null,
    "baseline": {
     "clock_ns": 20.0,
     "time_control_mos": 3282
@@ -11950,6 +11987,8 @@
   {
    "cell": "10T",
    "shape": "128x128",
+   "released": true,
+   "note": null,
    "baseline": {
     "clock_ns": 22.0,
     "area_um2": 44240.19,

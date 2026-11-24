@@ -185,7 +185,7 @@
     "margin": 0.1,
     "policy": "Round dimensions up, select explicit joint class; ceil each budget*(1+margin) to50ps. Legacy entries retain their original phase policy.",
     "baseline": {
-      "sizing_lookup_sha256": "60ae97285b7f29e55ef3fd347aa44147ce0670fa96d146816932639567db3e9c",
+      "sizing_lookup_sha256": "20932ef513619b8c68eab41aa2cc73fb78345cab1316d9a4557a4f6a4a17dae1",
       "peripheral_key": "5447c9efce1e8adb5918624ff3704c7e81d425acaf33bb1204908ae3f1bf587d",
       "pdk_key": "8a3b1a6de16a2f3855a0b8eb189c2892942d158b6c848dbf82cbbdb48b2af7b5",
       "physical_keys": [
@@ -482,7 +482,7 @@
     "margin": 0.1,
     "policy": "Use the confirmed anchor budget for an exact_shapes match. Otherwise round each dimension up to its covering joint class. Apply the margin once to each integer-ps cycle and access budget and round up to 50 ps.",
     "baseline": {
-      "sizing_lookup_sha256": "60ae97285b7f29e55ef3fd347aa44147ce0670fa96d146816932639567db3e9c",
+      "sizing_lookup_sha256": "20932ef513619b8c68eab41aa2cc73fb78345cab1316d9a4557a4f6a4a17dae1",
       "peripheral_key": "5447c9efce1e8adb5918624ff3704c7e81d425acaf33bb1204908ae3f1bf587d",
       "pdk_key": "8a3b1a6de16a2f3855a0b8eb189c2892942d158b6c848dbf82cbbdb48b2af7b5",
       "physical_keys": [
@@ -666,8 +666,8 @@
       {
         "max_rows": 256,
         "max_cols": 256,
-        "access_ps": 9321,
-        "cycle_ps": 13364,
+        "access_ps": 11019,
+        "cycle_ps": 15336,
         "evidence_status": "postlayout"
       },
       {
@@ -796,19 +796,15 @@
         "evidence": "macro_swo_c256x128; runs/swo_c256x128_T* (round 1), runs/swo_c256x128_S11p65 (stalled), runs/swo_c256x128_C13p00 5/5"
       },
       "256x256": {
-        "cycle_ps": 12818,
-        "access_ps": 7954,
-        "clock_ns": 14.1,
-        "deadline_ns": 8.75,
-        "occupancy_read_ps": 12330.1,
-        "occupancy_write_ps": 10933.9,
-        "stalled_admit_ps": 308.4,
-        "restore_limit_ps": 12749.791,
-        "capture_to_recovered_ps": 13592.6,
-        "binding": "confirmed_clock",
-        "evidence": "docs/data/GUARD_TRIM_V2_3_0.json; runs s6b256_C14p10 (confirmation), s6b256_S12p55 (stalled)",
-        "stream_cycle_ps": 12749.8,
-        "measured_cycle_ps": 12750
+        "cycle_ps": 15336,
+        "access_ps": 11019,
+        "clock_ns": 16.9,
+        "deadline_ns": 12.15,
+        "occupancy_read_ps": 14891,
+        "stalled_admit_ps": 274,
+        "restore_limit_ps": 15336,
+        "binding": "restore",
+        "evidence": "runs/ov12_c256_S15p05 (stalled), runs/ov12_c256_T16p90 14/14 at 16.90/12.20 (deadline sets measurement times only; read-output margin >= 1181 ps)"
       },
       "256x32": {
         "cycle_ps": 10107,
@@ -1015,26 +1011,13 @@
           "raised_to": 13364,
           "from_class": "64x256"
         }
-      },
-      "256x256": {
-        "access_ps": {
-          "measured": 7954,
-          "raised_to": 9321,
-          "from_class": "128x256"
-        },
-        "cycle_ps": {
-          "measured": 12818,
-          "raised_to": 13364,
-          "from_class": "128x256"
-        }
       }
     },
     "estimation": "Every joint class is measured post-layout.",
     "exact_shapes": [
       "16x4",
       "128x128",
-      "128x256",
-      "256x256"
+      "128x256"
     ],
     "restore_profiles": {}
   },
@@ -1046,7 +1029,7 @@
     "margin": 0.1,
     "policy": "Use the confirmed anchor budget for an exact_shapes match. Otherwise round each dimension up to its covering joint class. Apply the margin once to each integer-ps cycle and access budget and round up to 50 ps.",
     "baseline": {
-      "sizing_lookup_sha256": "60ae97285b7f29e55ef3fd347aa44147ce0670fa96d146816932639567db3e9c",
+      "sizing_lookup_sha256": "20932ef513619b8c68eab41aa2cc73fb78345cab1316d9a4557a4f6a4a17dae1",
       "peripheral_key": "5447c9efce1e8adb5918624ff3704c7e81d425acaf33bb1204908ae3f1bf587d",
       "pdk_key": "8a3b1a6de16a2f3855a0b8eb189c2892942d158b6c848dbf82cbbdb48b2af7b5",
       "physical_keys": [

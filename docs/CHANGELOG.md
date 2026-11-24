@@ -17,16 +17,18 @@ proposals and that circuit review were purged after V2.2.6; retrieve them with
 
 - The overlapped-recovery TIME_CONTROL keeps its topology. Per class, its
   PRE-off, isolation, write-drive, read-completion and restore guards, and
-  the 128/256-row setup chains and replica K, are sized from far-end tails
+  the 128-row setup chains and replica K, are sized from far-end tails
   and scorer slacks measured on extracted FineSim macros. The floors are
   40 ps on margins that carry the 1.5× reserve and 100 ps on ordering
-  slacks. Controllers lose 40–544 MOS. Every 6T macro is the same size or
-  up to 8.4% smaller.
+  slacks. Trimmed controllers lose 40–460 MOS. Every 6T macro is the same
+  size or up to 8.4% smaller.
 - 6T clocks (clock / read deadline, ns): 32×32 **6.45** / 4.15 (V2.2.9 6.60),
   64×64 **7.20** / 4.80 (7.80), 32×64 and 64×32 **6.75**, 32×128 **7.80**,
   128×32 **8.00**, 128×64 **8.30**. Exact shapes: 16×4 **5.40** / 3.55,
-  128×128 **8.90** / 6.10 (10.05), 256×256 **14.10** / 8.75 (16.90), 128×256
-  14.00. 64×128 and the 256-column and 512-row classes are unchanged.
+  128×128 **8.90** / 6.10 (10.05), 128×256 14.00. 64×128 and every class with
+  256 or more rows or 256 columns are unchanged. A trimmed 256×256 controller
+  passed at 14.10 ns, but its narrowest member (256×132) failed the first-read
+  decoder gate, so 256×256 keeps 16.90 ns.
 - Compact muxed 10T banks default to the same controller generator, with a
   physical 6T replica column. Clocks for the nine measured shapes are 6.50 /
   6.70 / 8.00 ns at 32 rows, 7.15 / 7.45 / 9.10 ns at 64 rows and 8.10 / 8.45 /
@@ -46,8 +48,9 @@ proposals and that circuit review were purged after V2.2.6; retrieve them with
 - Layout: 10T banks of 128 or more columns draw two-sided peripheral supply
   feeds where the tracks are free. A changed 10T controller first tries the
   routed frames recorded for its shape.
-- Evidence: 19 classes, 219 confirmation cases, 3.72 million checks, all
-  passing; every layout passes DRC 0 / LVS CORRECT with R+C+CC extraction.
+- Evidence: 18 released classes, 210 confirmation cases, 3.24 million checks,
+  all passing, plus narrow-member decoder probes; every layout passes DRC 0 /
+  LVS CORRECT with R+C+CC extraction.
   Nominal devices, finite corners, no yield qualification. Automatic clocks
   still stop at 512×256; 512-column classes are the next round.
 

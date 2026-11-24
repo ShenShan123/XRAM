@@ -5,7 +5,7 @@ control logic and without growing the macro. The overlapped-recovery
 TIME_CONTROL of V2.2.9 keeps its topology. Only the lengths of its settling
 guards, completion timers and setup chains change, per size class. Compact
 10T banks now use the same controller generator as 6T, with a physical 6T
-replica column. Every trimmed controller has fewer transistors than its
+replica column. Every trimmed controller has 40–460 fewer transistors than its
 V2.2.9 counterpart. Every 6T macro is the same size or smaller. The 10T
 macros keep the footprints of the earlier V2.3.0 10T layouts. The 32×32 10T
 macro is 4.0% larger than the V2.2.9 completion-controlled 10T reference.
@@ -16,7 +16,7 @@ macro is 4.0% larger than the V2.2.9 completion-controlled 10T reference.
 | 32×32 | 6.60 ns | **6.45 ns** | +2.3% |
 | 64×64 | 7.80 ns | **7.20 ns** | +8.3% |
 | 128×128 (exact) | 10.05 ns | **8.90 ns** | +12.9% |
-| 256×256 (exact) | 16.90 ns | **14.10 ns** | +19.9% |
+| 256×256 | 16.90 ns | 16.90 ns (V2.2.9 controller kept) | — |
 
 | 10T shape | V2.2.9 compact default | Earlier measured | V2.3.0 clock |
 |---|---:|---:|---:|
@@ -48,7 +48,8 @@ Every corner sensed with 0.80–1.03 V of bitline difference, far above the
 0.22–0.30 V offset bar. The guard counts came from pre-layout coupons and the
 V2.2.8 column-class rule. The extracted macros show most of them oversized.
 At 256 columns the PRE-off and ISO guards are 44 stages (1.6–1.7 ns at SS)
-against measured far-end tails of 0.20–0.37 ns.
+against measured far-end tails of 0.20–0.37 ns. The 256-column classes
+nevertheless keep these counts in V2.3.0 (see 6T 256×256 below).
 
 ## Method
 
@@ -111,7 +112,7 @@ per-window counts and orderings: one restore, sense and access phase per
 window, admission before the next capture, and register resets at capture.
 Missed read deadlines also appear. No stall run lost data or retention,
 lifted an unselected wordline or overlapped `W_EN` with `s_en`. Bitline
-restore levels failed only at 6T 256×256 and on the right half of 10T
+restore levels failed only at 6T 256×256 (not released) and on the right half of 10T
 64×128. There the clock is held to the measured restore spacing, as in
 V2.2.9.
 
@@ -140,9 +141,9 @@ in both dimensions. A shape whose own anchor is faster than its covering
 class is listed in `exact_shapes`.
 
 The confirmation sets are 17 cases for 32×32 and 64×64 (both cells), 6T 16×4
-and 6T 128×128, and 9 cases otherwise. 6T 256×256 and 10T 128×128 use the
-9-case set because one case takes 12–16 and about 5 FineSim hours on the
-shared host. The 10T 128×128 cases ran with a 6.35 ns read deadline; its
+and 6T 128×128, and 9 cases otherwise. 10T 128×128 (and the unreleased 6T
+256×256) use the 9-case set because one case takes about 5 (and 12–16)
+FineSim hours on the shared host. The 10T 128×128 cases ran with a 6.35 ns read deadline; its
 access budget is 6.45 ns. The deadline only places the scorer's output and
 hold windows, so the same waveforms were rescored at 6.45 ns
 (`dev/v230s/rescore.py`; all nine pass, strict verdict included).
@@ -169,7 +170,6 @@ netlist, before (V2.2.9 sizing lookup) and after.
 | 128×32 | **8.00** / 5.60 | 8.90 / 6.20 | +11.3% | stream | 9 | 5,899.45 | −1.8% | 2,458 → 2,358 |
 | 128×64 | **8.30** / 5.75 | 9.20 / 6.45 | +10.8% | stream | 9 | 8,971.18 | −3.7% | 3,282 → 3,062 |
 | 128×128 (exact) | **8.90** / 6.10 | 10.05 / 7.15 | +12.9% | stream | 17 | 13,918.41 | −1.7% | 4,058 → 3,874 |
-| 256×256 (exact) | **14.10** / 8.75 | 16.90 / 12.15 | +19.9% | restore | 9 | 43,727.45 | −2.0% | 7,532 → 6,988 |
 
 "Stream" is read occupancy plus readmission; "restore" is the far-bitline
 restore spacing. The joint grid with these anchors is:
@@ -179,14 +179,24 @@ restore spacing. The joint grid with these anchors is:
 | 32 | 6.45 / 4.15 | 6.75 / 4.40 | 7.80 / 5.15 | 14.75 / 9.95 |
 | 64 | 6.75 / 4.60 | 7.20 / 4.80 | 9.70 / 6.65 | 14.75 / 9.95 |
 | 128 | 8.00 / 5.60 | 8.30 / 5.75 | 9.70 / 6.65 | 14.75 / 10.30 |
-| 256 | 11.15 / 7.85 | 11.80 / 8.20 | 13.00 / 9.20 | 14.75 / 10.30 |
+| 256 | 11.15 / 7.85 | 11.80 / 8.20 | 13.00 / 9.20 | 16.90 / 12.15 |
 | 512 | 14.70 / 11.15 | 16.05 / 11.70 | 19.50 / 13.45 | 25.20 / 16.20 |
 
-The 128×128 class is raised to 64×128 (9.70 ns, unchanged hardware) and
-the 256×256 class to 128×256, so those two shapes keep their own anchors as
-exact shapes, as do 16×4 and 128×256 (14.00 ns). Shapes of 256 and more
-rows outside the 256×256 class, 64×128 and the 256-column classes keep
-their V2.2.9 controllers and clocks.
+The 128×128 class is raised to 64×128 (9.70 ns, unchanged hardware), so
+128×128 keeps its own anchor as an exact shape, as do 16×4 and 128×256
+(14.00 ns). 64×128 and every class with 256 rows or 256 columns keep their
+V2.2.9 controllers and clocks.
+
+**6T 256×256 was trimmed and confirmed but is not released.** With setup
+56, PRE-off/ISO/write drive 12 and read completion 8, its 9 cases passed
+at 14.10 / 8.75 ns (restore-bound budget 14.05 ns, decoder reserve
+101 ps). On the 256×256 anchor the PRE-off request starts the wordline,
+197–265 ps after the setup chain. The narrowest class member, 6T 256×132,
+releases its PRE line 280 ps earlier. There the shortened setup chain starts
+the wordline, and the first read failed the decoder gate: −178.6 ps at FF
+−40 °C and +34.5 ps at SF −40 °C. The class keeps its V2.2.9 stage counts and 16.90 ns clock.
+A 256-row candidate needs its setup chain sized for the narrowest member,
+measured with it.
 
 ### 10T
 
@@ -213,7 +223,7 @@ controller and clocks).
 The same effect bounds the 6T classes. Where the setup chain starts the
 wordline (6T 128-row classes, later by 99–280 ps), a narrower member cannot
 start it sooner. Where the PRE-off request starts it, the narrowest member
-was measured. On the 32×64 controller, 6T 16×36 and 32×36 kept 88–103 and 75–83 ps of decoder reserve (FF and SF −40 °C). On the 32×128 controller, 32×68 kept 149–152 ps. The 6T 256×256 class is request-bound by 197–265 ps; its narrowest member, 256×132, is still being measured.
+was measured. On the 32×64 controller, 6T 16×36 and 32×36 kept 88–103 and 75–83 ps of decoder reserve (FF and SF −40 °C). On the 32×128 controller, 32×68 kept 149–152 ps. The trimmed 256×256 controller failed at 256×132, as described above.
 
 ## Scope
 
@@ -258,8 +268,9 @@ the physical receipt (Calibre DRC 0, LVS CORRECT, R+C+CC extraction), the
 controller stage counts and MOS, the recomputed budget, the worst margins
 against their floors, the stalled-stream failure classes, and every
 confirmation case with its verdict, check count, strict verdict and the
-model, deck, DSPF and solver hashes. In total there are 219 confirmation
-cases with 3.72 million waveform checks. All pass. FineSim V-2023.12-SP1 ran
+model, deck, DSPF and solver hashes. The 18 released classes have 210
+confirmation cases with 3.24 million waveform checks. All pass. The record also keeps the
+unreleased 256×256 class and the narrow-member probes. FineSim V-2023.12-SP1 ran
 in `spicexd` mode with a 20 ps maximum step, nominal devices, kit via
 resistances and every macro supply pin fed. The case protocol is
 [`v230_guard_trim_cases.json`](../../../tests/spice/v230_guard_trim_cases.json).
