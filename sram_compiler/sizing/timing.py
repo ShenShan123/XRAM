@@ -160,6 +160,11 @@ def load_timing_lookup(path=None):
                 # writes) carry their own measured budgets and baseline.
                 _validate_completion_ladders(table[name])
                 _validate_exact_anchors(table[name])
+                envelope = table[name].get('envelope')
+                last = dict(max_rows=table[name]['row_classes'][-1]['max_rows'],
+                            max_cols=table[name]['column_classes'][-1]['max_cols'])
+                if envelope is not None and (envelope != last or last['max_rows'] > 512 or last['max_cols'] > 512):
+                    raise ValueError(f'{name} envelope must equal its last classes, within 512x512')
         if 'overlapped_recovery_10t' in table:
             # V2.3.0: compact 10T banks share the overlapped-recovery
             # TIME_CONTROL; their clocks are measured on 10T macros.
@@ -351,7 +356,7 @@ def _cell_widths(config: Any, cell_type: str) -> dict:
 
 
 def _validate_completion_baseline(block: dict, config: Any, sizes: Any) -> dict | None:
-    from .driver_sizing import _mapping, _overlap_reference, load_lookup, lookup_classes
+    from .driver_sizing import _mapping, _overlap_reference, load_lookup, lookup_classes, overlap_replica
     options = _mapping(getattr(config.global_config, 'sizing', {}))
     baseline = block.get('baseline')
     if baseline is None:
@@ -359,7 +364,8 @@ def _validate_completion_baseline(block: dict, config: Any, sizes: Any) -> dict 
             raise ValueError('A restore-stage override requires a clock bound to its sizing baseline')
         return None
     if (sizes.source != 'lookup' or options.keys() -
-            {'mode', 'lookup', 'compact_control', 'access_speedup', 'replica', 'recovery_overlap', 'restore_stages'}):
+            {'mode', 'lookup', 'compact_control', 'access_speedup', 'replica', 'recovery_overlap', 'restore_stages',
+             'interface'}):
         raise ValueError('Self-timed budgets require the frozen lookup driver baseline; use fixed diagnostic timing')
     lookup = load_lookup(options.get('lookup'))
     if (lookup['sha256'] != baseline.get('sizing_lookup_sha256')
@@ -375,7 +381,7 @@ def _validate_completion_baseline(block: dict, config: Any, sizes: Any) -> dict 
     row, _ = lookup_classes(lookup, sizes.rows, sizes.cols)
     reference = dict(row['self_timed']['replica'])
     if getattr(sizes, 'recovery_overlap', False):
-        reference.update(_overlap_reference(lookup, sizes.rows, sizes.cols).get('replica', {}))
+        reference.update(overlap_replica(_overlap_reference(lookup, sizes.rows, sizes.cols), sizes.cell_type))
     if (sizes.replica_k, sizes.dc_stages) != (min(reference['K'], sizes.rows, sizes.cols), reference['N']):
         raise ValueError('Self-timed budgets require the measured replica timing reference')
     cell = baseline.get('cell')
@@ -396,10 +402,24 @@ def _validate_completion_baseline(block: dict, config: Any, sizes: Any) -> dict 
     return None
 
 
+def _envelope_table(table: dict, driver_sizes: Any) -> dict:
+    """V2.3.1: FakeRAM-interface clocks carry their own measured envelope;
+    every other request keeps the table's supported envelope."""
+    if (getattr(driver_sizes, 'interface', 'legacy') != 'fakeram'
+            or not getattr(driver_sizes, 'recovery_overlap', False)):
+        return table
+    name = next(k for k, cell in _FAKERAM_BLOCKS.items() if cell == driver_sizes.cell_type)
+    envelope = table.get(name, {}).get('envelope')
+    return table if envelope is None else {'supported_envelope': envelope}
+
+
 def _within(block: dict, rows: int, cols: int) -> bool:
     if block.get('coverage') == 'classes':
-        # Every class member is covered (its narrowest member probed).
-        return rows <= block['row_classes'][-1]['max_rows'] and cols <= block['column_classes'][-1]['max_cols']
+        # Every class member is covered down to the block's narrowest probed
+        # width: inside a class the narrowest member has the thinnest
+        # first-read decoder reserve.
+        return (block.get('min_rows', 1) <= rows <= block['row_classes'][-1]['max_rows']
+                and block.get('min_cols', 1) <= cols <= block['column_classes'][-1]['max_cols'])
     if block.get('cell_type') == 'SRAM_10T_CELL':
         # 10T clocks cover only the measured shapes. Inside a class the
         # narrowest member has the thinnest first-read decoder reserve: a
@@ -428,7 +448,7 @@ def resolve_timing(config, driver_sizes, context=None):
         from .postlayout import load_timing
         return load_timing(config, driver_sizes, options)
     table = load_timing_lookup(options.get('lookup'))
-    require_envelope(driver_sizes.rows, driver_sizes.cols, table,
+    require_envelope(driver_sizes.rows, driver_sizes.cols, _envelope_table(table, driver_sizes),
                      fixed_diagnostic=options.get('mode') == 'fixed')
     if options.get('mode', 'lookup') == 'fixed':
         period = options.get('t_period')
@@ -456,7 +476,8 @@ def resolve_timing(config, driver_sizes, context=None):
         completion = table.get(name) if table['schema'] == 2 else None
         if completion is None:
             raise ValueError(f'Overlapped-recovery clocks need an {name} budget table; use fixed diagnostic timing')
-        if not _within(completion, driver_sizes.rows, driver_sizes.cols):
+        if not (_within(completion, driver_sizes.rows, driver_sizes.cols)
+                or f'{driver_sizes.rows}x{driver_sizes.cols}' in completion.get('exact_shapes', [])):
             raise ValueError(f'No measured {driver_sizes.cell_type} overlapped-recovery clock for '
                              f'{driver_sizes.rows}x{driver_sizes.cols}; use fixed diagnostic timing, or '
                              'sizing.access_speedup: false for the legacy controller')

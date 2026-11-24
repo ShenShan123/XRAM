@@ -347,6 +347,13 @@ def _recovery_overlap(options: dict, access_speedup: bool, cell_type: str, table
     return bool(table.get('overlapped_recovery_references'))
 
 
+def overlap_replica(reference: dict, cell_type: str) -> dict:
+    """An overlapped-recovery class's replica trigger; a per-cell override
+    (V2.3.1) keeps one cell on its measured trigger while the other is retuned."""
+    return {**reference.get('replica', {}),
+            **reference.get('cell_overrides', {}).get(cell_type, {}).get('replica', {})}
+
+
 def _overlap_reference(table: dict, rows: int, cols: int) -> dict:
     """Smallest characterized overlapped-recovery class that covers rows x cols."""
     covering = [entry for entry in table.get('overlapped_recovery_references', [])
@@ -519,10 +526,14 @@ def load_lookup(path=None):
                 raise ValueError('Unsupported overlapped-recovery reference field')
             overrides = entry.get('cell_overrides', {})
             if (not isinstance(overrides, dict) or overrides.keys() - {'SRAM_6T_CELL', 'SRAM_10T_CELL'}
-                    or any(not isinstance(v, dict) or v.keys() - set(_OVERLAP_FIELDS)
-                           or any(type(n) is not int or n < 2 or n % 2 for n in v.values())
+                    or any(not isinstance(v, dict) or v.keys() - {*_OVERLAP_FIELDS, 'replica'}
+                           or any(type(n) is not int or n < 2 or n % 2 for k, n in v.items() if k != 'replica')
                            for v in overrides.values())):
                 raise ValueError('Overlapped-recovery cell overrides need even stage counts per cell type')
+            for cell, override in overrides.items():
+                if 'replica' in override:
+                    _replica_reference(override['replica'],
+                                      f"overlapped-recovery {entry.get('max_rows')}x{entry.get('max_cols')} {cell}")
             if 'replica' in entry:
                 _replica_reference(entry['replica'], f"overlapped-recovery {entry.get('max_rows')}x{entry.get('max_cols')}")
             pair = (entry.get('max_rows'), entry.get('max_cols'))
@@ -636,7 +647,8 @@ def _stage_policy(options: dict, rows: int, cols: int, access_speedup: bool = Fa
         # The shared controller may need a longer guard for one cell (the
         # taller 10T rows settle the decoder later); topology is unchanged.
         for field, value in reference.get('cell_overrides', {}).get(cell_type, {}).items():
-            stages[field] = int(value)
+            if field != 'replica':
+                stages[field] = int(value)
         if 'enable_off_stages' not in reference and 'guard_stages' in reference:
             stages['enable_off_stages'] = int(reference['guard_stages'])
     if 'restore_stages' in options:
@@ -721,7 +733,7 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
     if recovery_overlap and lookup is not None:
         # An overlapped-recovery class may retune its own replica trigger; the
         # recovery-before-capture controller keeps the row-class reference.
-        replica_default.update(_overlap_reference(lookup, rows, cols).get('replica', {}))
+        replica_default.update(overlap_replica(_overlap_reference(lookup, rows, cols), cell_type))
     default_k = replica_default.get('K', 1)
     if access_speedup is True:
         default_k = min(default_k, rows, cols)
