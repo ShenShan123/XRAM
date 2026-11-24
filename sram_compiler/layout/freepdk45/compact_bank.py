@@ -13,13 +13,30 @@ from .cell_flow import leaves
 from .components import Component, Instance, CellView, read_component
 from .compact_array import active_replica_rows
 from .compact_decoder import make_decoder
-from .compact_slots import WIDTH as SLOT_W, make_sense_slot, make_write_slot, make_precharge_slot
+from .compact_slots import WIDTH as SLOT_W, make_sense_slot, make_write_slot, make_precharge_slot, make_gated_write_slot
 from .dense_views import write_view
 from .full_source import FullSource, flatten
 from .lib import Builder, new_layout
 
 CONTROLS = ('PRE', 'w_en', 's_en', 'sa_iso', 'SEL0', 'SEL1')
 EXCLUDED = ('XTIME_CONTROL', 'XRWL', 'XD_LATCH')
+
+
+def fakeram_deck(inst) -> bool:
+    """V2.3.1 FakeRAM interface: select-gated write drivers and one output latch per word bit."""
+    return 'XWRITEDRIVER_SEL_0' in inst
+
+
+def write_driver_prefix(inst) -> str:
+    return 'XWRITEDRIVER_SEL' if fakeram_deck(inst) else 'XWRITEDRIVER'
+
+
+def excluded_instances(inst) -> tuple:
+    """Instances the centre integration places (FakeRAM: per-bit latches XD_LATCH_k)."""
+    if fakeram_deck(inst):
+        return ('XTIME_CONTROL', 'XRWL') + tuple(sorted((n for n in inst if n.startswith('XD_LATCH_') and '/' not in n),
+                                                       key=lambda n: int(n.rsplit('_', 1)[1])))
+    return EXCLUDED
 DECODER_GAP = 225.             # FreePDK45 opposite-well spacing at array edges
 
 
@@ -74,18 +91,19 @@ def compact_contract(deck: Union[str, Path]) -> tuple[FullSource, str, dict[str,
         raise ValueError('Compact bank supports 8-512 rows (multiples of 8) and 4-512 columns (multiples of 4)')
     inst = source.instances
     groups = cols // 2
+    wd = write_driver_prefix(inst)
     core = next((n for n in inst if n in (f'XSRAM_6T_CORE_{rows}x{cols}', f'XSRAM_10T_CORE_{rows}x{cols}')), '')
     names = [core, f'Xsram_{rows}x1_replica_column'] + [f'XRWL_LOAD_{c}' for c in range(cols - len(active_replica_rows(source)))]
     names += ['XDECODER'] + [f'XWL_DRV_{r}' for r in range(rows)]
-    names += [f'{p}_{c}' for c in range(cols) for p in ('XPRECHARGE', 'XWRITEDRIVER', 'XDIN_BUF')]
+    names += [f'{p}_{c}' for c in range(cols) for p in ('XPRECHARGE', wd, 'XDIN_BUF')]
     names += [f'{p}_{g}' for g in range(groups) for p in ('XCOLUMNMUX2', 'XSENSEAMP')]
     names += ['XPRECHARGE_RBL', 'XREPLICA_WDRV_LOAD', 'XREPLICA_MUX', 'XREPLICA_SENSEAMP']
     missing = [n for n in names if n not in inst]
     if missing:
         raise ValueError(f'Compact bank requires a 2:1 column-mux deck; missing {missing[:4]}')
     top = {n for n in inst if '/' not in n}
-    if top - set(names) - set(EXCLUDED):
-        raise ValueError(f'Unexpected source instances: {sorted(top - set(names) - set(EXCLUDED))[:4]}')
+    if top - set(names) - set(excluded_instances(inst)):
+        raise ValueError(f'Unexpected source instances: {sorted(top - set(names) - set(excluded_instances(inst)))[:4]}')
     specs = {n: read_component(deck, n) for n in names}
     for g in range(groups):
         m, sa = inst[f'XCOLUMNMUX2_{g}']['pins'], inst[f'XSENSEAMP_{g}']['pins']
@@ -99,20 +117,26 @@ def compact_contract(deck: Union[str, Path]) -> tuple[FullSource, str, dict[str,
     if any(rm[k] != v for k, v in want.items()) or (rs['IN'], rs['INB']) != ('RBL_MUX', 'RBLB_MUX'):
         raise ValueError('Replica mux differs from the compact plan')
     for c in range(cols):
-        for p in ('XPRECHARGE', 'XWRITEDRIVER'):
+        for p in ('XPRECHARGE', wd):
             pins = inst[f'{p}_{c}']['pins']
             if (pins['BL'], pins['BLB']) != (f'BL{c}', f'BLB{c}'):
                 raise ValueError(f'{p}_{c} is not on its own column')
-    for name, master in [('XPRECHARGE_RBL', 'XPRECHARGE_0'), ('XREPLICA_WDRV_LOAD', 'XWRITEDRIVER_0'),
+    for name, master in [('XPRECHARGE_RBL', 'XPRECHARGE_0'), ('XREPLICA_WDRV_LOAD', f'{wd}_0'),
                          ('XREPLICA_MUX', 'XCOLUMNMUX2_0'), ('XREPLICA_SENSEAMP', 'XSENSEAMP_0')]:
         if specs[name].identity != specs[master].identity:
             raise ValueError(f'{name} differs from its column physical master')
-    for kind in ('XPRECHARGE', 'XWRITEDRIVER', 'XDIN_BUF', 'XCOLUMNMUX2', 'XSENSEAMP'):
+    if wd != 'XWRITEDRIVER':
+        for c in range(cols):
+            if inst[f'{wd}_{c}']['pins']['SEL'] != f'SEL{c % 2}':
+                raise ValueError(f'{wd}_{c} is not gated by its column select SEL{c % 2}')
+        if inst['XREPLICA_WDRV_LOAD']['pins']['SEL'] != 'VDD':
+            raise ValueError('The replica write load must be selected (SEL = VDD)')
+    for kind in ('XPRECHARGE', wd, 'XDIN_BUF', 'XCOLUMNMUX2', 'XSENSEAMP'):
         ids = {specs[n].identity for n in specs if n.startswith(kind + '_')}
         if len(ids) != 1:
             raise ValueError(f'{kind} instances differ physically')
     replica_contract(source, specs, rows, cols)
-    controls = dict(PRE=inst['XPRECHARGE_0']['pins']['ENB'], w_en=inst['XWRITEDRIVER_0']['pins']['EN'],
+    controls = dict(PRE=inst['XPRECHARGE_0']['pins']['ENB'], w_en=inst[f'{wd}_0']['pins']['EN'],
                     s_en=inst['XSENSEAMP_0']['pins']['EN'], sa_iso=inst['XSENSEAMP_0']['pins']['ISO'],
                     SEL0='SEL0', SEL1='SEL1')
     return source, core, specs, controls
@@ -144,10 +168,12 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
     decoder = make_decoder(ly, source, row_specs, pad=decoder_pad, row_pitch=H)
     core = make_core(ly, source, specs, core_name, column_span=(cols // 2, cols))
     core_left = make_core(ly, source, specs, core_name, column_span=(0, cols // 2))
-    wslot = make_write_slot(ly, 'CMP_WRITE_SLOT', {'L': specs['XWRITEDRIVER_0'], 'U': specs['XWRITEDRIVER_1']},
-                            {'L': specs['XDIN_BUF_0'], 'U': specs['XDIN_BUF_1']})
-    wrep = make_write_slot(ly, 'CMP_WRITE_SLOT_RBL', {'U': specs['XREPLICA_WDRV_LOAD']},
-                           {'U': specs['XDIN_BUF_0']}, replica=True)
+    wd = write_driver_prefix(inst)
+    write_slot = make_gated_write_slot if fakeram_deck(inst) else make_write_slot
+    wslot = write_slot(ly, 'CMP_WRITE_SLOT', {'L': specs[f'{wd}_0'], 'U': specs[f'{wd}_1']},
+                       {'L': specs['XDIN_BUF_0'], 'U': specs['XDIN_BUF_1']})
+    wrep = write_slot(ly, 'CMP_WRITE_SLOT_RBL', {'U': specs['XREPLICA_WDRV_LOAD']},
+                      {'U': specs['XDIN_BUF_0']}, replica=True)
     sslot = make_sense_slot(ly, 'CMP_SENSE_SLOT', specs['XCOLUMNMUX2_0'], specs['XSENSEAMP_0'])
     srep = make_sense_slot(ly, 'CMP_SENSE_SLOT_RBL', specs['XREPLICA_MUX'], specs['XREPLICA_SENSEAMP'], replica=True)
     pslot = make_precharge_slot(ly, 'CMP_PRECHARGE_SLOT', {'L': specs['XPRECHARGE_0'], 'U': specs['XPRECHARGE_1']})
@@ -260,17 +286,22 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
             views = ((wrep, 0.), (srep, sa_y), (prep, pc_y))
             pins['RBL_MUX'] = s['RBL_MUX'][0]      # TIME_CONTROL's replica sense input
         else:
-            w = place_slot(wslot, x, 0., {'L': f'XWRITEDRIVER_{c}', 'U': f'XWRITEDRIVER_{c + 1}',
+            w = place_slot(wslot, x, 0., {'L': f'{wd}_{c}', 'U': f'{wd}_{c + 1}',
                                           'LB': f'XDIN_BUF_{c}', 'UB': f'XDIN_BUF_{c + 1}'})
             s = place_slot(sslot, x, sa_y, {'M': f'XCOLUMNMUX2_{p}', 'A': f'XSENSEAMP_{p}'})
             q = place_slot(pslot, x, pc_y, {'L': f'XPRECHARGE_{c}', 'U': f'XPRECHARGE_{c + 1}'})
             views = ((wslot, 0.), (sslot, sa_y), (pslot, pc_y))
             for role, col in (('L', c), ('U', c + 1)):
+                if fakeram_deck(inst) and role == 'U':
+                    continue    # one word bit: the U input is jumpered to the L input in the slot
                 pins[inst[f'XDIN_BUF_{col}']['pins']['A']] = w[role + 'B.A'][0]
             pins[inst[f'XSENSEAMP_{p}']['pins']['Q']] = s['A.Q'][0]
             pins[inst[f'XSENSEAMP_{p}']['pins']['QB']] = s['A.QB'][0]
             for net in ('SEL0', 'SEL1'):
                 bars[net].add(s[net][0][:2])
+                if net in w:
+                    # FakeRAM: the gated write drivers take the same selects.
+                    bars[net].add(w[net][0][:2])
         for view, y0 in views:
             for net, y in view.supplies:
                 supply[net][y0 + y].append(x)
@@ -407,7 +438,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
         pins[net] = (root[net], min(ys), 'm6')
     # Bank boundary: nets shared with excluded instances or driven at the top.
     excluded = set()
-    for n in EXCLUDED:
+    for n in excluded_instances(inst):
         excluded |= set(inst[n]['pins'].values())
     included = set()
     for n in specs:
@@ -432,7 +463,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
     metadata = dict(schema=1, artifact_kind='bank', rows=rows, cols=cols, controller_layout=False,
                     core_pitch_nm=dict(row=H, column=W), cell_type="10T" if ten else "6T",
                     decoder_band_nm=8*H, peripheral_pair_pitch_nm=2*W, row_span=rows, column_span=cols,
-                    column_mux=2, included_instances=list(specs), excluded_instances=list(EXCLUDED),
+                    column_mux=2, included_instances=list(specs), excluded_instances=list(excluded_instances(inst)),
                     array_origin_nm=[cx, cy + HS], decoder_bbox_nm=[dx, cy + HS, dx + decoder.width_nm, cy + HS + decoder.height_nm],
                     decoder_clearance_nm=dict(left=DECODER_GAP, right=cx-dx-dec_w,
                                               minimum=DECODER_GAP),

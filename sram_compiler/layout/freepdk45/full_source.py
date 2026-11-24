@@ -91,10 +91,16 @@ def _flatten(deck):
     if len(arrays) > 1:
         raise ValueError('Complete physical source requires at most one full SRAM array')
     rows, cols = map(int, arrays[0].groups()) if arrays else (8, 8)
-    ports = ['VDD', 'VSS', 'clk', 'csb', 'web']
-    ports += [f'A{i}' for i in range(max(1, (rows - 1).bit_length()))]
-    ports += [f'DIN{i}' for i in range(cols)] + ['OUT', 'OUT_B']
-    ports += [f'SA_Q{i}' for i in range(cols)] + [f'SA_QB{i}' for i in range(cols)]
+    if 'XD_LATCH_0' in instances:
+        # V2.3.1 FakeRAM interface: addr_in[0] is the mux column bit.
+        bits = max(1, (rows - 1).bit_length())
+        ports = ['VDD', 'VSS', 'clk', 'ce_in', 'we_in'] + [f'addr_in[{i}]' for i in range(bits + 1)]
+        ports += [f'wd_in[{k}]' for k in range(cols // 2)] + [f'rd_out[{k}]' for k in range(cols // 2)]
+    else:
+        ports = ['VDD', 'VSS', 'clk', 'csb', 'web']
+        ports += [f'A{i}' for i in range(max(1, (rows - 1).bit_length()))]
+        ports += [f'DIN{i}' for i in range(cols)] + ['OUT', 'OUT_B']
+        ports += [f'SA_Q{i}' for i in range(cols)] + [f'SA_QB{i}' for i in range(cols)]
     for device in devices:
         for n in device['nodes']:
             nets.find(n)

@@ -439,3 +439,182 @@ def make_write_slot(layout: pya.Layout, name: str, writes: dict[str, Component],
     s.audit()
     s.b.rect('bnd', 0, 0, WIDTH, s.y)
     return SlotView(s.b, WIDTH, s.y, s.terminals, s.fingers, dict(pins), supplies, s.m3, s.rows)
+
+
+# ---------------------------------------------------------------------------
+# V2.3.1 FakeRAM interface: select-gated write drivers (WRITEDRIVER_SEL).
+# ---------------------------------------------------------------------------
+GATED_EN_TRACK = WIDTH / 2          # shared w_en, NAND row only
+SEL_TRACK = {'L': 312.5, 'U': WIDTH - 312.5}
+
+
+def _gated_nets(r: str, replica: bool) -> dict[str, str]:
+    n = {k: r + '.' + k for k in ('DIN', 'DINB', 'ENB', 'EN_loc', 'nsel', 'BL', 'BLB',
+                                  'int1', 'int2', 'int3', 'int4')}
+    n.update(VDD='VDD', VSS='VSS', EN='EN', SEL='VDD' if replica else ('SEL0' if r == 'L' else 'SEL1'))
+    if replica:
+        n['DIN'] = 'VSS'
+    return n
+
+
+def _gated_front_row(layout: pya.Layout, name: str, devs: dict, buffers: dict[str, Component],
+                     nets: dict, replica: bool) -> RowView:
+    """As _write_front_row; each inverter island holds the DIN inverter and
+    the local enable inverter (ENB -> EN_loc) instead of the EN inverter."""
+    gate_levels = {'LB.X': 0, 'L.DIN': 1, 'LB.A': 2, 'L.ENB': 0,
+                   'U.DIN': 1, 'UB.A': 2, 'UB.X': 0, 'U.ENB': 0}
+    strip_levels = {'L.DIN': 0, 'LB.X': 1, 'L.DINB': 2, 'L.EN_loc': 0,
+                    'U.DINB': 1, 'U.EN_loc': 0, 'UB.X': 2, 'U.DIN': 0}
+    reach = {}
+    for role in ('L', 'U'):
+        reach.update({role + 'B.A': [BUFFER['A_' + role]], role + 'B.X': [BUFFER['X_' + role]]})
+        reach.update({role + '.' + n: [TRACKS[role][n]] for n in ('DIN', 'DINB', 'ENB')})
+        reach[role + '.EN_loc'] = [TRACKS[role]['EN']]
+    bd = {r: {n: _named(d, r + 'B.', n) for n, d in _devices(buffers[r]).items()} for r in ('L', 'U')}
+    region = {kind: max(355., max(d.width_m * 1e9 for r in ('L', 'U')
+                                for d in (*bd[r].values(), *(devs[r][f'M{i}'] for i in (1, 2, 15, 16)))
+                                if d.model == model))
+              for kind, model in (('p', 'PMOS_VTG'), ('n', 'NMOS_VTG'))}
+    rows = []
+    for index, (role, kind) in enumerate((('L', 'buf'), ('L', 'inv'), ('U', 'inv'), ('U', 'buf'))):
+        if replica and (role == 'L' or kind == 'buf'):
+            continue
+        if kind == 'buf':
+            cols = []
+            for stage in ((1, 0) if role == 'L' else (0, 1)):
+                inp = role + ('B.A' if stage == 0 else 'B.X')
+                out = role + ('B.X' if stage == 0 else '.DIN')
+                mapping = dict(A=inp, Z=out, VDD='VDD', VSS='VSS')
+                cols.append(tuple(Gate(bd[role][f'Xinv{stage}/Mpinv_{k}'], 0,
+                                       bd[role][f'Xinv{stage}/Mpinv_{k}'].width_m * 1e9, mapping)
+                                  for k in ('pmos', 'nmos')))
+            sd = [role + '.DIN', 'VDD', role + 'B.X'] if role == 'L' else [role + 'B.X', 'VDD', role + '.DIN']
+        else:
+            cols = [tuple(Gate(devs[role][f'M{i}'], 0, devs[role][f'M{i}'].width_m * 1e9, nets[role])
+                          for i in pair) for pair in ((1, 2), (15, 16))]
+            sd = [role + '.DINB', 'VDD', role + '.EN_loc']
+        levels = {('g', 'VSS' if replica and n == 'U.DIN' else n): lv for n, lv in gate_levels.items()}
+        levels.update({(k, n): lv for n, lv in strip_levels.items() for k in ('p', 'n')})
+        n_sd = ['VSS' if n == 'VDD' else n for n in sd]
+        if replica:
+            reach['VSS'] = [TRACKS['U']['DIN']]
+        rows.append(make_row(layout, f'{name}_{role}_{kind.upper()}', cols, sd, n_sd, levels, reach,
+                             width=WIDTH, x0=100. + 535. * index, min_region=region, min_gate_level=2))
+    return _merge_rows(layout, name + '_FRONT', rows)
+
+
+def _gated_nand_row(layout: pya.Layout, name: str, devs: dict, nets: dict, roles) -> RowView:
+    """ENB = NAND(SEL, EN): L island (SEL, EN) at the left edge, U mirrored."""
+    rows = []
+    region = {kind: max(355., max(devs[r][f'M{i}'].width_m * 1e9 for r in roles for i in (3, 4, 13, 14)
+                                  if devs[r][f'M{i}'].model == model))
+              for kind, model in (('p', 'PMOS_VTG'), ('n', 'NMOS_VTG'))}
+    for r in ('L', 'U'):
+        if r not in roles:
+            continue
+        n = nets[r]
+        sel, en = (13, 14), (3, 4)
+        order = (sel, en) if r == 'L' else (en, sel)
+        cols = [tuple(Gate(devs[r][f'M{i}'], 0, devs[r][f'M{i}'].width_m * 1e9, n) for i in pair) for pair in order]
+        p_sd = [n['ENB'], 'VDD', n['ENB']]
+        n_sd = [n['VSS'], n['nsel'], n['ENB']] if r == 'L' else [n['ENB'], n['nsel'], n['VSS']]
+        levels = {('g', 'EN'): 0, ('g', n['SEL']): 1, ('p', n['ENB']): 0, ('n', n['ENB']): 0, ('n', n['nsel']): 1}
+        reach = {'EN': [GATED_EN_TRACK], n['ENB']: [TRACKS[r]['ENB']], n['SEL']: [SEL_TRACK[r]]}
+        x0 = 100. if r == 'L' else WIDTH - 115. - 2 * PITCH
+        rows.append(make_row(layout, f'{name}_{r}_NAND', cols, p_sd, n_sd, levels, reach,
+                             width=WIDTH, x0=x0, min_region=region, min_gate_level=1))
+    return _merge_rows(layout, name + '_NAND', rows)
+
+
+def make_gated_write_slot(layout: pya.Layout, name: str, writes: dict[str, Component],
+                          buffers: dict[str, Component], replica: bool = False) -> SlotView:
+    """Write slot of select-gated drivers (WRITEDRIVER_SEL, V2.3.1).
+
+    Rows, bottom to top: the select NAND row (ENB = NAND(SEL, EN); w_en on
+    the slot-centre track, SEL0 / SEL1 on their own M4 bars), the data
+    buffers with the DIN and local-enable inverters, then the BL/BLB
+    tristates, whose NMOS stacks take EN_loc on the former EN track. The
+    replica's select is tied to VDD and its data to VSS.
+    """
+    s = _Slot(layout, name)
+    roles = ('U',) if replica else ('L', 'U')
+    ref = writes['U']
+    if {d.name for d in ref.devices} != {f'M{i}' for i in range(1, 17)}:
+        raise ValueError('Gated write slot requires the WRITEDRIVER_SEL topology')
+    devs = {r: {n: _named(d, r + '.', n) for n, d in _devices(writes.get(r, ref)).items()} for r in ('L', 'U')}
+    nm = {r: _gated_nets(r, replica) for r in ('L', 'U')}
+    tri = []
+    for index, r in enumerate(('L', 'U')):
+        if r not in roles:
+            continue
+        n, t = nm[r], TRACKS[r]
+        pairs = ((6, 7), (5, 8), (9, 12), (10, 11))
+        cols = [tuple(Gate(devs[r][f'M{i}'], 0, devs[r][f'M{i}'].width_m * 1e9, n)
+                      for i in pair) for pair in pairs]
+        p_sd = [n['BL'], n['int1'], 'VDD', n['int3'], n['BLB']]
+        n_sd = [n['BL'], n['int2'], 'VSS', n['int4'], n['BLB']]
+        levels = {('g', n['EN_loc']): 0, ('g', n['DINB']): 1,
+                  ('g', n['DIN']): 2, ('g', n['ENB']): 3}
+        for kind, sd in (('p', p_sd), ('n', n_sd)):
+            levels.update({(kind, net): 1 if net == n['BL'] else 2 if net == n['BLB'] else 0
+                           for net in sd if net not in ('VDD', 'VSS')})
+        reach = {n[key]: [t[key]] for key in ('BL', 'BLB', 'DIN', 'DINB', 'ENB')}
+        reach[n['EN_loc']] = [t['EN']]
+        tri.append(make_row(layout, f'{name}_{r}_TRI', cols, p_sd, n_sd, levels, reach,
+                            width=WIDTH, x0=X0 + 1125. * index))
+    tristates = _merge_rows(layout, name + '_TRI', tri)
+    nand = _gated_nand_row(layout, name, devs, nm, roles)
+    front = _gated_front_row(layout, name, devs, buffers if not replica else {'U': buffers['U'], 'L': buffers['U']},
+                             nm, replica)
+    for i, row in enumerate([nand, front, tristates]):
+        s.add(row, i % 2 == 1, None)
+    pins = defaultdict(list)
+    for r in roles:
+        t, n = TRACKS[r], nm[r]
+        for out in ('BL', 'BLB'):
+            ys = s.stack(n[out], t[out])
+            pins[r + '.' + out].append((t[out], min(ys), 'm5'))
+        for key in ('DINB', 'ENB'):
+            s.track(n[key], t[key])
+        s.track(n['EN_loc'], t['EN'])
+        if replica:
+            _tie(s, 'VSS', t['DIN'])
+            _tie(s, 'VDD', SEL_TRACK[r])
+        else:
+            s.track(n['DIN'], t['DIN'])
+    # One M4 landing per shared control, 280 nm apart inside the NAND row
+    # and 280 nm clear of the M4 supply bars the bank draws on its rails.
+    en_y = min(y for y, x0, x1 in s.bars['EN'])
+    # w_en lands in the front row (no M4 there): its channel crossing then
+    # keeps the controller's drive access clear of the select crossings.
+    land = nand.height + front.height / 2.
+    land = round(land / 5.) * 5.
+    s.track('EN', GATED_EN_TRACK, extra=(land,))
+    s.b.via(3, GATED_EN_TRACK, land); s.b.sq('m4', GATED_EN_TRACK, land, 140)
+    pins['EN'].append((GATED_EN_TRACK, land, 'm4'))
+    if not replica:
+        for k, r in enumerate(('L', 'U')):
+            net = nm[r]['SEL']
+            y = en_y + (280. if k else -280.)
+            if not 280. <= y <= nand.height - 280.:
+                raise ValueError(f'{net} landing is within 280 nm of a NAND-row supply bar')
+            s.track(net, SEL_TRACK[r], extra=(y,))
+            s.b.via(3, SEL_TRACK[r], y); s.b.sq('m4', SEL_TRACK[r], y, 140)
+            pins[net].append((SEL_TRACK[r], y, 'm4'))
+        for r in ('L', 'U'):
+            s.track(r + 'B.X', BUFFER['X_' + r])
+            s.track(r + 'B.A', BUFFER['A_' + r], extra=(-300.,))
+            pins[r + 'B.A'].append((BUFFER['A_' + r], -300., 'm3'))
+        # One word bit feeds both columns' data buffers: join the two buffer
+        # inputs on M2 at the select-gate level, clear between the islands.
+        jy = s.bars['SEL0'][0][0]
+        if any(abs(y - jy) < 140. and x1 > BUFFER['A_L'] - 140. and x0 < BUFFER['A_U'] + 140.
+               for net, items in s.bars.items() for y, x0, x1 in items):
+            raise ValueError('Data-input jumper crosses a NAND-row bar')
+        s.rect('m2', BUFFER['A_L'] - 70., jy - 35., BUFFER['A_U'] + 70., jy + 35.)
+        for x in (BUFFER['A_L'], BUFFER['A_U']):
+            s.b.via(2, x, jy)
+    supplies = s.supplies(0.)
+    s.audit()
+    s.b.rect('bnd', 0, 0, WIDTH, s.y)
+    return SlotView(s.b, WIDTH, s.y, s.terminals, s.fingers, dict(pins), supplies, s.m3, s.rows)

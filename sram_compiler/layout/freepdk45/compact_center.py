@@ -18,9 +18,9 @@ from .components import Component, Instance, CellView, read_component
 from .full_source import flatten
 from .dense_views import write_view, expand
 from .dense_aux import make_aux
-from .dense_slots import make_register_slot
+from .dense_slots import make_register_slot, make_register_latch_slot
 from .compact_slots import GEOMETRY, WIDTH as SLOT_W
-from .compact_bank import build as build_bank
+from .compact_bank import build as build_bank, excluded_instances
 from .lib import Builder, new_layout, pya, u
 from .time_control import make_control, units, centre_lanes_used, _centre_policy, _area_frame
 from . import macro_control
@@ -75,9 +75,19 @@ def _latch_y(cell: pya.Cell, ly: pya.Layout, reg_y: float, supplies: Sequence[tu
     raise ValueError('No register VDD bar with a free window for the output latch')
 
 
+def _fakeram(deck) -> bool:
+    """V2.3.1 FakeRAM source: one output latch per word bit (XD_LATCH_k)."""
+    import re
+    return re.search(r'(?m)^XD_LATCH_0 ', Path(deck).read_text()) is not None
+
+
 def _register_slot(layout, deck):
     tc = read_component(deck, 'XTIME_CONTROL', allow_passives=True)
     registers = [(p, c, m) for p, c, m in units(tc) if p.startswith('Xdff_buf_data/')]
+    if _fakeram(deck):
+        latch = read_component(deck, 'XD_LATCH_0')
+        return tc, registers, make_register_latch_slot(layout, 'CMP_REGISTER_LATCH_SLOT', registers[0][1], latch,
+                                                       geometry=GEOMETRY)
     return tc, registers, make_register_slot(layout, 'CMP_REGISTER_SLOT', registers[0][1], geometry=GEOMETRY)
 
 
@@ -239,9 +249,18 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     source = flatten(deck); rows, cols = source.rows, source.cols
     macro_control._conductors.clear()
     groups = cols // 2
-    latch = source.instances['XD_LATCH']['pins']; sense = source.instances[f'XSENSEAMP_{groups - 1}']['pins']
-    if latch['D'] != sense['Q'] or latch['EN'] != sense['EN']:
-        raise ValueError('The centre plan requires the last-group sense output and enable')
+    fakeram = 'XD_LATCH_0' in source.instances
+    if fakeram:
+        # One output latch per word bit, each on its own group's sense output and enable.
+        for k in range(groups):
+            latch_k, sense_k = source.instances[f'XD_LATCH_{k}']['pins'], source.instances[f'XSENSEAMP_{k}']['pins']
+            if latch_k['D'] != sense_k['Q'] or latch_k['EN'] != sense_k['EN'] or latch_k['Q'] != f'rd_out[{k}]':
+                raise ValueError(f'XD_LATCH_{k} must latch its own group sense output on its own enable')
+        latch_c = read_component(deck, 'XD_LATCH_0')
+    else:
+        latch = source.instances['XD_LATCH']['pins']; sense = source.instances[f'XSENSEAMP_{groups - 1}']['pins']
+        if latch['D'] != sense['Q'] or latch['EN'] != sense['EN']:
+            raise ValueError('The centre plan requires the last-group sense output and enable')
     bank_dir = Path(bank_dir)
     bm = json.loads((bank_dir / 'layout.json').read_text())
     if bm['source_deck_sha256'] != hashlib.sha256(Path(deck).read_bytes()).hexdigest():
@@ -251,7 +270,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     pair_pitch = bm.get('peripheral_pair_pitch_nm', SLOT_W)
     column_pitch = bm['core_pitch_nm']['column']
     split = bm.get('split')
-    if (set(bm.get('excluded_instances', [])) != {'XTIME_CONTROL', 'XRWL', 'XD_LATCH'}
+    if (set(bm.get('excluded_instances', [])) != set(excluded_instances(source.instances))
             or not split or split.get('axis') != 'columns' or 'controller_channel_nm' not in bm):
         raise ValueError('Controller integration requires a compact column-split bank with a controller channel')
     ly = new_layout(); b = Builder(ly, f'OPENYIELD_COMPACT_{rows}X{cols}'); P = Planner(b)
@@ -267,8 +286,9 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     tc, registers, rs = _register_slot(ly, deck)
     share_completion, completion_source_order, short_self_timed = _centre_policy(tc, rows, cols)
     by_q = {m['Q']: (p, c, m) for p, c, m in registers}
-    if len(registers) != cols or any(c.identity != registers[0][1].identity for _, c, _ in registers):
-        raise ValueError('Every data column needs one identical source register')
+    if (len(registers) != (groups if fakeram else cols)
+            or any(c.identity != registers[0][1].identity for _, c, _ in registers)):
+        raise ValueError('Every data column (FakeRAM: word bit) needs one identical source register')
     reg_y, clock_y = _register_origin(rs, reg_gap)
     if not reg_gap:
         (top_net, top_y), (low_net, low_y) = rs.supplies[-1], bm['write_supplies'][0]
@@ -276,11 +296,35 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
             raise ValueError('Abutting register and write bands need one shared supply rail')
     terminals, physical, reg_pins = {}, [], {}
     clock_xs = []
+    risers = []
     for pair in range(groups):
         x = pair * pair_pitch if pair < groups // 2 else cx + (pair - groups // 2) * pair_pitch
         b.place(rs.builder, x, reg_y)
         roles = {}
-        for role, col in (('L', 2 * pair), ('U', 2 * pair + 1)):
+        if fakeram:
+            # Word bit `pair`: its register (L) feeds both column buffers; its
+            # output latch (U) takes the group's sense output and enable on M5
+            # risers and drives rd_out[pair] at the band's bottom edge.
+            q = f'DIN_dff{pair}'
+            if bp[q][0] != x + rs.pins['L.Q'][0][0]:
+                raise ValueError(f'{q}: register Q track is not under its buffer input')
+            path, c, m = by_q[q]; roles['L'] = 'XTIME_CONTROL/' + path; roles['U'] = f'XD_LATCH_{pair}'
+            dx, dy, layer = rs.pins['L.D'][0]
+            reg_pins[m['D']] = (x + dx, reg_y + dy, layer)
+            ox, oy, olayer = rs.pins['U.Q'][0]
+            reg_pins[f'rd_out[{pair}]'] = (x + ox, reg_y + oy, olayer)
+            qx, qy, qlayer = rs.pins['L.Q'][0]
+            if reg_y + qy + 70. < bp[q][1] - 70.:
+                if qlayer != 'm3' or bp[q][2] != 'm3':
+                    raise ValueError(f'{q}: register bridge requires aligned M3 accesses')
+                P.wire(q, 'm3', [(x + qx, reg_y + qy), tuple(bp[q][:2])])
+            endpoint(q, (bp[q][0], reg_y + rs.height, 'm3')); endpoint(q, tuple(bp[q]))
+            sa = f'SA_Q{pair}'
+            sx, sy, _ = bp[sa]
+            lx, ly_ = x + rs.pins['U.D'][0][0], reg_y + rs.pins['U.D'][0][1]
+            ex, ey = x + rs.pins['U.EN'][0][0], reg_y + rs.pins['U.EN'][0][1]
+            risers.append((pair, (sa, (sx, sy), (lx, ly_)), ('s_en', (ex, ey))))
+        for role, col in ((('L', 2 * pair), ('U', 2 * pair + 1)) if not fakeram else ()):
             q = f'DIN_dff{col}'
             if bp[q][0] != x + rs.pins[role + '.Q'][0][0]:
                 raise ValueError(f'{q}: register Q track is not under its buffer input')
@@ -301,6 +345,25 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
             role, rest = f['device'].split('.', 1); gx, gy = f['gate_xy_nm']
             physical.append(dict(f, device=roles[role] + '/' + rest, gate_xy_nm=(x + gx, reg_y + gy)))
         clock_xs.append(x + rs.pins['CLK'][0][0])
+    if fakeram:
+        # Per word bit: the sense output leaves its slot's clear M4 window on
+        # M4, then drops on M5 to the latch D landing; s_en drops on M5 from
+        # its sense-slot bar to the latch enable (the schematic's EN tap).
+        sen_bars = bm['control_bars_nm']['s_en']
+        if len(sen_bars) != 1:
+            raise ValueError('FakeRAM latches expect one s_en bar')
+        sen_y = sen_bars[0]
+        for pair, (sa, (sx, sy), (lx, ly_)), (_, (ex, ey)) in risers:
+            P.stack(sa, sx, sy, 3, 4)
+            P.wire(sa, 'm4', [(sx, sy), (lx, sy)], 140.)
+            P.stack(sa, lx, sy, 4, 5)
+            P.wire(sa, 'm5', [(lx, sy), (lx, ly_)])
+            endpoint(sa, (sx, sy, 'm3')); endpoint(sa, (lx, ly_, 'm5'))
+            bank_conductor(bank.cell, 'm4', ex, sen_y)
+            P.stack('s_en', ex, sen_y, 4, 5)
+            P.wire('s_en', 'm5', [(ex, sen_y), (ex, ey)])
+            endpoint('s_en', (ex, sen_y, 'm4')); endpoint('s_en', (ex, ey, 'm5'))
+            links.append(dict(word_bit=pair, route='M5 risers: sense output and s_en to the output latch'))
     trunks = dict(bm['supply_trunks_nm'])
     def register_bar(net: str, yy: float) -> None:
         tx = trunks[net]
@@ -347,9 +410,14 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     def trunk(net):
         return bank_conductor(bank.cell, 'm6', ctl[net], bp[net][1])
     drives = {}
-    for net in ('PRE', 'w_en', 's_en', 'sa_iso'):
+    DRIVES = ('PRE', 'w_en', 's_en', 'sa_iso') + (('SEL0', 'SEL1') if fakeram else ())
+    for net in DRIVES:
         _, y0, _, y1 = trunk(net)
         middle = (y0 + y1) / 2
+        if net in ('SEL0', 'SEL1'):
+            # FakeRAM: TIME_CONTROL drives the selects at their sense-slot bars.
+            drives[net] = snap(max(bm['control_bars_nm'][net]))
+            continue
         drives[net] = snap(min(bm['control_bars_nm'][net], key=lambda y: abs(y - middle)))
     drives['clk_buf'] = clock_y
     supply_y = {}
@@ -362,7 +430,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     # M10 on their trunks. The bar returns spread at RETURN_SPACE around them.
     mx, my, _ = bp['RBL_MUX']
     sel_y = {}
-    for net in INPUTS_EXTRA:
+    for net in (() if fakeram else INPUTS_EXTRA):
         _, sy0, _, sy1 = trunk(net); sel_y[net] = snap((sy0 + sy1) / 2)
     # M10 pads need more separation than their M4 select bars. Extend a
     # select's own M6 trunk within the periphery when the switch row places
@@ -522,6 +590,8 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
             p[net] = [(riser(half, x, y)[0][0] - frame_x, edge_y[half], 'm5') for half, x, y in points]
         return p
     ports = [p for p in source.ports if p in tc.ports or p in ('VDD', 'VSS', 'OUT', 'OUT_B') or p in reg_pins or p in bp]
+    if fakeram and set(ports) != set(source.ports):
+        raise ValueError(f'FakeRAM ports without a pin: {sorted(set(source.ports) - set(ports))[:4]}')
     inputs = [p for p in ports if p not in ('VDD', 'VSS', 'OUT', 'OUT_B') and p not in reg_pins and p not in bp]
     formal = source.instances['XTIME_CONTROL']['pins']
     if any(p not in tc.ports or formal[p] != p for p in inputs):
@@ -543,7 +613,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     planned = plan(ctrl.height_nm)
 
     # 4. Drives: one M6 line into each control net's own trunk.
-    for net in ('PRE', 'w_en', 's_en', 'sa_iso'):
+    for net in DRIVES:
         x, y, _ = cp[net]
         _, by0, _, by1 = trunk(net)
         endpoint(net, (x, y, 'm6'))
@@ -628,11 +698,12 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     #    room there, on the upper decoder); output latch in the replica
     #    slot's register position.
     auxiliaries, positions, apins, mirrored = {}, {}, {}, set()
-    latch_c = read_component(deck, 'XD_LATCH'); latch_v = make_aux(ly, latch_c, folded=True)
-    lpx = cx + (groups // 2) * pair_pitch + LATCH_GAP
-    if lpx + latch_v.width_nm > trunks['VSS'] - 67.5 - 70:
-        raise ValueError('Output latch does not fit between the register band and the supply trunks')
-    lpy = _latch_y(b.cell, ly, reg_y, rs.supplies, lpx, latch_v, trunks['VSS'] + 72.5)
+    if not fakeram:
+        latch_c = read_component(deck, 'XD_LATCH'); latch_v = make_aux(ly, latch_c, folded=True)
+        lpx = cx + (groups // 2) * pair_pitch + LATCH_GAP
+        if lpx + latch_v.width_nm > trunks['VSS'] - 67.5 - 70:
+            raise ValueError('Output latch does not fit between the register band and the supply trunks')
+        lpy = _latch_y(b.cell, ly, reg_y, rs.supplies, lpx, latch_v, trunks['VSS'] + 72.5)
     if inner_rwl:
         rwl_v, (rpx, rpy), rp_ = inner_rwl
         auxiliaries['XRWL'] = rwl_v; positions['XRWL'] = (rpx, rpy); apins['XRWL'] = rp_; mirrored.add('XRWL')
@@ -649,9 +720,11 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
         rpx = snap(dec_right - rwl_v.width_nm - 300.); rpy = dec_top
         auxiliaries['XRWL'] = rwl_v; positions['XRWL'] = (rpx, rpy); b.place(rwl_v.builder, rpx, rpy)
         apins['XRWL'] = {p: (px + rpx, py + rpy, l) for p, (px, py, l) in rwl_v.pins.items()}
-    auxiliaries['XD_LATCH'] = latch_v; positions['XD_LATCH'] = (lpx, lpy); b.place(latch_v.builder, lpx, lpy)
-    apins['XD_LATCH'] = {p: (px + lpx, py + lpy, l) for p, (px, py, l) in latch_v.pins.items()}
-    rp_ = apins['XRWL']; lp = apins['XD_LATCH']
+    if not fakeram:
+        auxiliaries['XD_LATCH'] = latch_v; positions['XD_LATCH'] = (lpx, lpy); b.place(latch_v.builder, lpx, lpy)
+        apins['XD_LATCH'] = {p: (px + lpx, py + lpy, l) for p, (px, py, l) in latch_v.pins.items()}
+        lp = apins['XD_LATCH']
+    rp_ = apins['XRWL']
     if not inner_rwl:
         ax, ay, _ = rp_['A']; vx, vy, _ = rp_['VDD']
         P.wire('VDD', 'm3', [(ax, ay), (ax, rpy + 1100), (vx, rpy + 1100)]); P.stack('VDD', vx, vy, 1, 3)
@@ -678,54 +751,55 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
             ry1 = rail.bbox().top * ly.dbu * 1000
             P.wire(net, 'm2', [(rail_x, ry1 - 35), (rail_x, py)])
             endpoint(net, (px, py, 'm1'))
-    qx, qy, _ = bp[f'SA_Q{groups - 1}']; dx, dy, _ = lp['D']     # qy: the slot's clear M4 window
-    ex, ey, _ = lp['EN']; drop = dx - 300.; sy = bars['sen_far'][1]
-    bank_conductor(bank.cell, 'm4', drop, sy)
-    P.stack('LATCH_ENABLE', drop, sy, 4, 5); P.wire('LATCH_ENABLE', 'm5', [(drop, sy), (drop, ey)])
-    P.stack('LATCH_ENABLE', drop, ey, 4, 5); P.wire('LATCH_ENABLE', 'm4', [(drop, ey), (ex, ey)], 140.)
-    endpoint('LATCH_DATA', (qx, qy, 'm3'), latch['D']); endpoint('LATCH_DATA', (dx, dy, 'm4'), latch['D'])
-    endpoint('LATCH_ENABLE', (drop, sy, 'm4'), latch['EN']); endpoint('LATCH_ENABLE', (ex, ey, 'm4'), latch['EN'])
-    for net, px, py in latch_v.supply_rails:
-        px += lpx; py += lpy
-        if net == 'VDD': P.stack(net, px, py, 1, 4)
-        else: P.wire(net, 'm1', [(px, py), (trunks[net], py)]); P.stack(net, trunks[net], py, 1, 6)
-        endpoint(net, (px, py, 'm1'))
+    if not fakeram:
+        qx, qy, _ = bp[f'SA_Q{groups - 1}']; dx, dy, _ = lp['D']     # qy: the slot's clear M4 window
+        ex, ey, _ = lp['EN']; drop = dx - 300.; sy = bars['sen_far'][1]
+        bank_conductor(bank.cell, 'm4', drop, sy)
+        P.stack('LATCH_ENABLE', drop, sy, 4, 5); P.wire('LATCH_ENABLE', 'm5', [(drop, sy), (drop, ey)])
+        P.stack('LATCH_ENABLE', drop, ey, 4, 5); P.wire('LATCH_ENABLE', 'm4', [(drop, ey), (ex, ey)], 140.)
+        endpoint('LATCH_DATA', (qx, qy, 'm3'), latch['D']); endpoint('LATCH_DATA', (dx, dy, 'm4'), latch['D'])
+        endpoint('LATCH_ENABLE', (drop, sy, 'm4'), latch['EN']); endpoint('LATCH_ENABLE', (ex, ey, 'm4'), latch['EN'])
+        for net, px, py in latch_v.supply_rails:
+            px += lpx; py += lpy
+            if net == 'VDD': P.stack(net, px, py, 1, 4)
+            else: P.wire(net, 'm1', [(px, py), (trunks[net], py)]); P.stack(net, trunks[net], py, 1, 6)
+            endpoint(net, (px, py, 'm1'))
 
-    # Supplies and enable are already present; check every data-path segment.
-    m5 = pya.Region(b.cell.begin_shapes_rec(ly.layer(19, 0))).merged()
-    def clear_data_path(points: list[tuple[float, float]]) -> bool:
-        for (ax, ay), (bx, by) in zip(points, points[1:]):
-            box = pya.Box(u(min(ax, bx) - 212.5), u(min(ay, by) - 212.5),
-                          u(max(ax, bx) + 212.5), u(max(ay, by) + 212.5))
-            if not (m5 & pya.Region(box)).is_empty():
-                return False
-        return True
-    data_path = None
-    offsets = (0.,) + tuple(sign * distance for distance in range(200, 2001, 100)
-                            for sign in (1., -1.))
-    for offset in offsets:
-        turn_y = dy + offset
-        if not reg_y + 212.5 <= turn_y <= qy:
-            continue
-        for candidate_x in (dx + 50. * k for k in range(60)):
-            if any(abs(candidate_x - column) < 285. for column in (mx, drop)):
+        # Supplies and enable are already present; check every data-path segment.
+        m5 = pya.Region(b.cell.begin_shapes_rec(ly.layer(19, 0))).merged()
+        def clear_data_path(points: list[tuple[float, float]]) -> bool:
+            for (ax, ay), (bx, by) in zip(points, points[1:]):
+                box = pya.Box(u(min(ax, bx) - 212.5), u(min(ay, by) - 212.5),
+                              u(max(ax, bx) + 212.5), u(max(ay, by) + 212.5))
+                if not (m5 & pya.Region(box)).is_empty():
+                    return False
+            return True
+        data_path = None
+        offsets = (0.,) + tuple(sign * distance for distance in range(200, 2001, 100)
+                                for sign in (1., -1.))
+        for offset in offsets:
+            turn_y = dy + offset
+            if not reg_y + 212.5 <= turn_y <= qy:
                 continue
-            points = []
-            for point in ((candidate_x, qy), (candidate_x, turn_y), (dx, turn_y), (dx, dy)):
-                if not points or point != points[-1]:
-                    points.append(point)
-            if clear_data_path(points):
-                data_x, data_path = candidate_x, points
+            for candidate_x in (dx + 50. * k for k in range(60)):
+                if any(abs(candidate_x - column) < 285. for column in (mx, drop)):
+                    continue
+                points = []
+                for point in ((candidate_x, qy), (candidate_x, turn_y), (dx, turn_y), (dx, dy)):
+                    if not points or point != points[-1]:
+                        points.append(point)
+                if clear_data_path(points):
+                    data_x, data_path = candidate_x, points
+                    break
+            if data_path is not None:
                 break
-        if data_path is not None:
-            break
-    if data_path is None:
-        raise ValueError('No clear M5 latch-data path around assembled supplies and enable')
-    P.stack('LATCH_DATA', qx, qy, 3, 4)
-    P.wire('LATCH_DATA', 'm4', [(qx, qy), (data_x, qy)], 140.)
-    P.stack('LATCH_DATA', data_x, qy, 4, 5)
-    P.wire('LATCH_DATA', 'm5', data_path)
-    P.stack('LATCH_DATA', dx, dy, 4, 5)
+        if data_path is None:
+            raise ValueError('No clear M5 latch-data path around assembled supplies and enable')
+        P.stack('LATCH_DATA', qx, qy, 3, 4)
+        P.wire('LATCH_DATA', 'm4', [(qx, qy), (data_x, qy)], 140.)
+        P.stack('LATCH_DATA', data_x, qy, 4, 5)
+        P.wire('LATCH_DATA', 'm5', data_path)
+        P.stack('LATCH_DATA', dx, dy, 4, 5)
 
     # 9a. Macro edge pins: controller inputs and SEL0/SEL1 escape on M10 to
     #     the left, bottom or top edge; latch outputs leave right on M4; the
@@ -734,7 +808,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     x_left, x_right, y_bottom, y_top = (v * 1000 for v in (extent.left, extent.right, extent.bottom, extent.top))
     macro_pins = {}
     pads = {n: (x + frame_x, y + y0) for n, (x, y) in ctrl.escapes.items()}
-    for net in INPUTS_EXTRA:
+    for net in (() if fakeram else INPUTS_EXTRA):
         tx = ctl[net]; sy = sel_y[net]
         _, sy0, _, sy1 = trunk(net)
         anchor = max(sy0 + 72.5, min(sy, sy1 - 72.5))
@@ -777,7 +851,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
         endpoint(net, (*pads[net], 'm10')); endpoint(net, (*path[-1], 'm10'))
         macro_pins[net] = [(side, *path[-1], 'm10')]
         links.append(dict(macro_port=net, side=side, route='M10 to the macro edge', path_nm=[list(pt) for pt in path]))
-    for port, key in (('OUT', 'Q'), ('OUT_B', 'QB')):
+    for port, key in (() if fakeram else (('OUT', 'Q'), ('OUT_B', 'QB'))):
         x, y, layer = lp[key]
         if layer != 'm4': raise ValueError('Latch outputs are expected on M4')
         P.wire('LATCH_' + port, 'm4', [(x, y), (x_right - 70., y)], 140.)
@@ -798,7 +872,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     # device grid. Close sub-rule notches within their joined conductors.
     # Check foreign polygons before adding any metal.
     metal = pya.Region(b.cell.begin_shapes_rec(b.li('m6'))).merged()
-    for net in ('PRE', 'w_en', 's_en', 'sa_iso'):
+    for net in DRIVES:
         px, py, _ = cp[net]
         probe = pya.Region(pya.Box(u(px) - 1, u(py) - 1, u(px) + 1, u(py) + 1))
         own = metal.interacting(probe)
@@ -829,7 +903,13 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
         macro_pins[pin['net']].append((pin['side'], pin['x_nm'], pin['y_nm'], pin['layer']))
 
     # 9. Macro ports and the complete source component.
-    ports = tuple(ports) + INPUTS_EXTRA; pins = {}
+    ports = tuple(ports) + (() if fakeram else INPUTS_EXTRA); pins = {}
+    if fakeram:
+        # wd_in / rd_out land on M3 at the register band's bottom edge.
+        for p, (px, py, layer) in reg_pins.items():
+            if abs(py - y_bottom) > 140.:
+                raise ValueError(f'{p}: data pin is not on the macro bottom edge')
+            macro_pins.setdefault(p, []).insert(0, ('bottom', px, py, layer))
     for p in ports:
         if p in macro_pins: pins[p] = tuple(macro_pins[p][0][1:])
         elif p in reg_pins: pins[p] = reg_pins[p]
@@ -843,10 +923,12 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     specs = {n: read_component(deck, n) for n in bm['included_instances']}
     bc = Component(bm['primary'], bank_ports, (), tuple(Instance(n, tuple(source.instances[n]['pins'][p] for p in c.ports), c)
                                                      for n, c in specs.items()))
+    latches = ([Instance(f'XD_LATCH_{k}', tuple(source.instances[f'XD_LATCH_{k}']['pins'][p] for p in latch_c.ports), latch_c)
+                for k in range(groups)] if fakeram else [])
     component = Component(b.name, ports, (), (Instance('XBANK', bank_ports, bc),
         Instance('XTIME_CONTROL', tuple(formal[p] for p in tc.ports), tc),
         *(Instance(n, tuple(source.instances[n]['pins'][p] for p in v.component.ports), v.component)
-          for n, v in auxiliaries.items())))
+          for n, v in auxiliaries.items()), *latches))
     bank_pins, bank_fingers = expand(bm)
     terminals.update({'XBANK/' + n: tuple(p) for n, p in bank_pins.items()})
     physical.extend(dict(f, device='XBANK/' + f['device']) for f in bank_fingers)
@@ -865,7 +947,8 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     block = [frame_x, y0, frame_x + width, band_top]
     metadata = dict(artifact_kind='bank', rows=rows, cols=cols, controller_layout=True, floorplan='column_split',
         core_pitch_nm=bm['core_pitch_nm'], cell_type=bm.get('cell_type', '6T'), row_span=rows, column_span=cols, column_mux=2,
-        included_instances=list(bm['included_instances']) + ['XTIME_CONTROL', 'XRWL', 'XD_LATCH'], excluded_instances=[],
+        included_instances=list(bm['included_instances']) + ['XTIME_CONTROL', 'XRWL']
+        + ([f'XD_LATCH_{k}' for k in range(groups)] if fakeram else ['XD_LATCH']), excluded_instances=[],
         routing=('control logic: grid router below the shared decoder; interface: planned straight tracks'),
         split=split, controller_frame_nm=[frame_x, y0, frame_x + width, y0 + ctrl.height_nm],
         controller_block_nm=block, controller_block_area_um2=width * (band_top - y0) / 1e6,
@@ -891,7 +974,10 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
         macro_pins=pin_records,
         macro_pin_sides={side: [r['port'] for r in pin_records if r['side'] == side]
                          for side in ('left', 'bottom', 'top', 'right', 'internal')},
-        output_latch=dict(folded=True, origin_nm=[lpx, lpy], width_nm=latch_v.width_nm, height_nm=latch_v.height_nm),
+        output_latch=(dict(per_word_bit=True, placement='U half of each register slot', bits=groups,
+                           interface='FakeRAM: clk ce_in we_in addr_in wd_in rd_out')
+                      if fakeram else
+                      dict(folded=True, origin_nm=[lpx, lpy], width_nm=latch_v.width_nm, height_nm=latch_v.height_nm)),
         power_grid=grid,
         waveform_validation='not run', defaults_promotable=False, external_pins=pins,
         compiler_provenance=bm.get('compiler_provenance'))
