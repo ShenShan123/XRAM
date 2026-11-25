@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "lookup_version": "v2.3.1-fakeram-1",
+  "lookup_version": "v2.3.1-fakeram-2",
   "row_classes": [
     {
       "max_rows": 32,
@@ -238,7 +238,8 @@
       "write_drive_stages": 4,
       "cell_overrides": {
         "SRAM_10T_CELL": {
-          "precharge_off_stages": 8
+          "precharge_off_stages": 16,
+          "read_completion_stages": 8
         }
       }
     },
@@ -295,7 +296,7 @@
       "restore_stages": 2,
       "cell_overrides": {
         "SRAM_10T_CELL": {
-          "precharge_off_stages": 8
+          "precharge_off_stages": 12
         }
       }
     },
@@ -312,7 +313,7 @@
       "write_drive_stages": 4,
       "cell_overrides": {
         "SRAM_10T_CELL": {
-          "precharge_off_stages": 12
+          "precharge_off_stages": 16
         }
       }
     },

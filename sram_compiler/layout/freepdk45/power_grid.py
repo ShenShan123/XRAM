@@ -750,7 +750,169 @@ def add_grid(b, bm: dict, left_trunks: dict, root: dict, macro_box: tuple, frame
         skipped = []
         report['peripheral_supply_buses'] = _peripheral_supply_buses(g, bm, left, right, _GENERIC_RIGHT_BUSES, skipped)
         report['peripheral_supply_skipped'] = skipped
+    if bm.get('write_vss_feeds'):
+        bused = {j['rail_y_nm'] for j in report.get('peripheral_supply_buses', []) if j['net'] == 'VSS'}
+        rails = [feed['rail_y_nm'] for feed in bm['write_vss_feeds'] if feed['rail_y_nm'] not in bused]
+        if rails:
+            report['write_vss_buses'] = write_vss_bus(g, bm, rails, left, right)
     return report
+
+
+# V2.3.1 FakeRAM: M9 VSS buses over each half's write-slot VSS bars.
+WRITE_BUS = dict(width=1400., tap_columns=8, first_x=1000., min_fraction=.75,
+                 offsets=(1000., 1125., 875., 1250., 1375.), search=3500., step=100.)
+
+
+def _write_tap_clear(g: Grid, x: float, rail_y: float, bus_y: float) -> bool:
+    """Would an M4 rail tap at x reach an M9 bus at bus_y (no drawing)?
+
+    Pads of a straight stack when the bus sits on the rail; otherwise the
+    M5/M6 pads at the rail, an M6 jog and the M7-M9 pads at the bus.
+    """
+    def pad(k, y):
+        w, h = PAD[k]
+        return g.clear(f'm{k}', g.box(x - w / 2, y - h / 2, x + w / 2, y + h / 2), 'VSS')
+    if g.at('m4', x, rail_y).is_empty():
+        g.why = 'no m4'
+        return False
+    for k in (5, 6):
+        if not pad(k, rail_y):
+            g.why = f'm{k}'
+            return False
+    if bus_y != rail_y:
+        hj = PAD[6][0] / 2
+        if not g.clear('m6', g.box(x - hj, min(rail_y, bus_y) - hj, x + hj, max(rail_y, bus_y) + hj), 'VSS'):
+            g.why = 'm6 jog'
+            return False
+    for k in (7, 8, 9):
+        if not pad(k, bus_y):
+            g.why = f'm{k}'
+            return False
+    return True
+
+
+def _write_tap(g: Grid, x: float, rail_y: float, bus_y: float) -> bool:
+    """Draw one rail-to-bus tap; False (with g.why) when a cut or pad is blocked."""
+    if not _write_tap_clear(g, x, rail_y, bus_y):
+        return False
+    if bus_y == rail_y:
+        return g.stack('VSS', x, rail_y, 4, 9)
+    if not g.stack('VSS', x, rail_y, 4, 6):
+        return False
+    hj = PAD[6][0] / 2
+    g.draw('m6', g.box(x - hj, min(rail_y, bus_y) - hj, x + hj, max(rail_y, bus_y) + hj), 'VSS')
+    return g.stack('VSS', x, bus_y, 6, 9)
+
+
+def _m9_runs(g: Grid, x0: float, x1: float, y: float, reach: float) -> list[float]:
+    """Centre heights of horizontal M9 VSS runs (at most 1.5 um tall) that span
+    x0+400..x1-400 within `reach` of y. The grid's own M9 is one merged
+    region (buses merge into the vertical straps), so runs are read through
+    thin probes at both ends of the span."""
+    own = g.own.get(('VSS', 'm9'), pya.Region())
+    if own.is_empty():
+        return []
+    nm = g.b.ly.dbu * 1000
+    runs = []
+    for q in (own & g.box(x0 + 400., y - reach, x0 + 405., y + reach)).each():
+        bb = q.bbox()
+        if bb.height() * nm > 1500.:
+            continue
+        c = round((bb.top + bb.bottom) / 2 * nm / 5) * 5.
+        if not (own & g.box(x1 - 405., c - 5., x1 - 400., c + 5.)).is_empty():
+            runs.append(c)
+    return runs
+
+
+def write_vss_bus(g: Grid, bm: dict, rails: list[float], left: dict, right: dict) -> list[dict]:
+    """Feed the select-gated write slot's VSS bars from an M9 bus per half and rail.
+
+    The 140 nm M4 bars (about 3.4 ohm per slot) are fed from one end of each
+    half. With every selected driver pulling a bitline low, the tristate
+    rail rose 0.19-0.22 V on 64x64 at FF and the unselected columns' local
+    enables followed it; the select NANDs' discharge lifted the bottom rail,
+    and the output latches abutting it, 0.12 V on 64x68. A 1.4 um M9 bus
+    (below the 1.5 um wide-metal class) runs from the half's far end to its
+    vertical M9 VSS strap, with an M4-M9 stack every eighth column (via3 and
+    up are 0 ohm in the kit deck; x = 1000 nm into a slot clears the M5
+    risers). The control bars' M7 far-end returns cross the right half at
+    heights that vary with the frame, so each bus takes the nearest height
+    (the rail first) whose M7-M9 pads clear at enough tap sites, and its
+    taps then jog on M6 from the rail; a bus keeps the M9 spacing from every
+    other M9 run (a 10T peripheral bus, the half's other write bus) so no two
+    buses merge past the 1.5 um wide-metal class. Rails that already have a
+    peripheral bus (10T) are left out by the caller; where no new bus fits
+    but an existing M9 VSS run spans the half within reach (the 10T right
+    half's peripheral bus), the taps join that run instead. Halves narrower
+    than one tap group (4 columns) keep their trunk-end feed.
+    """
+    pitch = bm['core_pitch_nm']['column']
+    width = WRITE_BUS['width']
+    half = width / 2
+    joins = []
+    if bm['cols'] // 2 < WRITE_BUS['tap_columns']:
+        # Halves narrower than one tap group (4-column arrays) have one-slot
+        # bars: their trunk-end feed and the slot's own multi-cut rails are kept.
+        return [dict(side=side, skipped='half narrower than one tap group; trunk-end feed kept')
+                for side in ('left', 'right')]
+    for side, origin, spines in (('left', 0., left), ('right', bm['array_origin_nm'][0], right)):
+        x0, x1 = sorted((origin + 400., sum(spines['VSS']) / 2))
+        cols = [c for c in range(0, bm['cols'] // 2, WRITE_BUS['tap_columns'])
+                if x0 + 400. <= origin + WRITE_BUS['first_x'] + c * pitch <= x1 - 400.]
+        if not cols:
+            raise ValueError(f'{side} write VSS bus has no tap column')
+        # Each site may use any slot of its column group and any of the
+        # in-slot positions clear of the M5 risers (562.5 / 1687.5 nm).
+        sites = {c: [x for x in (origin + c * pitch + slot * 2 * pitch + dx
+                                 for slot in range(WRITE_BUS['tap_columns'] // 2) for dx in WRITE_BUS['offsets'])
+                     if x0 + 400. <= x <= x1 - 400. and x < origin + bm['cols'] // 2 * pitch]
+                 for c in cols}
+        need = WRITE_BUS['min_fraction'] * len(cols)
+        for y in sorted(rails):
+            # Candidates in order: a new bus on the rail, new buses at
+            # +-100 nm steps, then an existing M9 VSS run spanning the half
+            # within reach (a 10T peripheral bus: the 10T right half has no
+            # free 3.2 um M9 corridor between its peripheral buses).
+            runs = sorted(_m9_runs(g, x0, x1, y, WRITE_BUS['search']), key=lambda c: abs(c - y))
+            steps = int(WRITE_BUS['search'] // WRITE_BUS['step'])
+            shifted = sorted((k * WRITE_BUS['step'] * sign for k in range(1, steps + 1) for sign in (1, -1)),
+                             key=lambda d: (abs(d), -d))
+            candidates = [(y, False)] + [(y + dy, False) for dy in shifted] + [(c, True) for c in runs]
+            for bus_y, shared in candidates:
+                if not shared:
+                    bus = g.box(x0, bus_y - half, x1, bus_y + half)
+                    # Clear of every other M9 run (the half's other write bus,
+                    # a 10T peripheral bus) by the M9 spacing: merging two
+                    # 1.4 um buses would pass the 1.5 um wide-metal class. The
+                    # vertical VSS strap the bus ends on is excepted.
+                    keep = g.box(x0, bus_y - half - SPACE[9], x1 - STRAP[9] / 2 - SPACE[9], bus_y + half + SPACE[9])
+                    if not (g.local('m9', x0, bus_y - half - SPACE[9], x1, bus_y + half + SPACE[9]) & keep).is_empty() \
+                            or not g.clear('m9', bus, 'VSS'):
+                        continue
+                if sum(any(_write_tap_clear(g, x, y, bus_y) for x in xs) for xs in sites.values()) >= need:
+                    break
+            else:
+                raise ValueError(f'{side} write VSS bus for the {y} nm rail: no M9 height within '
+                                 f'{WRITE_BUS["search"]:.0f} nm clears the M7-M9 pads at {need:.0f} tap sites')
+            if not shared and not g.strap('VSS', x0, bus_y - half, x1, bus_y + half):
+                raise ValueError(f'Blocked {side} write VSS bus at {bus_y} nm')
+            skipped = []
+            for c, xs in sites.items():
+                reasons = []
+                for x in xs:
+                    if _write_tap(g, x, y, bus_y):
+                        break
+                    reasons.append(f'{x - origin:.0f}:{g.why}')
+                else:
+                    skipped.append(f'column {c}: ' + ' '.join(reasons[:6]))
+            placed = len(cols) - len(skipped)
+            if placed < need:
+                raise ValueError(f'{side} write VSS bus at {bus_y} nm for the {y} nm rail: '
+                                 f'{placed}/{len(cols)} taps; {skipped[:4]}')
+            joins.append(dict(side=side, rail_y_nm=y, bus_y_nm=bus_y, shared_run=shared,
+                              bus_nm=None if shared else [x0, bus_y - half, x1, bus_y + half],
+                              taps=placed, sites=len(cols), skipped=skipped))
+    return joins
 
 
 def array_mesh(g: Grid, bm: dict, core_y0: float, top_vss_y: float, left_vss: tuple) -> dict:

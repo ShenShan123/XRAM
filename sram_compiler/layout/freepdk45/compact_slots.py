@@ -24,7 +24,7 @@ from collections import defaultdict
 from .dense_rows import make_row, Gate, RowView
 from .dense_rows import X0, PITCH
 from .dense_slots import _Slot, SlotView, _devices, _named, _even
-from .lib import Builder, pya
+from .lib import Builder, pya, u
 from .components import Component
 
 WIDTH = 2250.
@@ -446,6 +446,62 @@ def make_write_slot(layout: pya.Layout, name: str, writes: dict[str, Component],
 # ---------------------------------------------------------------------------
 GATED_EN_TRACK = WIDTH / 2          # shared w_en, NAND row only
 SEL_TRACK = {'L': 312.5, 'U': WIDTH - 312.5}
+CUT_PITCH = 150.                    # 70 nm cut + 80 nm via spacing
+
+
+def _rail_feed(s: _Slot, y: float, rise: bool = True) -> dict:
+    """Multi-cut feed of a 70 nm M1 VSS rail of the gated write slot.
+
+    The selected drivers' bitline current (tristate rail) and the select
+    NANDs' discharge (bottom rail) reached the bank's M4 bars through one
+    via1/via2 stack per slot (2 x 88 ohm in the kit deck; via3 and up are
+    0 ohm): on 64x64 at FF the drivers' local VSS rose 0.19-0.22 V, and on
+    64x68 the output latches abutting the bottom rail rose 0.12 V. An M2
+    strip over the rail takes via1 cuts along it; with `rise`, via2/via3
+    cuts reach an M4 strip under the bank bar wherever M3 is free (not on
+    the bottom rail, whose M3 neighbours below belong to the abutting
+    register band).
+    """
+    def box(x0, y0, x1, y1):
+        return pya.Region(pya.Box(u(x0), u(y0), u(x1), u(y1)))
+
+    def region(layer):
+        # Slots tile at WIDTH: the neighbours' shapes near each boundary
+        # (their own boundary stacks) are obstructions too.
+        r = pya.Region(s.b.cell.begin_shapes_rec(s.b.li(layer))).merged()
+        edge = box(-400., -1e6, 400., 1e6)
+        return (r + (r & edge).moved(u(WIDTH), 0) + (r & edge.moved(u(WIDTH), 0)).moved(-u(WIDTH), 0)).merged()
+
+    m1, m2, m3, cont = region('m1'), region('m2'), region('m3'), region('cont')
+    v1, v2, v3 = region('v1'), region('v2'), region('v3')
+    strip = box(0., y - 35., WIDTH, y + 35.)
+    # Only rail ties (M2 over a via1 on this rail) may meet the strip.
+    ties = m2.interacting(v1 & strip)
+    if not (m2.not_interacting(ties) & strip.sized(u(70.))).is_empty():
+        raise ValueError(f'M2 next to the {y} nm VSS rail; no room for its strip')
+    s.rect('m2', 0., y - 35., WIDTH, y + 35.)
+    cuts = {1: [], 2: []}
+    for x in [round(k * 2.5, 1) for k in range(14, int((WIDTH - 35.) / 2.5) + 1)]:
+        cut = box(x - 35., y - 35., x + 35., y + 35.)
+        if (not cuts[1] or x - cuts[1][-1] >= CUT_PITCH) and (box(x - 70., y - 35., x + 70., y + 35.) - m1).is_empty() \
+                and (cut.sized(u(80.)) & v1).is_empty() and (cut & cont).is_empty():
+            cuts[1].append(x)
+        pad = box(x - 35., y - 70., x + 35., y + 70.)
+        if rise and (not cuts[2] or x - cuts[2][-1] >= CUT_PITCH) \
+                and (pad.sized(u(70.)) & m3).is_empty() \
+                and (cut.sized(u(80.)) & (v2 + v3)).is_empty():
+            cuts[2].append(x)
+    for x in cuts[1]:
+        s.b.via(1, x, y)
+    for x in cuts[2]:
+        s.b.via(2, x, y); s.b.via(3, x, y)
+        s.rect('m3', x - 35., y - 70., x + 35., y + 70.)
+        s.m3.append(('VSS', x, y - 70., y + 70.))
+    if len(cuts[1]) < 4 or rise and len(cuts[2]) < 2:
+        raise ValueError(f'VSS rail at {y} nm takes only {len(cuts[1])} via1 / {len(cuts[2])} via2 cuts')
+    if cuts[2]:
+        s.rect('m4', min(cuts[2]) - 70., y - 70., max(cuts[2]) + 70., y + 70.)
+    return dict(rail_y_nm=y, via1=len(cuts[1]), via2=len(cuts[2]))
 
 
 def _gated_nets(r: str, replica: bool) -> dict[str, str]:
@@ -618,6 +674,12 @@ def make_gated_write_slot(layout: pya.Layout, name: str, writes: dict[str, Compo
         for x in (BUFFER['A_L'], BUFFER['A_U']):
             s.b.via(2, x, jy)
     supplies = s.supplies(0.)
+    # The NAND row's bottom rail and the tristate row's bottom rail carry the
+    # select and bitline pull-down currents.
+    driver_rail = s.rows[2]['y_nm']
+    if ('VSS', 0.) not in s.boundaries or ('VSS', driver_rail) not in s.boundaries:
+        raise ValueError(f'Gated write slot lacks its VSS rails at 0 and {driver_rail} nm')
+    feeds = [_rail_feed(s, 0., rise=False), _rail_feed(s, driver_rail)]
     s.audit()
     s.b.rect('bnd', 0, 0, WIDTH, s.y)
-    return SlotView(s.b, WIDTH, s.y, s.terminals, s.fingers, dict(pins), supplies, s.m3, s.rows)
+    return SlotView(s.b, WIDTH, s.y, s.terminals, s.fingers, dict(pins), supplies, s.m3, s.rows, vss_feeds=feeds)

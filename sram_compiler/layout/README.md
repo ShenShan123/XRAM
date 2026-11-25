@@ -190,6 +190,16 @@ whole half-array from its trunk end, and at 512×256 SS 0.9 V 125 °C the
 far-end cells' supply sat at 0.79 V (`array_vdd_straps` in `layout.json`).
 A 4-column array's halves are narrower than one stack pitch and keep the
 trunk-end feed; there the left VSS strap moves inside the macro edge.
+FakeRAM macros (V2.3.1) add a 1.4 µm M9 VSS bus per half over each
+multi-cut VSS rail of the select-gated write slot (`write_vss_feeds` in the
+bank's `layout.json`), stacked to the rail's M4 bar every eighth column; each
+bus takes the nearest height whose M7–M9 pads clear the controller's M7
+far-end returns at three quarters of its tap sites, keeps the M9 spacing
+from every other M9 run, and its taps jog on M6 (`write_vss_buses`); where
+an existing M9 VSS run spans the half within reach (the 10T peripheral
+buses), the taps join it instead. Rails that already carry a 10T peripheral
+bus are left out, and 4-column arrays keep the trunk-end feed. A bus that
+cannot place three quarters of its taps is an error, not a skip.
 Rail and bus fills are drawn in 200 nm chunks; a remainder below 70 nm is drawn
 only to extend a filled chunk (a lone remainder was a 5–65 nm sliver at
 16×64–16×256).

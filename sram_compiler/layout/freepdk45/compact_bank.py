@@ -476,6 +476,9 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
                     control_bars_nm={controls[n]: ys for n, ys in trunk_y.items()},
                     write_supplies=[list(t) for t in wslot.supplies],
                     external_pins=pins, waveform_validation='not run', defaults_promotable=False)
+    if wslot.vss_feeds:
+        # V2.3.1 FakeRAM: the supply grid adds an M9 bus over these rails' bars.
+        metadata['write_vss_feeds'] = wslot.vss_feeds
     if ten:
         metadata.update(candidate='10T_PD287p5', release_qualified=False,
                         replica_placement='side column and upper load row with native 6T well straps and frozen source devices')

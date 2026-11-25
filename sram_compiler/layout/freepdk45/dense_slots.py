@@ -21,6 +21,7 @@ class SlotView:
     supplies: list = field(default_factory=list)   # (net, y) boundary stacks
     m3: list = field(default_factory=list)         # (net, x, y0, y1) audit
     rows: list = field(default_factory=list)
+    vss_feeds: list = field(default_factory=list)  # V2.3.1 gated write slot: multi-cut VSS rails
 
 
 class _Slot:
