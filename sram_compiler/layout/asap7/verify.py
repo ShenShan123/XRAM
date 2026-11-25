@@ -112,7 +112,8 @@ def lvs(gds: Path, top: str, cdl: Path, out: Path, pdk_dir: Path, virtual_connec
     return res
 
 
-def pex(gds: Path, top: str, cdl: Path, out: Path, pdk_dir: Path, workers: int = 4, mode: str = '-rcc') -> dict:
+def pex(gds: Path, top: str, cdl: Path, out: Path, pdk_dir: Path, workers: int = 4, mode: str = '-rcc',
+        virtual_connect=('VDD', 'VSS')) -> dict:
     """xACT 3D extraction (default -rcc: R + C + coupling C); the fixed SVDB (/tmp/svdb) forces one run at a time."""
     out.mkdir(parents=True, exist_ok=False)
     (out / 'design').mkdir()
@@ -121,7 +122,8 @@ def pex(gds: Path, top: str, cdl: Path, out: Path, pdk_dir: Path, workers: int =
     src = re.sub(rf'(?im)^(\.subckt\s+){re.escape(top)}\b', r'\1mytopcell', src)
     (out / 'design' / 'mytopcell.src.net').write_text(src)
     deck = rules(pdk_dir, 'pex')
-    (out / 'runset').write_text(f'INCLUDE "{deck}"\nVIRTUAL CONNECT NAME "VDD" "VSS"\n')
+    vc = ' '.join(f'"{n}"' for n in virtual_connect)
+    (out / 'runset').write_text(f'INCLUDE "{deck}"\n' + (f'VIRTUAL CONNECT NAME {vc}\n' if virtual_connect else ''))
     e = env(pdk_dir)
     with LOCK.open('w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)

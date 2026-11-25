@@ -1,0 +1,1213 @@
+{
+ "scope": "Stage 3b of the FreePDK45 -> ASAP7 transfer: SEL-gated write driver, per-bit output DFF, SA equalizer; schematic slices (FineSim, ideal PWL controls) and the column-periphery layout (official ASAP7 r1p7 Calibre decks) up to an extracted 32-row x 2-pair slice. No controller, clock or macro claimed.",
+ "user_decisions": [
+  "one DFF per output bit right after the SA (library DFFLQNx*, CLK = SAEN, captures on its fall)",
+  "SEL-gated writes, word = cols/2 (V2.3.1 GatedWriteDriver topology, feat/v231 4338710)",
+  "2-fin SA equalizer on PREB (deviation from the compiler SENSEAMP)",
+  "INVxp33 isolation pair on SA Q/QB before the DFF",
+  "word-line driver deferred to the decoder stage"
+ ],
+ "pvt": [
+  "TT/25/0.70",
+  "SS/-40/0.63",
+  "SS/125/0.63",
+  "FF/-40/0.77",
+  "FF/125/0.77",
+  "SF/-40/0.63",
+  "FS/125/0.63"
+ ],
+ "solver": "FineSim V-2023.12-SP1",
+ "calibre": "2025.1_16.10, official ASAP7 r1p7 decks",
+ "extraction": "xACT 3D -rcc, typical RC only",
+ "sigma1_v": 0.03,
+ "weak_target_sigma": 3,
+ "dv_req_v": 0.1,
+ "c_load_rd_f": 5e-15,
+ "sa_load_trip_shift_mv": [
+  {
+   "pvt": "TT/25/0.7",
+   "none": 0.0,
+   "dff": null,
+   "dff_gate": -6.5,
+   "dff_dff": 0.5,
+   "inv": 0.5,
+   "inv67": 0.5
+  },
+  {
+   "pvt": "SS/-40/0.63",
+   "none": 0.0,
+   "dff": 26.0,
+   "dff_gate": -6.0,
+   "dff_dff": -0.5,
+   "inv": -0.5,
+   "inv67": -0.5
+  },
+  {
+   "pvt": "FF/125/0.77",
+   "none": 0.0,
+   "dff": null,
+   "dff_gate": -6.5,
+   "dff_dff": -0.5,
+   "inv": 0.0,
+   "inv67": 0.0
+  },
+  {
+   "pvt": "FS/125/0.63",
+   "none": 0.0,
+   "dff": null,
+   "dff_gate": -6.0,
+   "dff_dff": -0.5,
+   "inv": 0.0,
+   "inv67": 0.0
+  },
+  {
+   "pvt": "SF/-40/0.63",
+   "none": 0.0,
+   "dff": 24.5,
+   "dff_gate": -5.5,
+   "dff_dff": 0.0,
+   "inv": 0.0,
+   "inv67": 0.0
+  }
+ ],
+ "schematic_final": {
+  "timing_s": {
+   "pre": 5e-11,
+   "dev": 6e-11,
+   "sa": 4e-11,
+   "iso_guard": 1e-11,
+   "cq_max": 1.5e-10,
+   "wl_lead": 3e-11,
+   "read": 1.5e-10,
+   "write": 1.5e-10
+  },
+  "results": [
+   {
+    "pvt": "TT/25/0.70",
+    "passed": true,
+    "failed": [],
+    "write_ps": [
+     13.1,
+     13.7
+    ],
+    "far_bl_at_wl_close_mv": [
+     0.2,
+     0.2
+    ],
+    "split_mv": [
+     -254.5,
+     345.4,
+     -257.3,
+     340.5,
+     345.5
+    ],
+    "sa_residual_at_read_start_mv": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "w_en_to_en_loc_ps": 9.1,
+    "saen_fall_to_rd50_ps": [
+     40.4,
+     42.9,
+     40.4
+    ],
+    "saen_fall_to_rd90_ps": [
+     53.7,
+     54.3,
+     53.7
+    ],
+    "sa_resolve_ps": [
+     9.1,
+     8.3,
+     9.0,
+     8.5,
+     8.4
+    ],
+    "halfselected_q_min_v": 0.7
+   },
+   {
+    "pvt": "SS/-40/0.63",
+    "passed": true,
+    "failed": [],
+    "write_ps": [
+     30.3,
+     30.0
+    ],
+    "far_bl_at_wl_close_mv": [
+     0.1,
+     0.1
+    ],
+    "split_mv": [
+     -126.0,
+     203.7,
+     -127.0,
+     202.1,
+     203.7
+    ],
+    "sa_residual_at_read_start_mv": [
+     -0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "w_en_to_en_loc_ps": 11.6,
+    "saen_fall_to_rd50_ps": [
+     53.0,
+     57.3,
+     52.9
+    ],
+    "saen_fall_to_rd90_ps": [
+     70.0,
+     71.9,
+     69.8
+    ],
+    "sa_resolve_ps": [
+     12.6,
+     11.0,
+     12.1,
+     11.3,
+     11.1
+    ],
+    "halfselected_q_min_v": 0.6
+   },
+   {
+    "pvt": "SS/125/0.63",
+    "passed": true,
+    "failed": [],
+    "write_ps": [
+     33.0,
+     31.9
+    ],
+    "far_bl_at_wl_close_mv": [
+     0.7,
+     0.5
+    ],
+    "split_mv": [
+     -132.8,
+     193.9,
+     -134.1,
+     192.4,
+     194.1
+    ],
+    "sa_residual_at_read_start_mv": [
+     -0.0,
+     -0.0,
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "w_en_to_en_loc_ps": 11.9,
+    "saen_fall_to_rd50_ps": [
+     56.4,
+     63.4,
+     56.3
+    ],
+    "saen_fall_to_rd90_ps": [
+     77.5,
+     81.4,
+     77.4
+    ],
+    "sa_resolve_ps": [
+     14.0,
+     12.7,
+     13.5,
+     12.9,
+     12.8
+    ],
+    "halfselected_q_min_v": 0.6
+   },
+   {
+    "pvt": "FF/-40/0.77",
+    "passed": true,
+    "failed": [],
+    "write_ps": [
+     6.8,
+     8.0
+    ],
+    "far_bl_at_wl_close_mv": [
+     0.1,
+     0.1
+    ],
+    "split_mv": [
+     -455.9,
+     596.6,
+     -464.9,
+     594.3,
+     596.6
+    ],
+    "sa_residual_at_read_start_mv": [
+     0.0,
+     -0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "w_en_to_en_loc_ps": 7.3,
+    "saen_fall_to_rd50_ps": [
+     30.3,
+     30.6,
+     30.3
+    ],
+    "saen_fall_to_rd90_ps": [
+     39.0,
+     38.5,
+     39.0
+    ],
+    "sa_resolve_ps": [
+     6.3,
+     6.1,
+     6.3,
+     6.1,
+     6.1
+    ],
+    "halfselected_q_min_v": 0.8
+   },
+   {
+    "pvt": "FF/125/0.77",
+    "passed": true,
+    "failed": [],
+    "write_ps": [
+     8.3,
+     9.0
+    ],
+    "far_bl_at_wl_close_mv": [
+     0.5,
+     0.4
+    ],
+    "split_mv": [
+     -385.7,
+     475.9,
+     -390.9,
+     473.2,
+     475.9
+    ],
+    "sa_residual_at_read_start_mv": [
+     -0.0,
+     -0.0,
+     -0.0,
+     0.1,
+     0.1
+    ],
+    "w_en_to_en_loc_ps": 7.9,
+    "saen_fall_to_rd50_ps": [
+     33.5,
+     34.9,
+     33.5
+    ],
+    "saen_fall_to_rd90_ps": [
+     44.7,
+     44.8,
+     44.7
+    ],
+    "sa_resolve_ps": [
+     7.1,
+     6.5,
+     7.1,
+     6.5,
+     6.6
+    ],
+    "halfselected_q_min_v": 0.8
+   },
+   {
+    "pvt": "SF/-40/0.63",
+    "passed": true,
+    "failed": [],
+    "write_ps": [
+     36.6,
+     33.9
+    ],
+    "far_bl_at_wl_close_mv": [
+     0.1,
+     0.1
+    ],
+    "split_mv": [
+     -121.5,
+     200.3,
+     -122.5,
+     199.0,
+     200.4
+    ],
+    "sa_residual_at_read_start_mv": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "w_en_to_en_loc_ps": 11.4,
+    "saen_fall_to_rd50_ps": [
+     46.8,
+     47.0,
+     46.8
+    ],
+    "saen_fall_to_rd90_ps": [
+     59.7,
+     59.7,
+     59.6
+    ],
+    "sa_resolve_ps": [
+     11.8,
+     10.4,
+     11.4,
+     10.6,
+     10.5
+    ],
+    "halfselected_q_min_v": 0.6
+   },
+   {
+    "pvt": "FS/125/0.63",
+    "passed": true,
+    "failed": [],
+    "write_ps": [
+     14.4,
+     15.2
+    ],
+    "far_bl_at_wl_close_mv": [
+     0.4,
+     0.3
+    ],
+    "split_mv": [
+     -199.9,
+     293.7,
+     -202.2,
+     290.2,
+     294.3
+    ],
+    "sa_residual_at_read_start_mv": [
+     -0.0,
+     -0.0,
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "w_en_to_en_loc_ps": 10.2,
+    "saen_fall_to_rd50_ps": [
+     50.0,
+     55.6,
+     49.9
+    ],
+    "saen_fall_to_rd90_ps": [
+     69.7,
+     70.8,
+     69.6
+    ],
+    "sa_resolve_ps": [
+     12.0,
+     10.7,
+     11.7,
+     10.9,
+     10.7
+    ],
+    "halfselected_q_min_v": 0.6
+   }
+  ]
+ },
+ "schematic_floors": {
+  "t_sa_15ps": {
+   "TT/25/0.70": true,
+   "SS/-40/0.63": true,
+   "SS/125/0.63": [
+    "sa1",
+    "sa3",
+    "sa4"
+   ],
+   "FF/-40/0.77": true,
+   "FF/125/0.77": true,
+   "SF/-40/0.63": true,
+   "FS/125/0.63": true
+  },
+  "t_sa_20ps": {
+   "TT/25/0.70": true,
+   "SS/-40/0.63": true,
+   "SS/125/0.63": true,
+   "FF/-40/0.77": true,
+   "FF/125/0.77": true,
+   "SF/-40/0.63": true,
+   "FS/125/0.63": true
+  },
+  "iso_guard_m15ps": {
+   "TT/25/0.70": true,
+   "SS/-40/0.63": true,
+   "SS/125/0.63": true,
+   "FF/-40/0.77": true,
+   "FF/125/0.77": true,
+   "SF/-40/0.63": true,
+   "FS/125/0.63": true
+  },
+  "t_pre_40ps": {
+   "TT/25/0.70": true,
+   "SS/-40/0.63": true,
+   "SS/125/0.63": true,
+   "FF/-40/0.77": true,
+   "FF/125/0.77": true,
+   "SF/-40/0.63": true,
+   "FS/125/0.63": true
+  },
+  "t_dev_50ps": {
+   "TT/25/0.70": true,
+   "SS/-40/0.63": true,
+   "SS/125/0.63": true,
+   "FF/-40/0.77": true,
+   "FF/125/0.77": true,
+   "SF/-40/0.63": [
+    "split0",
+    "split2"
+   ],
+   "FS/125/0.63": true
+  }
+ },
+ "schematic_negative_controls": {
+  "ungated_write_driver": {
+   "TT/25/0.70": [
+    "halfsel"
+   ],
+   "SS/-40/0.63": [
+    "halfsel"
+   ],
+   "SS/125/0.63": [
+    "halfsel"
+   ],
+   "FF/-40/0.77": [
+    "halfsel"
+   ],
+   "FF/125/0.77": [
+    "halfsel"
+   ],
+   "SF/-40/0.63": [
+    "halfsel"
+   ],
+   "FS/125/0.63": [
+    "halfsel"
+   ]
+  },
+  "dff_on_next_clk_edge": {
+   "TT/25/0.70": [
+    "rd0",
+    "rd2"
+   ],
+   "SS/-40/0.63": [
+    "rd0",
+    "rd2"
+   ],
+   "SS/125/0.63": [
+    "rd0",
+    "rd2"
+   ],
+   "FF/-40/0.77": [
+    "rd0",
+    "rd2"
+   ],
+   "FF/125/0.77": [
+    "rd0",
+    "rd2"
+   ],
+   "SF/-40/0.63": [
+    "rd0",
+    "rd2"
+   ],
+   "FS/125/0.63": [
+    "rd0",
+    "rd2"
+   ]
+  }
+ },
+ "layout": {
+  "cells": {
+   "precharge": {
+    "drc": 0,
+    "lvs": "CORRECT"
+   },
+   "mux": {
+    "drc": 0,
+    "lvs": "CORRECT"
+   },
+   "wd": {
+    "drc": 0,
+    "lvs": "CORRECT"
+   },
+   "sa": {
+    "drc": 0,
+    "lvs": "CORRECT"
+   }
+  },
+  "cell_widths_nm": {
+   "precharge_row": 270,
+   "mux_pair": 486,
+   "write_driver_pair": 1296,
+   "sa_output_pair": 2214,
+   "tapcell": 108,
+   "slot": 4374,
+   "bridge": 108,
+   "tap_edge_column": 162
+  },
+  "abutment": {
+   "two_columns": {
+    "drc": 0,
+    "lvs": "CORRECT"
+   },
+   "four_columns": {
+    "drc": 0,
+    "lvs": "CORRECT"
+   }
+  },
+  "slice_32x2pairs": {
+   "drc": {
+    "tool": "calibre drc (flat)",
+    "deck": "/proj/workarea/LIB/asap7/asap7_pdk_r1p7/calibre/ruledirs/drc/drcRules_calibre_asap7.rul",
+    "deck_sha256": "1929e51ea03ae87296483fce6aa5755ab54049dbca159927d916dc4373924765",
+    "top": "ASAP7_SLICE_32x4",
+    "rulechecks": 334,
+    "total": 0,
+    "violations": {}
+   },
+   "lvs": {
+    "tool": "calibre lvs",
+    "deck": "/proj/workarea/LIB/asap7/asap7_pdk_r1p7/calibre/ruledirs/lvs/lvsRules_calibre_asap7.rul",
+    "deck_sha256": "3b5a5a3b07de5c46798ae4c820816742591001d96f0ab85e58a5a3d06476ad4b",
+    "top": "ASAP7_SLICE_32x4",
+    "verdict": "CORRECT",
+    "virtual_connect": [
+     "VDD",
+     "VSS",
+     "PREB"
+    ]
+   },
+   "gds_sha256": "0da5655626aba9adc5a2de04dcd8f29754c4301390be205958b1b6efd701d50a",
+   "cdl_sha256": "55694c7717d0b5b5be933b6777a0c0fe231ca205c4943dc6cc45650e077c98e8",
+   "identity": "rebuilt with the code_sha256 tree (docstring/print edits after the run): XOR 0 shapes on every layer, identical CDL",
+   "extracted_wire_c": {
+    "WL31": {
+     "total_wire_c_f": 6.72e-16,
+     "coupling_c_f": 5.09e-16
+    },
+    "BL0": {
+     "total_wire_c_f": 2.24e-15,
+     "coupling_c_f": 1.83e-15
+    },
+    "BLB0": {
+     "total_wire_c_f": 2.15e-15,
+     "coupling_c_f": 1.78e-15
+    },
+    "SAEN": {
+     "total_wire_c_f": 1.54e-15,
+     "coupling_c_f": 9.15e-16
+    },
+    "PREB": {
+     "total_wire_c_f": 2.34e-15,
+     "coupling_c_f": 1.45e-15
+    },
+    "ISO": {
+     "total_wire_c_f": 1.07e-15,
+     "coupling_c_f": 8.87e-16
+    },
+    "SEL0": {
+     "total_wire_c_f": 1.71e-15,
+     "coupling_c_f": 1.25e-15
+    },
+    "WEN": {
+     "total_wire_c_f": 1.14e-15,
+     "coupling_c_f": 7.73e-16
+    },
+    "XSLOT0/QB": {
+     "total_wire_c_f": 1.28e-15,
+     "coupling_c_f": 9.54e-16
+    },
+    "XSLOT0/Q": {
+     "total_wire_c_f": 1.23e-15,
+     "coupling_c_f": 9.56e-16
+    },
+    "XSLOT0/SA_IN": {
+     "total_wire_c_f": 5.68e-16,
+     "coupling_c_f": 4.51e-16
+    },
+    "XSLOT0/SA_INB": {
+     "total_wire_c_f": 6.03e-16,
+     "coupling_c_f": 3.77e-16
+    }
+   }
+  }
+ },
+ "post_layout_final": {
+  "timing_s": {
+   "pre": 6e-11,
+   "dev": 9e-11,
+   "sa": 4e-11,
+   "iso_guard": 1e-11,
+   "cq_max": 1.5e-10,
+   "wl_lead": 3e-11,
+   "wen_guard": 0.0,
+   "read": 1.8e-10,
+   "write": 1.8e-10
+  },
+  "results": [
+   {
+    "pvt": "TT/25/0.70",
+    "passed": true,
+    "failed": [],
+    "write_ps": [
+     46.1,
+     46.8
+    ],
+    "far_bl_at_wl_close_mv": [
+     0.4,
+     0.1
+    ],
+    "split_mv": [
+     -231.7,
+     326.6,
+     -234.1,
+     321.8,
+     328.1
+    ],
+    "sa_residual_at_read_start_mv": [
+     -2.0,
+     -2.6,
+     -1.4,
+     -1.9,
+     -1.4
+    ],
+    "w_en_to_en_loc_ps": 20.4,
+    "saen_fall_to_rd50_ps": [
+     73.9,
+     80.7,
+     73.1
+    ],
+    "saen_fall_to_rd90_ps": [
+     93.1,
+     99.2,
+     92.5
+    ],
+    "sa_resolve_ps": [
+     18.3,
+     16.9,
+     17.6,
+     17.2,
+     16.9
+    ],
+    "halfselected_q_min_v": 0.7,
+    "early_valid_150ps": true
+   },
+   {
+    "pvt": "SS/-40/0.63",
+    "passed": true,
+    "failed": [],
+    "write_ps": [
+     82.0,
+     83.4
+    ],
+    "far_bl_at_wl_close_mv": [
+     6.7,
+     1.6
+    ],
+    "split_mv": [
+     -111.8,
+     179.4,
+     -109.2,
+     180.3,
+     184.7
+    ],
+    "sa_residual_at_read_start_mv": [
+     -2.1,
+     -5.0,
+     2.1,
+     -1.6,
+     2.0
+    ],
+    "w_en_to_en_loc_ps": 28.2,
+    "saen_fall_to_rd50_ps": [
+     104.6,
+     120.6,
+     103.3
+    ],
+    "saen_fall_to_rd90_ps": [
+     129.8,
+     145.9,
+     128.5
+    ],
+    "sa_resolve_ps": [
+     27.7,
+     23.5,
+     25.7,
+     24.0,
+     23.1
+    ],
+    "halfselected_q_min_v": 0.6,
+    "early_valid_150ps": false
+   },
+   {
+    "pvt": "SS/125/0.63",
+    "passed": true,
+    "failed": [],
+    "write_ps": [
+     86.8,
+     84.9
+    ],
+    "far_bl_at_wl_close_mv": [
+     18.0,
+     6.9
+    ],
+    "split_mv": [
+     -118.1,
+     167.4,
+     -108.3,
+     174.4,
+     184.8
+    ],
+    "sa_residual_at_read_start_mv": [
+     -3.7,
+     -12.0,
+     10.8,
+     0.2,
+     10.9
+    ],
+    "w_en_to_en_loc_ps": 29.3,
+    "saen_fall_to_rd50_ps": [
+     107.3,
+     130.1,
+     105.8
+    ],
+    "saen_fall_to_rd90_ps": [
+     138.4,
+     161.4,
+     137.0
+    ],
+    "sa_resolve_ps": [
+     31.8,
+     29.4,
+     32.2,
+     29.5,
+     28.3
+    ],
+    "halfselected_q_min_v": 0.6,
+    "early_valid_150ps": false
+   },
+   {
+    "pvt": "FF/-40/0.77",
+    "passed": true,
+    "failed": [],
+    "write_ps": [
+     23.1,
+     23.5
+    ],
+    "far_bl_at_wl_close_mv": [
+     0.1,
+     0.1
+    ],
+    "split_mv": [
+     -430.8,
+     582.0,
+     -452.0,
+     571.8,
+     582.2
+    ],
+    "sa_residual_at_read_start_mv": [
+     -1.9,
+     -2.0,
+     -1.9,
+     -1.9,
+     -2.0
+    ],
+    "w_en_to_en_loc_ps": 14.7,
+    "saen_fall_to_rd50_ps": [
+     52.1,
+     53.9,
+     51.8
+    ],
+    "saen_fall_to_rd90_ps": [
+     65.1,
+     66.0,
+     64.7
+    ],
+    "sa_resolve_ps": [
+     11.7,
+     11.3,
+     11.4,
+     11.4,
+     11.3
+    ],
+    "halfselected_q_min_v": 0.7,
+    "early_valid_150ps": true
+   },
+   {
+    "pvt": "FF/125/0.77",
+    "passed": true,
+    "failed": [],
+    "write_ps": [
+     29.3,
+     28.3
+    ],
+    "far_bl_at_wl_close_mv": [
+     0.8,
+     0.6
+    ],
+    "split_mv": [
+     -364.0,
+     458.7,
+     -376.2,
+     450.1,
+     459.5
+    ],
+    "sa_residual_at_read_start_mv": [
+     -1.9,
+     -2.1,
+     -1.9,
+     -1.9,
+     -1.8
+    ],
+    "w_en_to_en_loc_ps": 16.2,
+    "saen_fall_to_rd50_ps": [
+     56.5,
+     60.5,
+     56.6
+    ],
+    "saen_fall_to_rd90_ps": [
+     73.1,
+     76.2,
+     73.1
+    ],
+    "sa_resolve_ps": [
+     14.1,
+     13.1,
+     13.8,
+     13.3,
+     13.1
+    ],
+    "halfselected_q_min_v": 0.7,
+    "early_valid_150ps": true
+   },
+   {
+    "pvt": "SF/-40/0.63",
+    "passed": true,
+    "failed": [],
+    "write_ps": [
+     89.8,
+     86.1
+    ],
+    "far_bl_at_wl_close_mv": [
+     11.2,
+     2.2
+    ],
+    "split_mv": [
+     -111.2,
+     186.0,
+     -113.0,
+     184.1,
+     186.1
+    ],
+    "sa_residual_at_read_start_mv": [
+     -1.7,
+     -2.0,
+     -1.8,
+     -1.7,
+     -1.7
+    ],
+    "w_en_to_en_loc_ps": 25.7,
+    "saen_fall_to_rd50_ps": [
+     89.0,
+     90.0,
+     88.0
+    ],
+    "saen_fall_to_rd90_ps": [
+     109.5,
+     109.5,
+     108.5
+    ],
+    "sa_resolve_ps": [
+     24.3,
+     20.9,
+     23.1,
+     21.5,
+     21.0
+    ],
+    "halfselected_q_min_v": 0.6,
+    "early_valid_150ps": true
+   },
+   {
+    "pvt": "FS/125/0.63",
+    "passed": true,
+    "failed": [],
+    "write_ps": [
+     50.1,
+     51.7
+    ],
+    "far_bl_at_wl_close_mv": [
+     0.9,
+     0.4
+    ],
+    "split_mv": [
+     -182.7,
+     271.8,
+     -166.5,
+     281.2,
+     303.1
+    ],
+    "sa_residual_at_read_start_mv": [
+     -3.8,
+     -17.5,
+     20.9,
+     0.3,
+     21.1
+    ],
+    "w_en_to_en_loc_ps": 23.6,
+    "saen_fall_to_rd50_ps": [
+     91.5,
+     109.8,
+     90.4
+    ],
+    "saen_fall_to_rd90_ps": [
+     118.0,
+     136.9,
+     116.9
+    ],
+    "sa_resolve_ps": [
+     24.5,
+     22.5,
+     24.6,
+     22.5,
+     21.4
+    ],
+    "halfselected_q_min_v": 0.6,
+    "early_valid_150ps": true
+   }
+  ]
+ },
+ "post_layout_search": {
+  "note": "s32: first layout (NAND2xp33/INVxp33 enables, 4-fin precharge); s32b: NAND2xp67/INVx1; s32c: + 6-fin precharge, mirrored DFFLQNx1; s32d (final): DFFLQNx3. T_dev/precharge/s_en in ps. Runs before s32d scored rd with the 150 ps early-valid window (rd1..rd3 entries); s32d runs use the functional rule (rd0fK/rd1fK) and report the window separately.",
+  "s32_d60_p50": {
+   "TT/25/0.70": [
+    "restore0",
+    "restore4"
+   ],
+   "SS/-40/0.63": [
+    "write0",
+    "wmargin0",
+    "restore0",
+    "restore4",
+    "split0",
+    "sa0",
+    "rd0",
+    "split2",
+    "sa2",
+    "rd2",
+    "rd1_0",
+    "rd1_2"
+   ],
+   "SS/125/0.63": [
+    "write0",
+    "wmargin0",
+    "restore0",
+    "restore1",
+    "restore2",
+    "restore3",
+    "restore4",
+    "restore5",
+    "split0",
+    "sa0",
+    "rd0",
+    "split2",
+    "sa2",
+    "rd2",
+    "rd1_0",
+    "rd1_2"
+   ],
+   "FF/-40/0.77": true,
+   "FF/125/0.77": true,
+   "SF/-40/0.63": [
+    "write0",
+    "wmargin0",
+    "split0",
+    "sa0",
+    "rd0",
+    "split2",
+    "sa2",
+    "rd2"
+   ],
+   "FS/125/0.63": [
+    "restore0",
+    "restore1",
+    "restore2",
+    "restore3",
+    "restore4",
+    "restore5",
+    "rd1",
+    "split2",
+    "rd3",
+    "rd1_1",
+    "rd1_3"
+   ]
+  },
+  "s32b_d60_p50": {
+   "TT/25/0.70": true,
+   "SS/-40/0.63": [
+    "split0",
+    "split2"
+   ],
+   "SS/125/0.63": [
+    "restore0",
+    "restore2",
+    "restore4",
+    "restore5",
+    "split0",
+    "split1",
+    "rd1",
+    "split2",
+    "rd2",
+    "rd3",
+    "rd1_1",
+    "rd1_2",
+    "rd1_3"
+   ],
+   "FF/-40/0.77": true,
+   "FF/125/0.77": true,
+   "SF/-40/0.63": [
+    "write0",
+    "wmargin0",
+    "wmargin1",
+    "split0",
+    "split2"
+   ],
+   "FS/125/0.63": [
+    "restore0",
+    "restore1",
+    "restore2",
+    "restore3",
+    "restore4",
+    "restore5",
+    "rd1",
+    "split2",
+    "rd3",
+    "rd1_1",
+    "rd1_3"
+   ]
+  },
+  "s32b_d90_p70_guard20": {
+   "TT/25/0.70": true,
+   "SS/-40/0.63": true,
+   "SS/125/0.63": [
+    "rd1",
+    "rd2",
+    "rd3",
+    "rd1_1",
+    "rd1_2",
+    "rd1_3"
+   ],
+   "FF/-40/0.77": true,
+   "FF/125/0.77": true,
+   "SF/-40/0.63": [
+    "wmargin0"
+   ],
+   "FS/125/0.63": [
+    "rd1",
+    "rd3",
+    "rd1_1",
+    "rd1_3"
+   ]
+  },
+  "s32c_d90_p60": {
+   "TT/25/0.70": true,
+   "SS/-40/0.63": true,
+   "SS/125/0.63": [
+    "rd1",
+    "rd2",
+    "rd3",
+    "rd1_1",
+    "rd1_2",
+    "rd1_3"
+   ],
+   "FF/-40/0.77": true,
+   "FF/125/0.77": true,
+   "SF/-40/0.63": true,
+   "FS/125/0.63": [
+    "rd1",
+    "rd3",
+    "rd1_1",
+    "rd1_3"
+   ]
+  },
+  "s32d_d80_p60": {
+   "TT/25/0.70": true,
+   "SS/-40/0.63": [
+    "split0",
+    "split2"
+   ],
+   "SS/125/0.63": [
+    "split2"
+   ],
+   "FF/-40/0.77": true,
+   "FF/125/0.77": true,
+   "SF/-40/0.63": [
+    "wmargin0",
+    "split0",
+    "split2"
+   ],
+   "FS/125/0.63": true
+  },
+  "s32d_d90_p50": {
+   "TT/25/0.70": true,
+   "SS/-40/0.63": [
+    "split2"
+   ],
+   "SS/125/0.63": [
+    "split2"
+   ],
+   "FF/-40/0.77": true,
+   "FF/125/0.77": true,
+   "SF/-40/0.63": true,
+   "FS/125/0.63": true
+  },
+  "s32d_d90_p60_sa30": {
+   "TT/25/0.70": true,
+   "SS/-40/0.63": [
+    "rd0f2"
+   ],
+   "SS/125/0.63": [
+    "rd0f2",
+    "rd1f2"
+   ],
+   "FF/-40/0.77": true,
+   "FF/125/0.77": true,
+   "SF/-40/0.63": [
+    "wmargin0"
+   ],
+   "FS/125/0.63": true
+  }
+ },
+ "post_layout_negative_control": {
+  "both_selects_high": {
+   "TT/25/0.70": [
+    "halfsel"
+   ],
+   "SS/-40/0.63": [
+    "halfsel"
+   ]
+  }
+ },
+ "code_sha256": {
+  "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "bitcell.py": "f4f259cf00ecac50b2361c1897fc7d40fdc048c99552120344ff66cccd5525b1",
+  "colperi.py": "7971cfaa73cb3090520e67497340453d847169459b788b3172136fa8d560bf70",
+  "lib.py": "dfdb58da295aca20e39788986e4e04856b1936cf97884315108f16ba6819bea0",
+  "periph.py": "42156b47ab2e914a22f486b3570700cedddab802b70aa6c7beac22e35553d0d5",
+  "verify.py": "2f538d8090c9d323302d2770ae2e391cc57d1dd9739dfbe4d7fa6c3b40a98f65"
+ },
+ "tool_sha256": {
+  "abut.py": "0642c3c3c4bad108bf401f95cebf98ed52522f3dac28d956532cc7170b9aae3e",
+  "celltest.py": "e7a7a4c75d0e3a6f1e91443fc50c3a5165d5fcb4609835ee81d4492651b92c7c",
+  "colslice2.py": "db4ef7238075120b1eb4d2fb4ea50e6e514e53f4dca3b14c46f51510894f8c5d",
+  "postslice.py": "25024820079ae6e1bed01ea862179f0820594618d92c9dcb50de5ba46701b1b3",
+  "sa_load.py": "c348017b490ab5b7d32daa74c70fe9b7776e6763cfbec77d3f509fdd4091a795",
+  "stdlib.py": "42363848f1e3c0f20875e8ef64372a21ebc55ed6cded5615d88ecf2e7a9674c5"
+ },
+ "commands": [
+  "python -m dev.asap7.sa_load --pdk-dir PDK --out OUT",
+  "python -m dev.asap7.colslice2 --pdk-dir PDK --out OUT  (defaults = final schematic point)",
+  "python -m dev.asap7.celltest {precharge,mux,wd,sa} --pdk-dir PDK --out OUT --rows 4",
+  "python -m dev.asap7.abut --pdk-dir PDK --out OUT [--nx 3 --ny 4]",
+  "python -m sram_compiler.layout.asap7.colperi --pdk-dir PDK --out OUT --rows 32 --pairs 2 --pex",
+  "python -m dev.asap7.postslice OUT/pex/netlist.sp --rows 32 --pdk-dir PDK --out OUT2 --t-dev 90e-12 --t-pre 60e-12"
+ ]
+}

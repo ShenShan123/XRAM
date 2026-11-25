@@ -11,7 +11,9 @@ The [stage-1 record](../design/asap7/BITCELL_SIZING_ASAP7.md) links the
 The [stage-2 layout evidence](ASAP7_BITCELL_LAYOUT.json) holds the official-deck DRC/LVS/xACT results,
 per-cell parasitics and the post-layout write/read transients. The
 [stage-3a periphery sizing](ASAP7_PERIPHERY_SIZING.json) holds the row/word-line classes, SA offset and the
-first periphery-cell and standard-cell DRC/LVS results.
+first periphery-cell and standard-cell DRC/LVS results. The
+[stage-3b periphery layout evidence](ASAP7_PERIPHERY_LAYOUT.json) holds the schematic and post-layout
+slice results, floors, negative controls, cell/slice DRC/LVS and the extracted wiring capacitance.
 
 ## V2.2.9 self-timed access
 

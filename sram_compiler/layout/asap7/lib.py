@@ -6,6 +6,9 @@ fin), so every coordinate must be a multiple of 0.5 nm.
 """
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 try:
     import pya
 except ImportError:  # pragma: no cover - plain Python with the klayout module
@@ -46,9 +49,9 @@ def u(v: float) -> int:
 class Builder:
     """A pya.Cell taking nm coordinates."""
 
-    def __init__(self, layout, name: str):
+    def __init__(self, layout, name: str, cell=None):
         self.ly = layout
-        self.cell = layout.create_cell(name)
+        self.cell = cell if cell is not None else layout.create_cell(name)
         self.name = name
 
     def li(self, layer: str) -> int:
@@ -95,6 +98,31 @@ class Twin:
         self.b.polygon(layer, pts)
         if twin:
             self.b.polygon(layer, [(self.w - x, self.h - y) for x, y in pts])
+
+
+def stdcell_gds(pdk_dir, flavour: str = 'R') -> Path:
+    """GDS of the asap7sc7p5t_28 library (the ASAP7 repository's submodule next to the PDK, or
+    $ASAP7_STDCELL_DIR)."""
+    root = Path(os.environ.get('ASAP7_STDCELL_DIR') or Path(pdk_dir).resolve().parent / 'asap7sc7p5t_28')
+    path = root / 'GDS' / f'asap7sc7p5t_28_{flavour}_220121a.gds'
+    if not path.is_file():
+        raise FileNotFoundError(f'{path}: asap7sc7p5t_28 standard-cell GDS not found (set ASAP7_STDCELL_DIR)')
+    return path
+
+
+def import_cell(ly, gds, name: str) -> Builder:
+    """Copy library cell `name` (and its hierarchy) from `gds` into `ly`; reuses an earlier copy."""
+    have = ly.cell(name)
+    if have is not None:
+        return Builder(ly, name, have)
+    src = pya.Layout()
+    src.read(str(gds))
+    cell = src.cell(name)
+    if cell is None:
+        raise KeyError(f'{name} not in {gds}')
+    dst = ly.create_cell(name)
+    dst.copy_tree(cell)
+    return Builder(ly, name, dst)
 
 
 def new_layout():

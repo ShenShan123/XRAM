@@ -5,6 +5,10 @@ write driver, 2:1 column mux, sense amplifier and word-line driver. The base is
 the [122 cell](BITCELL_SIZING_ASAP7.md) and its
 [extracted wire RC](BITCELL_LAYOUT_ASAP7.md).
 
+Stage 3b ([PERIPHERY_LAYOUT_ASAP7.md](PERIPHERY_LAYOUT_ASAP7.md)) supersedes the 32-row sizes and
+timing below: SEL-gated write drivers, a per-bit output DFF, an SA equalizer, 6-fin precharge and
+post-layout T_dev 90 ps (schematic 60 ps). This record is kept as the stage-3a evidence.
+
 Everything here comes from FineSim schematic slices driven by ideal PWL
 controls. TIME_CONTROL is stage 4, so no clock, period or macro waveform is
 claimed. The 32-row class is the target class: sized in schematic with ideal
@@ -153,7 +157,8 @@ wire) needs the same review.
   column's SRAMDRC marker. Outside LIG, LISD and ACTIVE may not touch it.
 - **Next check:** 2 word lines × 2 columns, the tap column, two precharge rows
   and the BL/BLB wiring, then DRC and LVS. No further periphery cell is drawn
-  until this passes.
+  until this passes. (Done in stage 3b with a bit-line bridge that jogs the odd
+  rows; the precharge cell was redrawn with BL/BLB on M2 and PREB on M3.)
 
 ## Not done in stage 3 (open)
 

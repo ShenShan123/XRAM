@@ -18,6 +18,7 @@ read/write periphery, TIME_CONTROL.
 - [Stage 1: 6T bitcell sizing (122, SRAM Vt)](asap7/BITCELL_SIZING_ASAP7.md)
 - [Stage 2: 122 bitcell layout, tap edge, DRC/LVS/xACT](asap7/BITCELL_LAYOUT_ASAP7.md)
 - [Stage 3a: periphery sizing in fins, standard cells, precharge cell](asap7/PERIPHERY_SIZING_ASAP7.md)
+- [Stage 3b: SEL-gated writes, per-bit output DFF, SA equalizer; periphery layout and extracted 32-row slice](asap7/PERIPHERY_LAYOUT_ASAP7.md)
 
 ## Layout
 

@@ -1,0 +1,177 @@
+"""ASAP7 column periphery: one 2:1-mux column-pair slot and a bit-line slice (array + taps + bridge + slots).
+
+Slot (two rows, pair frame; x grows towards the array):
+  TAPCELL | SA + equalizer + INVxp33 pair + DFFLQNx3 (rd) | COLUMNMUX2 | WRITEDRIVER_SEL pair | PRECHARGE x2
+The slot's right edge meets the bit-line bridge (periph.make_bridge), which meets the array's tap edge column.
+Global controls are M3 lines through every slot (PREB twice: precharge and SA equalizer, joined by the controller);
+DIN and rd are M3 stubs per pair (the data path lifts them to M4 outside this module).
+
+usage: python -m sram_compiler.layout.asap7.colperi --pdk-dir DIR --out DIR [--rows 32] [--pairs 2]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from . import periph as P
+from .bitcell import EDGE_W, make_test_array, source_netlist
+from .lib import CPP, Builder, import_cell, stdcell_gds
+
+SLOT_X = dict(TAP=0.0, SA=108.0, MUX=108.0 + P.SA_X0 + P.SA_W)
+SLOT_X['WD'] = SLOT_X['MUX'] + P.MUX_W
+SLOT_X['PRE'] = SLOT_X['WD'] + P.WD_W
+SLOT_W = SLOT_X['PRE'] + 5 * CPP
+BRIDGE_W = 2 * CPP
+# M3 x of every slot net, slot frame
+SLOT_M3 = dict(SAEN=SLOT_X['SA'] + P.SA_X0 + P.SA_M3['SAEN'], ISO=SLOT_X['SA'] + P.SA_X0 + P.SA_M3['ISO'],
+               PREB_SA=SLOT_X['SA'] + P.SA_X0 + P.SA_M3['PREB'], RD=SLOT_X['SA'] + P.RD_M3,
+               SEL0=SLOT_X['WD'] + P.WD_M3['SEL0'], SEL1=SLOT_X['WD'] + P.WD_M3['SEL1'],
+               WEN=SLOT_X['WD'] + P.WD_M3['WEN'], DIN=SLOT_X['WD'] + P.WD_M3['DIN'],
+               PREB=SLOT_X['PRE'] + P.PRE_M3)
+LIBCELLS = ('TAPCELL', 'INVxp33', 'INVx1', 'NAND2xp67', 'DFFLQNx3', 'DECAPx10')
+
+
+def make_slot(ly, gds, name: str = 'ASAP7_COLSLOT') -> Builder:
+    tap = import_cell(ly, gds, 'TAPCELL_ASAP7_75t_R')
+    sa = P.make_sa_pair(ly, gds)
+    mux = P.make_mux(ly)
+    wd = P.make_wd_pair(ly, gds)
+    pre = P.make_precharge(ly)
+    b = Builder(ly, name)
+    b.place(tap, SLOT_X['TAP'], 0)
+    b.place(tap, SLOT_X['TAP'], 2 * P.ROW_H, my=True)
+    b.place(sa, SLOT_X['SA'], 0)
+    b.place(mux, SLOT_X['MUX'], 0)
+    b.place(wd, SLOT_X['WD'], 0)
+    b.place(pre, SLOT_X['PRE'], 0)
+    b.place(pre, SLOT_X['PRE'], 2 * P.ROW_H, my=True)
+    return b
+
+
+def slot_netlist(name: str = 'ASAP7_COLSLOT') -> str:
+    """CDL of make_slot (library cells by subcircuit name; fingers written as drawn)."""
+    n1, p1 = 'nmos_rvt w=27n l=20n nfin=1', 'pmos_rvt w=27n l=20n nfin=1'
+    n2, p2 = 'nmos_rvt w=54n l=20n nfin=2', 'pmos_rvt w=54n l=20n nfin=2'
+    p6 = 'pmos_rvt w=162n l=20n nfin=6'
+    L = [f'.SUBCKT {name} BL0 BLB0 BL1 BLB1 DIN RD WEN SEL0 SEL1 SAEN ISO PREB VDD VSS']
+    # sense amplifier halves: row A (Q side, with the equalizer) and row B (QB side)
+    for t, out, gin, inn, eq in (('A', 'Q', 'QB', 'SA_IN', True), ('B', 'QB', 'Q', 'SA_INB', False)):
+        L += [f'M7{t}a VSS SAEN N1 VSS {n2}', f'M7{t}b N1 SAEN VSS VSS {n2}']
+        for k, (a, c) in enumerate((('N1', out), (out, 'N1'), ('N1', out), (out, 'N1'))):
+            L.append(f'M1{t}{k} {a} {gin} {c} VSS {n2}')
+        L += [f'M2{t}a {out} {gin} VDD VDD {p2}', f'M2{t}b VDD {gin} {out} VDD {p2}',
+              f'M5{t}a {out} ISO {inn} VDD {p2}', f'M5{t}b {inn} ISO {out} VDD {p2}',
+              f'M5{t}c {out} ISO {inn} VDD {p2}']
+        if eq:
+            L.append(f'M8{t} {gin} PREB {out} VDD {p2}')
+    L += ['XINVQ Q VDD VSS DQ INVxp33_ASAP7_75t_R', 'XINVQB QB VDD VSS DQB INVxp33_ASAP7_75t_R',
+          'XDFF SAEN DQ RD VDD VSS DFFLQNx3_ASAP7_75t_R', 'XDEC VDD VSS DECAPx10_ASAP7_75t_R']
+    for c in (0, 1):
+        sel = f'SEL{c}'
+        # column mux
+        L += [f'MSIN{c} SELB{c} {sel} VSS VSS {n1}', f'MSIP{c} SELB{c} {sel} VDD VDD {p1}',
+              f'MTNB{c} BL{c} {sel} SA_IN VSS {n2}', f'MTPB{c} BL{c} SELB{c} SA_IN VDD {p2}',
+              f'MTNBB{c} BLB{c} {sel} SA_INB VSS {n2}', f'MTPBB{c} BLB{c} SELB{c} SA_INB VDD {p2}']
+        # write driver
+        L += [f'XNAND{c} {sel} WEN VDD VSS ENB{c} NAND2xp67_ASAP7_75t_R',
+              f'XINVE{c} ENB{c} VDD VSS ENL{c} INVx1_ASAP7_75t_R',
+              f'XINVD{c} DIN VDD VSS DINB{c} INVx1_ASAP7_75t_R']
+        for tag, out, d in (('L', f'BL{c}', f'DINB{c}'), ('R', f'BLB{c}', 'DIN')):
+            for f in ('a', 'b'):
+                i1, i2 = f'i1{tag}{c}{f}', f'i2{tag}{c}{f}'
+                L += [f'MWP{tag}{c}{f}1 {i1} {d} VDD VDD {p2}', f'MWP{tag}{c}{f}2 {out} ENB{c} {i1} VDD {p2}',
+                      f'MWN{tag}{c}{f}1 {i2} {d} VSS VSS {n2}', f'MWN{tag}{c}{f}2 {out} ENL{c} {i2} VSS {n2}']
+        # precharge
+        L += [f'MPA{c} BL{c} PREB VDD VDD {p6}', f'MPB{c} BLB{c} PREB VDD VDD {p6}',
+              f'MPE{c} BL{c} PREB BLB{c} VDD {p6}']
+    L.append('.ENDS')
+    return '\n'.join(L) + '\n'
+
+
+def build_slice(pdk: Path, out: Path, rows: int, pairs: int, name: str | None = None):
+    """rows word lines x 2*pairs columns of 122 cells, tap edges, bridges and slots; writes GDS + CDL and
+    returns (gds, cdl, top)."""
+    ny = 2 * pairs
+    top_name = name or f'ASAP7_SLICE_{rows}x{ny}'
+    ly, top = make_test_array(rows, ny, name=top_name)
+    gds = stdcell_gds(pdk)
+    slot = make_slot(ly, gds)
+    br = P.make_bridge(ly, BRIDGE_W, EDGE_W)
+    x_slot = -EDGE_W - BRIDGE_W - SLOT_W
+    for p in range(pairs):
+        top.place(br, 0, 2 * P.ROW_H * p)
+        top.place(slot, x_slot, 2 * P.ROW_H * p + P.ROW_OFFSET)
+    for k in range(-2, 10 * ny + 3):                       # one grating, flush with the array's
+        y = 27.0 * k
+        top.rect('fin', x_slot, y - 3.5, -EDGE_W, y + 3.5)
+    # labels: supplies on every slot rail, global M3 lines once, per-pair data
+    for r in range(ny + 1):
+        top.label('m1_pin', 'VSS' if r % 2 == 0 else 'VDD', x_slot + 20, P.ROW_H * r + P.ROW_OFFSET)
+    ymid = P.ROW_H + P.ROW_OFFSET
+    for net in ('SAEN', 'ISO', 'SEL0', 'SEL1', 'WEN'):
+        top.label('m3_pin', net, x_slot + SLOT_M3[net], ymid)
+    for net in ('PREB', 'PREB_SA'):
+        top.label('m3_pin', 'PREB', x_slot + SLOT_M3[net], ymid)
+    for p in range(pairs):
+        y0 = 2 * P.ROW_H * p + P.ROW_OFFSET
+        top.label('m3_pin', f'DIN{p}', x_slot + SLOT_M3['DIN'], y0 + P.ROW_H)
+        top.label('m3_pin', f'RD{p}', x_slot + SLOT_M3['RD'], y0 + P._c(P.T1))
+    out.mkdir(parents=True, exist_ok=True)
+    gpath = out / f'{top_name}.gds'
+    ly.write(str(gpath))
+    cpath = out / f'{top_name}.cdl'
+    cpath.write_text(slice_netlist(pdk, rows, pairs, top_name))
+    return gpath, cpath, top_name
+
+
+def library_cdl(pdk: Path) -> str:
+    """The LVS CDL subcircuits of the library cells the slot uses (verbatim)."""
+    import re
+    path = stdcell_gds(pdk).parents[1] / 'CDL' / 'LVS' / 'asap7sc7p5t_28_R.cdl'
+    text = path.read_text()
+    out = []
+    for c in LIBCELLS:
+        m = re.search(rf'^\.SUBCKT {c}_ASAP7_75t_R .*?^\.ENDS\s*$', text, re.M | re.S)
+        if m:
+            out.append(m.group(0))
+    return '\n'.join(out) + '\n'
+
+
+def slice_netlist(pdk: Path, rows: int, pairs: int, top_name: str) -> str:
+    ny = 2 * pairs
+    ports = ' '.join([f'BL{i} BLB{i}' for i in range(ny)] + [f'WL{i}' for i in range(rows)]
+                     + [f'DIN{p} RD{p}' for p in range(pairs)]
+                     + ['WEN', 'SEL0', 'SEL1', 'SAEN', 'ISO', 'PREB', 'VDD', 'VSS'])
+    arr_ports = ' '.join([f'BL{i} BLB{i}' for i in range(ny)] + [f'WL{i}' for i in range(rows)] + ['VDD', 'VSS'])
+    L = [library_cdl(pdk), source_netlist(rows, ny, 'ARR'), slot_netlist(), f'.SUBCKT {top_name} {ports}',
+         f'XARR {arr_ports} ARR']
+    for p in range(pairs):
+        c0, c1 = 2 * p, 2 * p + 1
+        L.append(f'XSLOT{p} BL{c0} BLB{c0} BL{c1} BLB{c1} DIN{p} RD{p} WEN SEL0 SEL1 SAEN ISO PREB VDD VSS '
+                 'ASAP7_COLSLOT')
+    L.append('.ENDS')
+    return '\n'.join(L) + '\n'
+
+
+def main():
+    from . import verify
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--pdk-dir', type=Path, required=True)
+    ap.add_argument('--out', type=Path, required=True)
+    ap.add_argument('--rows', type=int, default=32)
+    ap.add_argument('--pairs', type=int, default=2)
+    ap.add_argument('--pex', action='store_true')
+    a = ap.parse_args()
+    pdk, out = a.pdk_dir.resolve(), a.out.resolve()
+    gds, cdl, top = build_slice(pdk, out, a.rows, a.pairs)
+    res = dict(drc=verify.drc(gds, top, out / 'drc', pdk, flat=True),
+               lvs=verify.lvs(gds, top, cdl, out / 'lvs', pdk, virtual_connect=('VDD', 'VSS', 'PREB')))
+    if a.pex:
+        res['pex'] = verify.pex(gds, top, cdl, out / 'pex', pdk, virtual_connect=('VDD', 'VSS', 'PREB'))
+    keys = ('total', 'violations', 'verdict', 'netlist')
+    print(json.dumps({k: {kk: v.get(kk) for kk in keys} for k, v in res.items()}, indent=1))
+
+
+if __name__ == '__main__':
+    main()
