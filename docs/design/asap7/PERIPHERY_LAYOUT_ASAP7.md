@@ -67,8 +67,8 @@ The enable gates started as NAND2xp33 and INVxp33, the smallest cells that pass 
 |---|---|
 | T_dev | 60 ps (50 ps: SF/−40 gives 98 mV) |
 | SAEN high | 20 ps (15 ps: the SA is short of the rail at SS/125) |
-| Precharge | 40 ps with 6 fins |
-| ISO reopen | Passes 15 ps before SAEN falls |
+| Precharge | 40 ps with 6 fins passes (lowest point tested, not a measured floor) |
+| ISO reopen | Passes 15 ps before SAEN falls (lowest point tested) |
 
 ## Layout
 
@@ -98,7 +98,7 @@ The layout checks found rules the templates now encode:
 - **M1 straps:** a strap tip stays ≥ 25 nm from the rails.
 - **Vias:** V0/V1/V2 may stack (probe `dev/asap7/probe.py`).
 
-**Abutment gate.** Two and four array columns pass DRC 0 / LVS CORRECT with the bit lines as real nets into the precharge devices. LVS therefore proves the odd-row BL/BLB mapping.
+**Abutment gate.** Two and four array columns, rerun with the final 6-fin precharge, pass DRC 0 / LVS CORRECT with the bit lines as real nets into the precharge devices. LVS therefore proves the odd-row BL/BLB mapping; the 32-row slice proves it again with the whole slot.
 
 **PREB.** PREB reaches the slot on two M3 lines, one for the precharge and one for the SA equalizer. The slice joins them by `VIRTUAL CONNECT`; the controller (stage 4) must join them physically. The same applies to the M4 data lines that DIN/rd lift to.
 
@@ -136,6 +136,19 @@ The rd pass rule here is functional: the right value, settled, during the 30 ps 
 
 At SF/−40 the 4/4 driver keeps 5.27σ of write margin in a 180 ps slot, and falls below 5σ if the slot shrinks.
 
+**Write-driver turn-off.** W_EN falls with the word line, 20 ps before the precharge starts. EN_loc still crosses 50 % 13–16 ps after the precharge starts at SS and FS/125 °C (3.6 ps at TT; none at FF). Restore passes only because the 6-fin precharge overpowers the driver. TIME_CONTROL should start the precharge after the measured EN_loc fall.
+
+**Systematic SA offset.** `dev/asap7/postoffset.py` measures it on the extracted slice:
+1. All word lines are low and the precharge is off.
+2. The BL/BLB ports are forced at VDD − 0.1 V ± dV/2.
+3. ISO passes for 150 ps, then closes as SAEN fires.
+
+The trip (BL − BLB at which Q ends high) is +4.5 to +6.5 mV at SS/−40, SF/−40, TT, SS/125, FS/125 and FF/−40, on both pairs. It comes from the Q/QB and SA_IN/SA_INB wiring asymmetry and the row-A-only equalizer. A positive trip favours read 0:
+- read 0 needs ≥ 98 − 4.5 mV, and the worst post-layout read-0 split is 108 mV;
+- read 1 needs ≥ 98 + 6.5 mV, and the worst post-layout read-1 split is 167 mV.
+
+**rd arrives in the next cycle at SS.** SAEN falls 150 ps into the 180 ps read slot, and rd reaches 90 % up to 161 ps later (SS/125 °C, falling rd). That is about 310 ps after the read slot opens, against a 240 ps slice cycle (180 ps slot + 60 ps precharge). The registered data therefore lands about 70 ps into the next access at SS. It is correct and stable before the next capture, but not within the cycle that read it. Two ways to close this: a faster DFF (LVT/SLVT flavour), or carrying this access time in the stage-4 clock budget.
+
 **Negative control.** With SEL1 also high, the extracted slice writes the "unselected" column, and the half-select check fails at TT and SS.
 
 **Schematic versus layout.** Read development needs 1.5× the time because the bit-line and SA input/latch nodes carry 2.3 fF of wiring the schematic did not have. Writes are 3–3.5× slower: the 4-fin stacks drive the heavier bit lines, and BLB droops to about 0.6 V while the cell still pulls it. The library DFF's clk→Q is 1.7× its schematic value. The first layout's 1-fin enable gates were 3–4× slower post-layout; the NAND2xp67/INVx1 upsizing fixed that.
@@ -144,7 +157,7 @@ At SF/−40 the 4/4 driver keeps 5.27σ of write margin in a 180 ps slot, and fa
 
 - **SA compaction:** the SA halves keep N and P devices in separate x ranges, so Q/QB carry 1.2 fF of wire. A shared-gate layout would cut T_dev.
 - **Write margin:** the write driver is at the 5σ limit at SF/−40 in a 180 ps slot. Options are 8-fin stacks (4 fingers) or a longer WL.
-- **rd early-valid at SS:** either an LVT/SLVT DFF, or accept the measured access time in the controller budget.
+- **rd at SS lands in the next cycle (decision pending):** an LVT/SLVT DFF, or carry the measured access time in the controller budget.
 - **Controller-side wiring (stage 4):** PREB joining, M4 data lines, global-control drivers, and timing (W_EN off with the WL, PRE after the driver turns off, SAEN ≥ 40 ps, slots ≥ 180 ps at 32 rows).
 - **Other classes:** the 16/64/128-row classes, word-line and bit-line straps, and the decoder/WL driver.
 
@@ -157,6 +170,7 @@ At SF/−40 the 4/4 driver keeps 5.27σ of write margin in a 180 ps slot, and fa
 - floors and negative controls;
 - cell, abutment and slice DRC/LVS results;
 - extracted wiring C, GDS/CDL hashes;
+- the extracted SA offset trips and the EN_loc/precharge overlap;
 - the post-layout search runs (s32 → s32d) and the code/tool hashes and commands.
 
-The local tools are `dev/asap7/{colslice2,postslice,sa_load,celltest,abut,probe,stdlib,psf,render,drcwhere,periph3b_evidence}.py`. Outputs stay under the ignored `outputs/asap7/periphery3b/`.
+The local tools are `dev/asap7/{colslice2,postslice,postoffset,sa_load,celltest,abut,probe,stdlib,psf,render,drcwhere,periph3b_evidence}.py`. Outputs stay under the ignored `outputs/asap7/periphery3b/`.

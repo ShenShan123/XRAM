@@ -10,7 +10,8 @@ Metal scheme (the library's directions; the array's M1/M2 directions stop at the
   M1  local: vertical straps joining split N/P LISD, gate-contact pads, the rails
   M2  horizontal: BL on BL_Y and BLB on BLB_Y through every bit-line cell, local horizontal links
   M3  vertical: global controls (PREB, W_EN, SEL0/1, ISO, SAEN) through every row
-Vias are 18 x 18 on 18 nm lines with a 5 nm end cap (as in the library cells), never stacked.
+Vias are 18 x 18 on 18 nm lines with a 5 nm end cap (as in the library cells); V0/V1/V2 may stack
+(DRC-probed), and the SA and rd landings do.
 
 Patterns copied from the library (asap7sc7p5t_28 INVx1 / NAND2xp33 / DHLx1): 24 nm LISD columns 5 nm from the
 gates, SDT over the active part, gate contacts as LIG + V0 away from adjacent LISD, LIG + M1 rails.
@@ -55,9 +56,6 @@ def sd(b: Builder, i: int, act: tuple, lisd: tuple) -> None:
     b.rect('sdt', sx(i) - 12, act[0], sx(i) + 12, act[1])
     b.rect('lisd', sx(i) - 12, lisd[0], sx(i) + 12, lisd[1])
 
-
-def v0_sd(b: Builder, i: int, y0: float) -> None:
-    b.rect('v0', sx(i) - 9, y0, sx(i) + 9, y0 + 18)
 
 
 def rail_v0(b: Builder, i: int, y: float) -> None:
@@ -266,13 +264,6 @@ def strap(r: RowView, i: int, yn: float, yp: float, n_act: tuple = N_ACT, p_act:
         r.via('v1', sx(i), y)
     ys = (yn, yp, *v1s)
     r.rect('m1', sx(i) - 9, min(ys) - 14, sx(i) + 9, max(ys) + 14)
-
-
-def lift(r: RowView, x_v1: float, y: float, x_v2: float) -> None:
-    """V1 at (x_v1, y) on an M1 shape, an M2 pad along y to a V2 at (x_v2, y)."""
-    r.via('v1', x_v1, y)
-    r.rect('m2', min(x_v1, x_v2) - 14, y - 9, max(x_v1, x_v2) + 14, y + 9)
-    r.via('v2', x_v2, y)
 
 
 MUX_W = 9 * CPP               # 486
