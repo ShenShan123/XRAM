@@ -12,7 +12,9 @@ sections below are kept as that stage's record; where they differ, stage 3c is t
 [Stage 3d](#stage-3d-sense-amp-topology-study-accepted-128-row-timing-slvt-output-stage) closes the stage-3c
 decisions: a gate-input sense amp is rejected at the offset level (the ISO latch stays), the 128-row timing is
 accepted, and the output stage (INVxp33 ×2, DFFLQNx3) becomes SLVT for the rd timing at SS. The slot with the
-SLVT output stage is the current design.
+SLVT output stage is the current design. The class timing below was found with ideal 10 ps word-line edges;
+[stage 4](ROW_DECODER_ASAP7.md) reruns the 16/32/128-row points with the extracted driver's edges and moves
+T_dev by +20/+30/+30 ps (write slots and precharge hold; 128 rows needs the write word line off 10 ps earlier).
 
 It builds on the [122 cell](BITCELL_LAYOUT_ASAP7.md) and the
 [stage-3a sizing](PERIPHERY_SIZING_ASAP7.md).

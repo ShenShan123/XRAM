@@ -129,3 +129,27 @@ def new_layout():
     ly = pya.Layout()
     ly.dbu = DBU_UM
     return ly
+
+
+def lef_macro(pdk_dir, name: str, flavour: str = 'R') -> dict:
+    """Size (nm) and pin rectangles (nm, by layer) of an asap7sc7p5t_28 macro from the library's 1x LEF."""
+    import re
+    root = stdcell_gds(pdk_dir, flavour).parents[1]
+    lef = next((root / 'LEF').glob(f'asap7sc7p5t_28_{flavour}_1x_*.lef'))
+    text = lef.read_text()
+    m = re.search(rf'^MACRO {re.escape(name)}\n(.*?)^END {re.escape(name)}', text, re.M | re.S)
+    if not m:
+        raise KeyError(f'{name} not in {lef}')
+    body = m.group(1)
+    size = re.search(r'SIZE ([\d.]+) BY ([\d.]+)', body)
+    pins = {}
+    for pm in re.finditer(r'PIN (\S+)\n(.*?)END \1', body, re.S):
+        rects, layer = [], None
+        for line in pm.group(2).split('\n'):
+            t = line.split()
+            if len(t) >= 2 and t[0] == 'LAYER':
+                layer = t[1]
+            elif len(t) >= 5 and t[0] == 'RECT':
+                rects.append((layer, *(round(float(v) * 1000, 1) for v in t[1:5])))
+        pins[pm.group(1)] = rects
+    return dict(size=(round(float(size[1]) * 1000, 1), round(float(size[2]) * 1000, 1)), pins=pins)
