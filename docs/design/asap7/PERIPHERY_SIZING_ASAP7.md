@@ -7,7 +7,8 @@ the [122 cell](BITCELL_SIZING_ASAP7.md) and its
 
 Stage 3b ([PERIPHERY_LAYOUT_ASAP7.md](PERIPHERY_LAYOUT_ASAP7.md)) supersedes the 32-row sizes and
 timing below: SEL-gated write drivers, a per-bit output DFF, an SA equalizer, 6-fin precharge and
-post-layout T_dev 90 ps (schematic 60 ps). This record is kept as the stage-3a evidence.
+post-layout T_dev 90 ps (schematic 60 ps). Stage 3c lays out and extracts the 16/64/128-row classes, with
+8-fin write-driver stacks, and supersedes the class estimates below. This record is kept as the stage-3a evidence.
 
 Everything here comes from FineSim schematic slices driven by ideal PWL
 controls. TIME_CONTROL is stage 4, so no clock, period or macro waveform is

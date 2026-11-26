@@ -337,101 +337,133 @@ def make_mux(ly, name: str = 'ASAP7_COLMUX2') -> Builder:
 
 
 # ---------------------------------------------------------------- SEL-gated write driver (V2.3.1 WRITEDRIVER_SEL)
-TRI_W = 6 * CPP               # 324
-TRI_V1 = dict(ENL=(118.0, sum(EXIT_M2) / 2), ENB=(206.0, sum(MID_M2) / 2), D1=(81.0, sum(MID2_M2) / 2),
-              D2=(243.0, sum(MID2_M2) / 2), OUT=162.0)
+WD_FINGERS = 4                # 2-fin fingers per tristate stack: 4 -> 8-fin stacks (stage 3c), 2 -> the 3b 4-fin
 
 
-def make_tristate(ly, out: str = 'BL', name: str | None = None) -> Builder:
-    """One write-driver tristate (4-fin stacks as two 2-fin fingers sharing the output), one row.
+def tri_width(fingers: int = WD_FINGERS) -> float:
+    return (2 * fingers + 2) * CPP
 
-    P: VDD | D | int1 | ENB | OUT | ENB | int1' | D | VDD     N: VSS | D | int2 | ENL | OUT | ENL | int2' | D | VSS
-    j: 0 dummy | 1 D | 2 EN | 3 EN | 4 D | 5 dummy;  i: 1 src | 2 int | 3 OUT | 4 int | 5 src.
+
+def tri_contacts(fingers: int = WD_FINGERS) -> dict:
+    """V1 landings of make_tristate, cell x: EXIT_M2 ENL, MID_M2 ENB, MID2_M2 D (data gates), OUT straps.
+    Finger pair k (k = 0 .. fingers/2 - 1) repeats the first pair 4 CPP to the right."""
+    ks = [4 * CPP * k for k in range(fingers // 2)]
+    return dict(ENL=[118.0 + d for d in ks], ENB=[206.0 + d for d in ks],
+                D=sorted([81.0 + d for d in ks] + [243.0 + d for d in ks]), OUT=[162.0 + d for d in ks])
+
+
+def make_tristate(ly, out: str = 'BL', name: str | None = None, fingers: int = WD_FINGERS) -> Builder:
+    """One write-driver tristate (2-fin fingers sharing the output, `fingers` per stack device), one row.
+
+    One finger pair (4 CPP): P: VDD | D | int1 | ENB | OUT | ENB | int1' | D | VDD
+                            N: VSS | D | int2 | ENL | OUT | ENL | int2' | D | VSS
+    j: 1 D | 2 EN | 3 EN | 4 D;  i: 1 src | 2 int | 3 OUT | 4 int | 5 src. Further pairs repeat 4 CPP to the right
+    and share the source column; dummies at j0 and the last gate.
     The EN gates (j2, j3) are cut: an N LIG strip (ENL, contacted left over i2) and a P LIG strip (ENB, contacted
     right over i4). The D gates are contacted on their own LIGs, j1 at the P-strip height and j4 at the N-strip
     height (LIG.S.1 checks corners), and lift to MID2_M2. OUT lands on BL_Y (out='BL') or BLB_Y (out='BLB').
-    V1 landings: TRI_V1 (EXIT_M2: ENL, MID_M2: ENB, MID2_M2: D1, D2; OUT on its bit-line track).
+    V1 landings: tri_contacts(fingers).
     """
-    b = Builder(ly, name or f'ASAP7_WD_TRI_{out}')
+    if fingers not in (2, 4):
+        raise ValueError('tristate fingers: 2 or 4')
+    b = Builder(ly, name or f'ASAP7_WD_TRI_{out}' + ('' if fingers == 2 else f'_F{fingers}'))
     r = RowView(b, 0.0, False)
-    row_frame(r, TRI_W, 6)
-    active(r, 1, 5, N_ACT)
-    active(r, 1, 5, P_ACT)
-    for i in (1, 5):
-        source(r, i, True, N_ACT)
-        source(r, i, False, P_ACT)
-    for i in (2, 4):
-        lisd(r, i, N_ACT)
-        lisd(r, i, P_ACT)
-    if out == 'BL':
-        strap(r, 3, 49, 202.5, v1s=(sum(BL_Y) / 2,))
-    else:
-        strap(r, 3, 49, 213, p_lisd_low=P_LIG[1] + 14, v1s=(sum(BLB_Y) / 2,))
-    r.rect('gcut', gx(2) - 27, GCUT_MID[0], gx(3) + 27, GCUT_MID[1])
-    # ENL: N strip over j2..j3, contact over i2 -> EXIT_M2
-    r.rect('lig', gx(1) + 27, N_LIG[0], gx(3) + 11, N_LIG[1])
-    x, y = TRI_V1['ENL']
-    r.via('v0', x, sum(N_LIG) / 2)
-    r.rect('m1', x - 9, y - 14, x + 9, sum(N_LIG) / 2 + 14)
-    r.via('v1', x, y)
-    # ENB: P strip over j2..j3, contact over i4 -> MID_M2
-    r.rect('lig', gx(2) - 11, P_LIG[0], gx(4) - 27, P_LIG[1])
-    x, y = TRI_V1['ENB']
-    r.via('v0', x, sum(P_LIG) / 2)
-    r.rect('m1', x - 9, y - 14, x + 9, sum(P_LIG) / 2 + 14)
-    r.via('v1', x, y)
-    # data gates: j1 at the P-strip height, j4 at the N-strip height, both lift to MID2_M2
-    for key, lig in (('D1', P_LIG), ('D2', N_LIG)):
-        x, y = TRI_V1[key]
-        r.rect('lig', x - 11, lig[0], x + 11, lig[1])
-        r.via('v0', x, sum(lig) / 2)
-        r.rect('m1', x - 9, min(y, sum(lig) / 2) - 14, x + 9, max(y, sum(lig) / 2) + 14)
-        r.via('v1', x, y)
+    n_i = 2 * fingers + 1                                 # last S/D column
+    row_frame(r, tri_width(fingers), n_i + 1)
+    active(r, 1, n_i, N_ACT)
+    active(r, 1, n_i, P_ACT)
+    yn2, ym, ym2 = sum(EXIT_M2) / 2, sum(MID_M2) / 2, sum(MID2_M2) / 2
+    for k in range(fingers // 2):
+        o, d = 4 * k, 4 * CPP * k
+        for i in (1 + o, 5 + o):
+            source(r, i, True, N_ACT)
+            source(r, i, False, P_ACT)
+        for i in (2 + o, 4 + o):
+            lisd(r, i, N_ACT)
+            lisd(r, i, P_ACT)
+        if out == 'BL':
+            strap(r, 3 + o, 49, 202.5, v1s=(sum(BL_Y) / 2,))
+        else:
+            strap(r, 3 + o, 49, 213, p_lisd_low=P_LIG[1] + 14, v1s=(sum(BLB_Y) / 2,))
+        r.rect('gcut', gx(2 + o) - 27, GCUT_MID[0], gx(3 + o) + 27, GCUT_MID[1])
+        # ENL: N strip over j2..j3, contact over i2 -> EXIT_M2
+        r.rect('lig', gx(1 + o) + 27, N_LIG[0], gx(3 + o) + 11, N_LIG[1])
+        x = 118.0 + d
+        r.via('v0', x, sum(N_LIG) / 2)
+        r.rect('m1', x - 9, yn2 - 14, x + 9, sum(N_LIG) / 2 + 14)
+        r.via('v1', x, yn2)
+        # ENB: P strip over j2..j3, contact over i4 -> MID_M2
+        r.rect('lig', gx(2 + o) - 11, P_LIG[0], gx(4 + o) - 27, P_LIG[1])
+        x = 206.0 + d
+        r.via('v0', x, sum(P_LIG) / 2)
+        r.rect('m1', x - 9, ym - 14, x + 9, sum(P_LIG) / 2 + 14)
+        r.via('v1', x, ym)
+        # data gates: j1 at the P-strip height, j4 at the N-strip height, both lift to MID2_M2
+        for x, lig in ((81.0 + d, P_LIG), (243.0 + d, N_LIG)):
+            r.rect('lig', x - 11, lig[0], x + 11, lig[1])
+            r.via('v0', x, sum(lig) / 2)
+            r.rect('m1', x - 9, min(ym2, sum(lig) / 2) - 14, x + 9, max(ym2, sum(lig) / 2) + 14)
+            r.via('v1', x, ym2)
     return b
 
 
-WD_X = dict(NAND=0.0, INV2=324.0, TRI1=486.0, INV1=972.0, TRI2=972.0)    # INV1 mirrored, occupies 810..972
-WD_W = 1296.0
-WD_M3 = dict(SEL0=90.0, SEL1=126.0, WEN=207.0, DIN=1108.0)
-WD_CELLS = dict(NAND='NAND2xp67_ASAP7_75t_R', INV='INVx1_ASAP7_75t_R')
+def wd_geometry(fingers: int = WD_FINGERS) -> tuple:
+    """(WD_X, WD_W, WD_M3) of make_wd_pair: cell origins (INVD mirrored, occupying TRI1 end .. INVD), pair width,
+    M3 line x (SEL0/SEL1/WEN over the NAND, DIN over the second tristate's first data gate pair)."""
+    tw = tri_width(fingers)
+    x = dict(NAND=0.0, INVE=324.0)
+    x['TRI1'] = x['INVE'] + WD_CELL_W[WD_CELLS['INVE']]
+    x['INVD'] = x['TRI1'] + tw + WD_CELL_W[WD_CELLS['INVD']]
+    x['TRI2'] = x['INVD']
+    return x, x['TRI2'] + tw, dict(SEL0=90.0, SEL1=126.0, WEN=207.0, DIN=x['TRI2'] + 136.0)
 
 
-def _wd_row(b: Builder, r: RowView, cells: dict, sel_x: float) -> None:
-    """One column's WRITEDRIVER_SEL: NAND2xp67 (A = SEL, B = W_EN) -> ENB, INVx1 -> ENL, tristate BL,
-    INVx1 (DIN -> DINB, mirrored), tristate BLB; M2 links on EXIT/MID/MID2, BL/BLB tracks through.
+# enable path (NAND -> ENB, INVE -> EN_loc) and data inverter (INVD); widths in nm. Stage 3c: NAND2x1 / INVx2 for
+# the 8-fin stacks' doubled EN gate load (NAND2xp67 / INVx1 left EN_loc 39-41 ps behind W_EN at SS, later than the
+# 30-ps WL lead, and 24-29 ps into the precharge after W_EN fell)
+WD_CELLS = dict(NAND='NAND2x1_ASAP7_75t_R', INVE='INVx2_ASAP7_75t_R', INVD='INVx1_ASAP7_75t_R')
+WD_CELL_W = {'NAND2x1_ASAP7_75t_R': 324.0, 'INVx2_ASAP7_75t_R': 216.0, 'INVx1_ASAP7_75t_R': 162.0}
+WD_X, WD_W, WD_M3 = wd_geometry()
+
+
+def _wd_row(b: Builder, r: RowView, cells: dict, sel_x: float, fingers: int) -> None:
+    """One column's WRITEDRIVER_SEL: NAND (A = SEL, B = W_EN) -> ENB, INVE -> ENL, tristate BL,
+    INVD (DIN -> DINB, mirrored), tristate BLB (WD_CELLS); M2 links on EXIT/MID/MID2, BL/BLB tracks through.
     (Post-layout sizing: NAND2xp33 / INVxp33 left EN_loc 43 ps behind W_EN at TT on the extracted slice.)"""
+    wx, ww, wm3 = wd_geometry(fingers)
+    tc = tri_contacts(fingers)
     m = r.m
     yb = r.y0 if not m else r.y0 + ROW_H
-    b.place(cells['NAND'], WD_X['NAND'], yb, my=m)
-    b.place(cells['INV'], WD_X['INV2'], yb, my=m)
-    b.place(cells['TRI_BL'], WD_X['TRI1'], yb, my=m)
-    b.place(cells['INV'], WD_X['INV1'], yb, mx=True, my=m)
-    b.place(cells['TRI_BLB'], WD_X['TRI2'], yb, my=m)
+    b.place(cells['NAND'], wx['NAND'], yb, my=m)
+    b.place(cells['INVE'], wx['INVE'], yb, my=m)
+    b.place(cells['TRI_BL'], wx['TRI1'], yb, my=m)
+    b.place(cells['INVD'], wx['INVD'], yb, mx=True, my=m)
+    b.place(cells['TRI_BLB'], wx['TRI2'], yb, my=m)
     ye, ym, ym2 = sum(EXIT_M2) / 2, sum(MID_M2) / 2, sum(MID2_M2) / 2
-    t1, t2 = WD_X['TRI1'], WD_X['TRI2']
-    # NAND2xp67 pins: A (x 27, 63..243) = SEL on MID (arrives from the mux), B (x 243, 106..189) = W_EN on MID2,
+    t1, t2 = wx['TRI1'], wx['TRI2']
+    # NAND2x1 pins: A (x 27, 65..236) = SEL on MID (arrives from the mux), B (x 243, 106..200) = W_EN on MID2,
     # Y (x 297) = ENB on MID
     r.rect('m2', 0, MID_M2[0], sel_x + 14, MID_M2[1])
     r.via('v1', 27, ym)
     r.via('v2', sel_x, ym)
     r.via('v1', 243, ym2)
-    r.rect('m2', WD_M3['WEN'] - 14, MID2_M2[0], 257, MID2_M2[1])
-    r.via('v2', WD_M3['WEN'], ym2)
-    # ENB: NAND Y -> INV2 A -> tristate P strips
-    for x in (297, WD_X['INV2'] + 27):
+    r.rect('m2', wm3['WEN'] - 14, MID2_M2[0], 257, MID2_M2[1])
+    r.via('v2', wm3['WEN'], ym2)
+    # ENB: NAND Y -> INVE A -> tristate P strips
+    for x in (297, wx['INVE'] + 27):
         r.via('v1', x, ym)
-    r.rect('m2', 283, MID_M2[0], t2 + TRI_V1['ENB'][0] + 14, MID_M2[1])
-    # ENL: INV2 Y -> tristate N strips
-    r.via('v1', WD_X['INV2'] + 135, ye)
-    r.rect('m2', WD_X['INV2'] + 121, EXIT_M2[0], t2 + TRI_V1['ENL'][0] + 14, EXIT_M2[1])
-    # DINB: INV1 Y (x 972 - 135) -> TRI1 data gates; DIN: INV1 A (x 972 - 27) -> TRI2 data gates + M3 stub
-    r.via('v1', WD_X['INV1'] - 135, ym2)
-    r.rect('m2', t1 + TRI_V1['D1'][0] - 14, MID2_M2[0], WD_X['INV1'] - 121, MID2_M2[1])
-    r.via('v1', WD_X['INV1'] - 27, ym2)
-    r.rect('m2', WD_X['INV1'] - 41, MID2_M2[0], t2 + TRI_V1['D2'][0] + 14, MID2_M2[1])
-    r.via('v2', WD_M3['DIN'], ym2)
+    r.rect('m2', 283, MID_M2[0], t2 + tc['ENB'][-1] + 14, MID_M2[1])
+    # ENL: INVE Y -> tristate N strips
+    r.via('v1', wx['INVE'] + 135, ye)
+    r.rect('m2', wx['INVE'] + 121, EXIT_M2[0], t2 + tc['ENL'][-1] + 14, EXIT_M2[1])
+    # DINB: INVD Y (x INVD - 135) -> TRI1 data gates; DIN: INVD A (x INVD - 27) -> TRI2 data gates + M3 stub
+    r.via('v1', wx['INVD'] - 135, ym2)
+    r.rect('m2', t1 + tc['D'][0] - 14, MID2_M2[0], wx['INVD'] - 121, MID2_M2[1])
+    r.via('v1', wx['INVD'] - 27, ym2)
+    r.rect('m2', wx['INVD'] - 41, MID2_M2[0], t2 + tc['D'][-1] + 14, MID2_M2[1])
+    r.via('v2', wm3['DIN'], ym2)
     # bit-line tracks through the whole row
-    bl_tracks_row(r, 0, WD_W)
+    bl_tracks_row(r, 0, ww)
 
 
 def bl_tracks_row(r: RowView, x0: float, x1: float) -> None:
@@ -439,34 +471,38 @@ def bl_tracks_row(r: RowView, x0: float, x1: float) -> None:
     r.rect('m2', x0, BLB_Y[0], x1, BLB_Y[1])
 
 
-def make_wd_pair(ly, stdcell_gds, name: str = 'ASAP7_WD_SEL_PAIR') -> Builder:
+def make_wd_pair(ly, stdcell_gds, name: str | None = None, fingers: int = WD_FINGERS) -> Builder:
     """WRITEDRIVER_SEL for one column pair (two rows, pair frame; row B mirrored). Library cells WD_CELLS
-    from `stdcell_gds`. Ports: BL0/BLB0 (row A), BL1/BLB1 (row B) on the M2 tracks at both edges; W_EN, SEL0,
-    SEL1 on M3 lines (SEL also on each row's MID_M2 stub at the left edge, from the mux) and DIN on an M3 stub
-    joining both rows (WD_M3)."""
+    from `stdcell_gds`; tristate stacks of `fingers` 2-fin fingers. Ports: BL0/BLB0 (row A), BL1/BLB1 (row B) on
+    the M2 tracks at both edges; W_EN, SEL0, SEL1 on M3 lines (SEL also on each row's MID_M2 stub at the left
+    edge, from the mux) and DIN on an M3 stub joining both rows (wd_geometry)."""
     from .lib import import_cell
-    cells = dict(NAND=import_cell(ly, stdcell_gds, WD_CELLS['NAND']),
-                 INV=import_cell(ly, stdcell_gds, WD_CELLS['INV']),
-                 TRI_BL=make_tristate(ly, 'BL'), TRI_BLB=make_tristate(ly, 'BLB'))
-    b = Builder(ly, name)
-    _wd_row(b, RowView(b, 0.0, False), cells, WD_M3['SEL0'])
-    _wd_row(b, RowView(b, ROW_H, True), cells, WD_M3['SEL1'])
+    wm3 = wd_geometry(fingers)[2]
+    cells = {k: import_cell(ly, stdcell_gds, v) for k, v in WD_CELLS.items()}
+    cells.update(TRI_BL=make_tristate(ly, 'BL', fingers=fingers), TRI_BLB=make_tristate(ly, 'BLB', fingers=fingers))
+    b = Builder(ly, name or 'ASAP7_WD_SEL_PAIR' + ('' if fingers == 2 else f'_F{fingers}'))
+    _wd_row(b, RowView(b, 0.0, False), cells, wm3['SEL0'], fingers)
+    _wd_row(b, RowView(b, ROW_H, True), cells, wm3['SEL1'], fingers)
     for net in ('WEN', 'SEL0', 'SEL1'):
-        b.rect('m3', WD_M3[net] - 9, -14, WD_M3[net] + 9, 2 * ROW_H + 14)
-        b.label('m3_pin', net, WD_M3[net], ROW_H)
+        b.rect('m3', wm3[net] - 9, -14, wm3[net] + 9, 2 * ROW_H + 14)
+        b.label('m3_pin', net, wm3[net], ROW_H)
     ym2 = sum(MID2_M2) / 2
-    b.rect('m3', WD_M3['DIN'] - 9, ym2 - 14, WD_M3['DIN'] + 9, 2 * ROW_H - ym2 + 14)
-    b.label('m3_pin', 'DIN', WD_M3['DIN'], ROW_H)
+    b.rect('m3', wm3['DIN'] - 9, ym2 - 14, wm3['DIN'] + 9, 2 * ROW_H - ym2 + 14)
+    b.label('m3_pin', 'DIN', wm3['DIN'], ROW_H)
     return b
 
 
 # ---------------------------------------------------------------- sense amplifier + output DFF (one column pair)
-# SA row tracks (M2, row frame); the SA region carries no bit lines.
-T1, T2, T3, T4, T5 = (39.0, 57.0), (75.0, 93.0), (111.0, 129.0), (147.0, 165.0), (183.0, 201.0)
+# Compact SA half-row (stage 3c): N and P devices share the gate columns (cut gates where their nets differ), so
+# OUT/GIN stay inside a 9-CPP row. M2 tracks (row frame) through the SA region (no bit lines here):
+T1, T2, T3, T4 = (39.0, 57.0), (75.0, 93.0), (111.0, 129.0), (147.0, 165.0)
+TP = (211.0, 229.0)           # P-region track (V0 + V1 stacked on the P LISD)
 OUTSTAGE_W = 1188.0           # DFFLQNx3 (row A) / DECAPx10 (row B)
 SA_X0 = OUTSTAGE_W + 162.0    # SA origin (after the INVxp33)
-SA_W = 16 * CPP               # 864: N part 0..432, P part 432..864
-SA_M3 = dict(SAEN=-90.0, N1=252.0, X1=306.0, X2=342.0, PREB=549.0, ISO=792.0)     # SA-local x
+SA_W = 9 * CPP                # 486
+# M3 x (SA-local): global SAEN / PREB (equalizer) / ISO lines, pair jumpers N1 (n1), X1 (row A OUT -> row B GIN),
+# X2 (row B OUT -> row A GIN)
+SA_M3 = dict(SAEN=-90.0, PREB=20.0, X1=145.0, X2=185.0, N1=300.0, ISO=420.0)
 RD_M3 = 26.0                  # rd stub (pair-cell x, on the mirrored DFF's QN pin at the outer edge)
 
 
@@ -474,121 +510,111 @@ def _c(t: tuple) -> float:
     return sum(t) / 2
 
 
-def _sa_row(b: Builder, r: RowView, x0: float, eq: bool, out_x: float, gin_x: float) -> None:
-    """Half of SENSEAMP (+M8) in one row, SA-local x (+x0). OUT/GIN are Q/QB (row A, eq=True) or QB/Q.
+def _sa_row(b: Builder, r: RowView, x0: float, eq: bool, x_out: float, x_gin: float) -> None:
+    """Half of SENSEAMP (+M8 when eq) in one row, SA-local x (+x0). OUT/GIN are Q/QB (row A, eq=True) or QB/Q.
 
-    N part  j: 1 EN | 2-5 GIN | 6 EN;  i: 1 VSS 2 n1 3 OUT 4 n1 5 OUT 6 n1 7 VSS  (M7 half: 2x2 fins, M1/M3: 4x2)
-    P part  j: 9 PREB (eq) | 10-11 GIN | 12-14 ISO;  i: 9 GIN(eq) 10 OUT 11 VDD 12 OUT 13 IN 14 OUT 15 IN
-            (M8 2 fins, M2/M4 2x2, M5/M6 3x2). Gate contacts: N part in the empty P band, P part in the empty
-    N band; the P-band contacts never neighbour an S/D strap.
-    Tracks: T1 n1 | PREB | IN,  T2 ISO,  T3 EN | GIN,  T4 OUT,  T5 GIN (N part).
+    S/D i:  1     2     3     4     5     6     7     8
+      P    GIN   OUT   VDD   OUT   IN    OUT   IN    -        (GIN only with eq)
+      N     -    VSS   n1    OUT   n1    OUT   n1    VSS
+    gate j:   1      2      3      4      5      6      7
+      P     PREB   GIN    GIN    ISO    ISO    ISO     -       M8 | M2 x2 | M5 x3
+      N      -     SAEN   GIN    GIN    GIN    GIN    SAEN     M7 x2, M1 x4
+    j3 is shared (uncut); j2 and j4..j6 are cut at GCUT_MID; j1 (PREB) and j7 (SAEN) carry one device each.
+    LIG: N band  PREB j1 | SAEN j2 | GIN j3..j6 | SAEN j7;  P band  GIN j2..j3 (joins j2-P through j3) | ISO j4..j6.
+    Straps (N + P OUT) at i4 and i6; P OUT at i2 and the IN/GIN columns stack V0 + V1 on the TP track.
+    M2: T1 n1 (+ PREB stub, + IN at the right edge for the mux), T2 OUT (straps), T3 SAEN, T4 GIN | ISO,
+        TP OUT (P i2 -> output INV) | IN (-> M1 jog at x 459 -> T1).
+    x_out / x_gin: SA-local x of this row's X jumpers (V2 on its OUT T2 + TP, and on its GIN T4).
     """
     class X(RowView):
         def rect(self, layer, xa, ya, xb, yb):
             RowView.rect(self, layer, xa + x0, ya, xb + x0, yb)
 
-        def via(self, layer, x, y):
-            RowView.via(self, layer, x, y)
-
     q = X(b, r.y0, r.m)
-    # frame (gates j = 0..15), N part active i1..i7, P part active i9/i10..i15
-    for y in (0.0, ROW_H):
-        q.rect('m1', 0, y - 9, SA_W, y + 9)
-        q.rect('lig', 0, y - 8, SA_W, y + 8)
-        q.rect('gcut', 0, y - 22, SA_W, y + 22)
-    for j in range(16):
-        q.rect('gate', gx(j) - GATE_W / 2, -5, gx(j) + GATE_W / 2, ROW_H + 5.5)
-    for k in range(10):
-        q.rect('fin', 0, 13.5 + FIN_PITCH * k - FIN_W / 2, SA_W, 13.5 + FIN_PITCH * k + FIN_W / 2)
-    q.rect('nselect', 0, 0, SA_W, ROW_H / 2)
-    q.rect('pselect', 0, ROW_H / 2, SA_W, ROW_H)
-    q.rect('well', 0, ROW_H / 2, SA_W, ROW_H)
-    q.rect('boundary', 0, 0, SA_W, ROW_H)
-    active(q, 1, 7, N_ACT)
-    active(q, 9 if eq else 10, 15, P_ACT)
+    row_frame(q, SA_W, 9)
+    active(q, 2, 8, N_ACT)
+    active(q, 1 if eq else 2, 7, P_ACT)
+    yt1, yt2, yt3, yt4, ytp = _c(T1), _c(T2), _c(T3), _c(T4), _c(TP)
+    ynl, ypl = _c(N_LIG), _c(P_LIG)
 
-    def v(layer, x, y):
-        q.rect(layer, x - 9, y - 9, x + 9, y + 9)
-
-    # --- N part S/D
-    for i in (1, 7):
-        source(q, i, True, N_ACT)
-    for i in (2, 4, 6):                                   # n1: V0 + V1 stacked on T1
+    def pad(x, ya, yb):                                   # M1 pad covering vias at ya and yb (5 nm end caps)
+        q.rect('m1', x - 9, min(ya, yb) - 14, x + 9, max(ya, yb) + 14)
+    # --- S/D
+    for i in (2, 8):
+        source(q, i, True, N_ACT)                         # VSS
+    source(q, 3, False, P_ACT)                            # VDD
+    for i in (3, 5, 7):                                   # n1: V0 + V1 stacked on T1
         lisd(q, i, N_ACT)
-        v('v0', sx(i), _c(T1))
-        v('v1', sx(i), _c(T1))
-        q.rect('m1', sx(i) - 9, T1[0] - 5, sx(i) + 9, T1[1] + 5)
-    for i in (3, 5):                                      # OUT: V0 low in the N LISD, strap up to T4
-        lisd(q, i, N_ACT)
-        v('v0', sx(i), 72)
-        v('v1', sx(i), _c(T4))
-        q.rect('m1', sx(i) - 9, 58, sx(i) + 9, T4[1] + 5)
-    q.rect('m2', sx(2) - 14, T1[0], sx(6) + 14, T1[1])                     # n1 link
-    v('v2', SA_M3['N1'], _c(T1))
-    # EN gates j1, j6: contacts on T3; EN link T3 from the SAEN line (left of the SA) to j6
-    for j in (1, 6):
-        q.rect('lig', gx(j) - 11, T3[0] - 2, gx(j) + 11, T3[1] + 2)
-        v('v0', gx(j), _c(T3))
-        v('v1', gx(j), _c(T3))
-        q.rect('m1', gx(j) - 9, T3[0] - 5, gx(j) + 9, T3[1] + 5)
-    q.rect('m2', SA_M3['SAEN'] - 14, T3[0], gx(6) + 14, T3[1])
-    v('v2', SA_M3['SAEN'], _c(T3))
-    # GIN strip over j2..j5 on T5, contact at i4
-    q.rect('lig', gx(1) + 27, T5[0] - 2, gx(6) - 27, T5[1] + 2)
-    v('v0', sx(4), _c(T5))
-    v('v1', sx(4), _c(T5))
-    q.rect('m1', sx(4) - 9, T5[0] - 5, sx(4) + 9, T5[1] + 5)
-    q.rect('m2', sx(4) - 14, T5[0], sx(9) + 14, T5[1])                     # GIN (N part) -> link at i9
-    # --- P part S/D (i = 9..15 at x = 486..810)
-    if eq:                                                # M8 GIN column: V0 in the P LISD
-        lisd(q, 9, P_ACT)
-        v('v0', sx(9), 201)
-    for y in (_c(T3), _c(T5)):                            # GIN link T3 <-> T5 at i9 (both rows)
-        v('v1', sx(9), y)
-    q.rect('m1', sx(9) - 9, T3[0] - 5, sx(9) + 9, (210 if eq else T5[1]) + 5)
-    for i in (10, 12, 14):                                # OUT: V0 at the P LISD bottom, strap down to T4
+        q.via('v0', sx(i), yt1)
+        q.via('v1', sx(i), yt1)
+        pad(sx(i), yt1, yt1)
+    for i in (4, 6):                                      # OUT straps: V1 on T2
+        strap(q, i, 49, 216, v1s=(yt2,))
+    stacks = [(2, 'OUT'), (5, 'IN'), (7, 'IN')] + ([(1, 'GIN')] if eq else [])
+    for i, _ in stacks:                                   # P stacks on the TP track
         lisd(q, i, P_ACT)
-        v('v0', sx(i), 198)
-        v('v1', sx(i), _c(T4))
-        q.rect('m1', sx(i) - 9, T4[0] - 5, sx(i) + 9, 212)
-    source(q, 11, False, P_ACT)                           # VDD
-    for i in (13, 15):                                    # IN: V0 high in the P LISD, strap down to T1
-        lisd(q, i, P_ACT)
-        v('v0', sx(i), 214)
-        v('v1', sx(i), _c(T1))
-        q.rect('m1', sx(i) - 9, T1[0] - 5, sx(i) + 9, 228)
-    q.rect('m2', sx(13) - 14, T1[0], SA_W, T1[1])                          # IN from the mux
-    q.rect('m2', -SA_X0 + OUTSTAGE_W + 27 - 14, T4[0], sx(14) + 14, T4[1])  # OUT link (to the output INV)
-    # GIN strip over j10..j11 on T3, contact at i11 (VDD column: no M1 there)
-    q.rect('lig', gx(9) + 27, T3[0] - 2, gx(12) - 27, T3[1] + 2)
-    v('v0', sx(11), _c(T3))
-    v('v1', sx(11), _c(T3))
-    q.rect('m1', sx(11) - 9, T3[0] - 5, sx(11) + 9, T3[1] + 5)
-    q.rect('m2', sx(9) - 14, T3[0], sx(11) + 14, T3[1])
-    # ISO strip over j12..j14 on T2, contact at i14
-    q.rect('lig', gx(12) - 11, T2[0] - 2, gx(14) + 11, T2[1] + 2)
-    v('v0', sx(14), _c(T2))
-    v('v1', sx(14), _c(T2))
-    q.rect('m1', sx(14) - 9, T2[0] - 5, sx(14) + 9, T2[1] + 5)
-    q.rect('m2', sx(14) - 14, T2[0], SA_M3['ISO'] + 14, T2[1])
-    v('v2', SA_M3['ISO'], _c(T2))
-    if eq:                                                # PREB on j9 (T1)
-        q.rect('lig', gx(9) - 11, T1[0] - 2, gx(9) + 11, T1[1] + 2)
-        v('v0', gx(9), _c(T1))
-        v('v1', gx(9), _c(T1))
-        q.rect('m1', gx(9) - 9, T1[0] - 5, gx(9) + 9, T1[1] + 5)
-        q.rect('m2', gx(9) - 14, T1[0], SA_M3['PREB'] + 14, T1[1])
-        v('v2', SA_M3['PREB'], _c(T1))
-    # cross-coupling jumpers: own OUT (T4) up/down to the other row's GIN (T5)
-    v('v2', out_x, _c(T4))
-    v('v2', gin_x, _c(T5))
+        q.via('v0', sx(i), ytp)
+        if i == 1:                                        # GIN-eq drops to T4 (TP carries OUT here)
+            q.via('v1', sx(i), yt4)
+            pad(sx(i), yt4, ytp)
+        else:
+            q.via('v1', sx(i), ytp)
+            pad(sx(i), ytp, ytp)
+    # --- gates: cuts, LIG, contacts
+    q.rect('gcut', gx(2) - 27, GCUT_MID[0], gx(2) + 27, GCUT_MID[1])
+    q.rect('gcut', gx(4) - 27, GCUT_MID[0], gx(6) + 27, GCUT_MID[1])
+    lig_n = [(gx(2) - 11, gx(2) + 11), (gx(3) - 11, gx(6) + 11), (gx(7) - 11, gx(7) + 11)]
+    if eq:
+        lig_n.append((gx(1) - 11, gx(1) + 11))
+    for xa, xb in lig_n:
+        q.rect('lig', xa, N_LIG[0], xb, N_LIG[1])
+    q.rect('lig', gx(2) - 11, P_LIG[0], gx(3) + 11, P_LIG[1])          # GIN (P) j2..j3
+    q.rect('lig', gx(4) - 11, P_LIG[0], gx(6) + 26, P_LIG[1])          # ISO j4..j6, contact past j6
+    for x in (gx(2), gx(7)):                              # SAEN -> T3
+        q.via('v0', x, ynl)
+        q.via('v1', x, yt3)
+        pad(x, ynl, yt3)
+    q.via('v0', sx(5), ynl)                               # GIN -> T4
+    q.via('v1', sx(5), yt4)
+    pad(sx(5), ynl, yt4)
+    xi = gx(6) + 16                                       # ISO -> T4
+    q.via('v0', xi, ypl)
+    q.via('v1', xi, yt4)
+    q.rect('m1', xi - 9, min(ypl, yt4) - 14, xi + 9, max(ypl, yt4) + 14)
+    if eq:                                                # PREB -> T1
+        q.via('v0', gx(1), ynl)
+        q.via('v1', gx(1), yt1)
+        pad(gx(1), yt1, ynl)
+        q.rect('m2', SA_M3['PREB'] - 14, T1[0], gx(1) + 14, T1[1])
+        q.via('v2', SA_M3['PREB'], yt1)
+    # IN: M1 jog at x 459 from TP down to T1, which continues into the mux (its EXIT_M2 track)
+    xj = gx(8)
+    q.via('v1', xj, ytp)
+    q.via('v1', xj, yt1)
+    pad(xj, yt1, ytp)
+    # --- M2
+    q.rect('m2', sx(3) - 14, T1[0], sx(7) + 14, T1[1])                 # n1
+    q.via('v2', SA_M3['N1'], yt1)
+    q.rect('m2', xj - 14, T1[0], SA_W, T1[1])                          # IN -> mux
+    q.rect('m2', min(x_out, sx(4)) - 14, T2[0], sx(6) + 14, T2[1])     # OUT straps
+    q.rect('m2', SA_M3['SAEN'] - 14, T3[0], gx(7) + 14, T3[1])         # SAEN
+    q.via('v2', SA_M3['SAEN'], yt3)
+    q.rect('m2', sx(1) - 14, T4[0], sx(5) + 14, T4[1])                 # GIN
+    q.rect('m2', xi - 14, T4[0], SA_M3['ISO'] + 14, T4[1])             # ISO
+    q.via('v2', SA_M3['ISO'], yt4)
+    q.rect('m2', -149.0, TP[0], max(x_out, sx(2)) + 14, TP[1])         # OUT: P i2 -> output INV A
+    q.rect('m2', sx(5) - 14, TP[0], xj + 14, TP[1])                    # IN
+    # X jumper landings
+    q.via('v2', x_out, yt2)
+    q.via('v2', x_out, ytp)
+    q.via('v2', x_gin, yt4)
 
 
 def make_sa_pair(ly, stdcell_gds, name: str = 'ASAP7_SA_DFF_PAIR') -> Builder:
     """SENSEAMP + 2-fin equalizer + output stage for one column pair (two rows, pair frame).
 
     Row A: DFFLQNx3 mirrored (CLK = SAEN and D = dq face the SA, QN = rd at the outer edge; x3 for the
-           post-layout rd settle into 5 fF), INVxp33 (Q -> dq), SA half with Q as OUT.
+           post-layout rd settle into 5 fF), INVxp33 (Q -> dq), SA half with Q as OUT (and the equalizer).
     Row B: DECAPx10, INVxp33 (QB -> dqb, load match), SA half with QB as OUT.
     Ports: SA_IN on row A's T1 and SA_INB on row B's T1 (right edge, matching the mux EXIT_M2 track);
     SAEN, ISO, PREB on M3 lines; rd on an M3 stub over the DFF QN pin (RD_M3).
@@ -605,12 +631,12 @@ def make_sa_pair(ly, stdcell_gds, name: str = 'ASAP7_SA_DFF_PAIR') -> Builder:
         else:
             b.place(cells['DECAPx10'], 0.0, yb, my=r.m)
         b.place(cells['INVxp33'], OUTSTAGE_W, yb, my=r.m)
-        # INV A (x 18..36) <- OUT on T4; INV Y (x 126..144) -> dq on T2 (row A)
-        r.via('v1', OUTSTAGE_W + 27, _c(T4))
+        r.via('v1', OUTSTAGE_W + 27, _c(TP))             # INV A (x 18..36) <- OUT on TP
     sx0 = SA_X0
     _sa_row(b, ra, sx0, True, SA_M3['X1'], SA_M3['X2'])
     _sa_row(b, rb, sx0, False, SA_M3['X2'], SA_M3['X1'])
-    # row A output stage wiring: dq (INV Y -> DFF D) on T2, SAEN -> DFF CLK on T1, QN -> rd stub on T3
+    # row A output stage wiring: dq (INV Y -> DFF D) on T2 (the DFF's own M2 occupies T4 there),
+    # SAEN -> DFF CLK on T1, QN -> rd stub on T1
     ra.via('v1', OUTSTAGE_W + 135, _c(T2))
     ra.via('v1', OUTSTAGE_W - 297, _c(T2))
     ra.rect('m2', OUTSTAGE_W - 311, T2[0], OUTSTAGE_W + 149, T2[1])
@@ -622,12 +648,12 @@ def make_sa_pair(ly, stdcell_gds, name: str = 'ASAP7_SA_DFF_PAIR') -> Builder:
     ra.via('v2', RD_M3, _c(T1))
     ra.rect('m3', RD_M3 - 9, T1[0] - 20, RD_M3 + 9, T1[1] + 20)
     ra.label('m3_pin', 'rd', RD_M3, _c(T1))
-    # M3: global SAEN / ISO / PREB lines, pair-local jumpers (n1, X1, X2)
+    # M3: global SAEN / ISO / PREB lines, pair-local jumpers (N1, X1, X2)
     for net in ('SAEN', 'ISO', 'PREB'):
         x = sx0 + SA_M3[net]
         b.rect('m3', x - 9, -14, x + 9, 2 * ROW_H + 14)
         b.label('m3_pin', net, x, ROW_H)
-    for net, (ya, yb) in (('N1', (_c(T1), _c(T1))), ('X1', (_c(T4), _c(T5))), ('X2', (_c(T5), _c(T4)))):
+    for net, ya, yb in (('N1', _c(T1), _c(T1)), ('X1', _c(T2), _c(T4)), ('X2', _c(T4), _c(T2))):
         x = sx0 + SA_M3[net]
         lo, hi = sorted((ra.y(ya), rb.y(yb)))
         b.rect('m3', x - 9, lo - 14, x + 9, hi + 14)

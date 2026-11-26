@@ -7,6 +7,7 @@ Global controls are M3 lines through every slot (PREB twice: precharge and SA eq
 DIN and rd are M3 stubs per pair (the data path lifts them to M4 outside this module).
 
 usage: python -m sram_compiler.layout.asap7.colperi --pdk-dir DIR --out DIR [--rows 32] [--pairs 2]
+       [--wd-fingers 4] [--pex]
 """
 from __future__ import annotations
 
@@ -18,38 +19,45 @@ from . import periph as P
 from .bitcell import EDGE_W, make_test_array, source_netlist
 from .lib import CPP, Builder, import_cell, stdcell_gds
 
-SLOT_X = dict(TAP=0.0, SA=108.0, MUX=108.0 + P.SA_X0 + P.SA_W)
-SLOT_X['WD'] = SLOT_X['MUX'] + P.MUX_W
-SLOT_X['PRE'] = SLOT_X['WD'] + P.WD_W
-SLOT_W = SLOT_X['PRE'] + 5 * CPP
 BRIDGE_W = 2 * CPP
-# M3 x of every slot net, slot frame
-SLOT_M3 = dict(SAEN=SLOT_X['SA'] + P.SA_X0 + P.SA_M3['SAEN'], ISO=SLOT_X['SA'] + P.SA_X0 + P.SA_M3['ISO'],
-               PREB_SA=SLOT_X['SA'] + P.SA_X0 + P.SA_M3['PREB'], RD=SLOT_X['SA'] + P.RD_M3,
-               SEL0=SLOT_X['WD'] + P.WD_M3['SEL0'], SEL1=SLOT_X['WD'] + P.WD_M3['SEL1'],
-               WEN=SLOT_X['WD'] + P.WD_M3['WEN'], DIN=SLOT_X['WD'] + P.WD_M3['DIN'],
-               PREB=SLOT_X['PRE'] + P.PRE_M3)
-LIBCELLS = ('TAPCELL', 'INVxp33', 'INVx1', 'NAND2xp67', 'DFFLQNx3', 'DECAPx10')
 
 
-def make_slot(ly, gds, name: str = 'ASAP7_COLSLOT') -> Builder:
+def slot_geometry(wd_fingers: int = P.WD_FINGERS) -> tuple:
+    """(SLOT_X, SLOT_W, SLOT_M3): cell origins, slot width and the M3 x of every slot net, slot frame."""
+    wd_w, wd_m3 = P.wd_geometry(wd_fingers)[1:]
+    x = dict(TAP=0.0, SA=108.0, MUX=108.0 + P.SA_X0 + P.SA_W)
+    x['WD'] = x['MUX'] + P.MUX_W
+    x['PRE'] = x['WD'] + wd_w
+    sa = x['SA'] + P.SA_X0
+    m3 = dict(SAEN=sa + P.SA_M3['SAEN'], ISO=sa + P.SA_M3['ISO'], PREB_SA=sa + P.SA_M3['PREB'],
+              RD=x['SA'] + P.RD_M3, SEL0=x['WD'] + wd_m3['SEL0'], SEL1=x['WD'] + wd_m3['SEL1'],
+              WEN=x['WD'] + wd_m3['WEN'], DIN=x['WD'] + wd_m3['DIN'], PREB=x['PRE'] + P.PRE_M3)
+    return x, x['PRE'] + 5 * CPP, m3
+
+
+SLOT_X, SLOT_W, SLOT_M3 = slot_geometry()
+LIBCELLS = ('TAPCELL', 'INVxp33', 'INVx1', 'INVx2', 'NAND2x1', 'DFFLQNx3', 'DECAPx10')
+
+
+def make_slot(ly, gds, name: str = 'ASAP7_COLSLOT', wd_fingers: int = P.WD_FINGERS) -> Builder:
+    sx = slot_geometry(wd_fingers)[0]
     tap = import_cell(ly, gds, 'TAPCELL_ASAP7_75t_R')
     sa = P.make_sa_pair(ly, gds)
     mux = P.make_mux(ly)
-    wd = P.make_wd_pair(ly, gds)
+    wd = P.make_wd_pair(ly, gds, fingers=wd_fingers)
     pre = P.make_precharge(ly)
     b = Builder(ly, name)
-    b.place(tap, SLOT_X['TAP'], 0)
-    b.place(tap, SLOT_X['TAP'], 2 * P.ROW_H, my=True)
-    b.place(sa, SLOT_X['SA'], 0)
-    b.place(mux, SLOT_X['MUX'], 0)
-    b.place(wd, SLOT_X['WD'], 0)
-    b.place(pre, SLOT_X['PRE'], 0)
-    b.place(pre, SLOT_X['PRE'], 2 * P.ROW_H, my=True)
+    b.place(tap, sx['TAP'], 0)
+    b.place(tap, sx['TAP'], 2 * P.ROW_H, my=True)
+    b.place(sa, sx['SA'], 0)
+    b.place(mux, sx['MUX'], 0)
+    b.place(wd, sx['WD'], 0)
+    b.place(pre, sx['PRE'], 0)
+    b.place(pre, sx['PRE'], 2 * P.ROW_H, my=True)
     return b
 
 
-def slot_netlist(name: str = 'ASAP7_COLSLOT') -> str:
+def slot_netlist(name: str = 'ASAP7_COLSLOT', wd_fingers: int = P.WD_FINGERS) -> str:
     """CDL of make_slot (library cells by subcircuit name; fingers written as drawn)."""
     n1, p1 = 'nmos_rvt w=27n l=20n nfin=1', 'pmos_rvt w=27n l=20n nfin=1'
     n2, p2 = 'nmos_rvt w=54n l=20n nfin=2', 'pmos_rvt w=54n l=20n nfin=2'
@@ -74,11 +82,11 @@ def slot_netlist(name: str = 'ASAP7_COLSLOT') -> str:
               f'MTNB{c} BL{c} {sel} SA_IN VSS {n2}', f'MTPB{c} BL{c} SELB{c} SA_IN VDD {p2}',
               f'MTNBB{c} BLB{c} {sel} SA_INB VSS {n2}', f'MTPBB{c} BLB{c} SELB{c} SA_INB VDD {p2}']
         # write driver
-        L += [f'XNAND{c} {sel} WEN VDD VSS ENB{c} NAND2xp67_ASAP7_75t_R',
-              f'XINVE{c} ENB{c} VDD VSS ENL{c} INVx1_ASAP7_75t_R',
-              f'XINVD{c} DIN VDD VSS DINB{c} INVx1_ASAP7_75t_R']
+        L += [f'XNAND{c} {sel} WEN VDD VSS ENB{c} {P.WD_CELLS["NAND"]}',
+              f'XINVE{c} ENB{c} VDD VSS ENL{c} {P.WD_CELLS["INVE"]}',
+              f'XINVD{c} DIN VDD VSS DINB{c} {P.WD_CELLS["INVD"]}']
         for tag, out, d in (('L', f'BL{c}', f'DINB{c}'), ('R', f'BLB{c}', 'DIN')):
-            for f in ('a', 'b'):
+            for f in 'abcd'[:wd_fingers]:
                 i1, i2 = f'i1{tag}{c}{f}', f'i2{tag}{c}{f}'
                 L += [f'MWP{tag}{c}{f}1 {i1} {d} VDD VDD {p2}', f'MWP{tag}{c}{f}2 {out} ENB{c} {i1} VDD {p2}',
                       f'MWN{tag}{c}{f}1 {i2} {d} VSS VSS {n2}', f'MWN{tag}{c}{f}2 {out} ENL{c} {i2} VSS {n2}']
@@ -89,14 +97,16 @@ def slot_netlist(name: str = 'ASAP7_COLSLOT') -> str:
     return '\n'.join(L) + '\n'
 
 
-def build_slice(pdk: Path, out: Path, rows: int, pairs: int, name: str | None = None):
+def build_slice(pdk: Path, out: Path, rows: int, pairs: int, name: str | None = None,
+                wd_fingers: int = P.WD_FINGERS):
     """rows word lines x 2*pairs columns of 122 cells, tap edges, bridges and slots; writes GDS + CDL and
     returns (gds, cdl, top)."""
     ny = 2 * pairs
     top_name = name or f'ASAP7_SLICE_{rows}x{ny}'
+    SLOT_X, SLOT_W, SLOT_M3 = slot_geometry(wd_fingers)
     ly, top = make_test_array(rows, ny, name=top_name)
     gds = stdcell_gds(pdk)
-    slot = make_slot(ly, gds)
+    slot = make_slot(ly, gds, wd_fingers=wd_fingers)
     br = P.make_bridge(ly, BRIDGE_W, EDGE_W)
     x_slot = -EDGE_W - BRIDGE_W - SLOT_W
     for p in range(pairs):
@@ -121,7 +131,7 @@ def build_slice(pdk: Path, out: Path, rows: int, pairs: int, name: str | None = 
     gpath = out / f'{top_name}.gds'
     ly.write(str(gpath))
     cpath = out / f'{top_name}.cdl'
-    cpath.write_text(slice_netlist(pdk, rows, pairs, top_name))
+    cpath.write_text(slice_netlist(pdk, rows, pairs, top_name, wd_fingers))
     return gpath, cpath, top_name
 
 
@@ -138,13 +148,14 @@ def library_cdl(pdk: Path) -> str:
     return '\n'.join(out) + '\n'
 
 
-def slice_netlist(pdk: Path, rows: int, pairs: int, top_name: str) -> str:
+def slice_netlist(pdk: Path, rows: int, pairs: int, top_name: str, wd_fingers: int = P.WD_FINGERS) -> str:
     ny = 2 * pairs
     ports = ' '.join([f'BL{i} BLB{i}' for i in range(ny)] + [f'WL{i}' for i in range(rows)]
                      + [f'DIN{p} RD{p}' for p in range(pairs)]
                      + ['WEN', 'SEL0', 'SEL1', 'SAEN', 'ISO', 'PREB', 'VDD', 'VSS'])
     arr_ports = ' '.join([f'BL{i} BLB{i}' for i in range(ny)] + [f'WL{i}' for i in range(rows)] + ['VDD', 'VSS'])
-    L = [library_cdl(pdk), source_netlist(rows, ny, 'ARR'), slot_netlist(), f'.SUBCKT {top_name} {ports}',
+    L = [library_cdl(pdk), source_netlist(rows, ny, 'ARR'), slot_netlist(wd_fingers=wd_fingers),
+         f'.SUBCKT {top_name} {ports}',
          f'XARR {arr_ports} ARR']
     for p in range(pairs):
         c0, c1 = 2 * p, 2 * p + 1
@@ -161,10 +172,11 @@ def main():
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--rows', type=int, default=32)
     ap.add_argument('--pairs', type=int, default=2)
+    ap.add_argument('--wd-fingers', type=int, default=P.WD_FINGERS, help='write-driver fingers per stack device')
     ap.add_argument('--pex', action='store_true')
     a = ap.parse_args()
     pdk, out = a.pdk_dir.resolve(), a.out.resolve()
-    gds, cdl, top = build_slice(pdk, out, a.rows, a.pairs)
+    gds, cdl, top = build_slice(pdk, out, a.rows, a.pairs, wd_fingers=a.wd_fingers)
     res = dict(drc=verify.drc(gds, top, out / 'drc', pdk, flat=True),
                lvs=verify.lvs(gds, top, cdl, out / 'lvs', pdk, virtual_connect=('VDD', 'VSS', 'PREB')))
     if a.pex:

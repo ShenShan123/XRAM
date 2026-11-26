@@ -1,15 +1,19 @@
-# ASAP7 read/write periphery: schematic and layout (FreePDK45 → ASAP7 transfer, stage 3b)
+# ASAP7 read/write periphery: schematic and layout (FreePDK45 → ASAP7 transfer, stages 3b–3c)
 
 Stage 3b completes the column periphery of one 2:1-mux column pair:
 - schematic in ASAP7 fins, checked in FineSim slices;
 - layout in all cells, checked with the official ASAP7 r1p7 Calibre decks;
 - an extracted 32-row × 2-pair slice that writes, reads and registers its data at all seven PVT points.
 
+[Stage 3c](#stage-3c-compact-sense-amp-8-fin-write-driver-row-classes) replaces the sense-amp layout and the
+write driver, and lays out and extracts the 16-, 64- and 128-row classes on the same slot. The stage-3b
+sections below are kept as that stage's record; where they differ, stage 3c is the current design.
+
 It builds on the [122 cell](BITCELL_LAYOUT_ASAP7.md) and the
 [stage-3a sizing](PERIPHERY_SIZING_ASAP7.md).
 
 **Scope.** Controls are ideal PWL sources and TIME_CONTROL is stage 4, so no clock, period or macro is claimed.
-- The 32-row class is the only class laid out and extracted.
+- Stage 3b laid out and extracted the 32-row class only; stage 3c adds 16, 64 and 128 rows.
 - Extraction uses the deck's typical RC only.
 - Mismatch is limited to the stage-3a terms: the SA offset and a 3σ-weak target cell.
 
@@ -153,17 +157,180 @@ The trip (BL − BLB at which Q ends high) is +4.5 to +6.5 mV at SS/−40, SF/�
 
 **Schematic versus layout.** Read development needs 1.5× the time because the bit-line and SA input/latch nodes carry 2.3 fF of wiring the schematic did not have. Writes are 3–3.5× slower: the 4-fin stacks drive the heavier bit lines, and BLB droops to about 0.6 V while the cell still pulls it. The library DFF's clk→Q is 1.7× its schematic value. The first layout's 1-fin enable gates were 3–4× slower post-layout; the NAND2xp67/INVx1 upsizing fixed that.
 
+## Stage 3c: compact sense amp, 8-fin write driver, row classes
+
+The user asked for three changes:
+- a compact sense-amp layout, expected to cut the 1.2 fF on Q/QB and bring T_dev back toward 60 ps;
+- 8-fin write-driver stacks, because the write margin sat at the 5σ limit at SF/−40;
+- the 16-, 64- and 128-row classes.
+
+The pass rules, sequence and PVT points are those of stage 3b. SAEN is high for 40 ps, the ISO guard is 10 ps,
+the WL leads by 30 ps, and W_EN falls with the WL. The read slot is T_dev + 90 ps. The write slot is now
+searched separately. Every value below is the first passing point of a 10 ps grid.
+
+### Result
+
+One slot serves every class: the compact SA, 8-fin write driver, 6-fin precharge and 2-fin mux. All four slices
+(2 pairs, extracted) pass flat DRC 0 / LVS CORRECT and all checks at the seven PVT points.
+
+| Rows | T_dev | Precharge | Read slot | Write slot | BL wire C | Worst read 0 / 1 split | Worst write margin |
+|---|---|---|---|---|---|---|---|
+| 16 | 80 ps | 60 ps | 170 ps | 130 ps | 1.75 fF | 110 / 176 mV | 5.45σ |
+| 32 | 90 ps | 60 ps | 180 ps | 140 ps | 2.47 fF | 105 / 164 mV | 5.34σ |
+| 64 | 120 ps | 70 ps | 210 ps | 160 ps | 3.91 fF | 110 / 172 mV | 5.01σ |
+| 128 | 160 ps | 120 ps | 250 ps | 240 ps | 6.78 fF | 101 / 157 mV | 5.36σ |
+
+What fails one grid step below each floor:
+- **T_dev:** the read-0 split at SS and SF. At 64 rows, 110 ps misses by 0.12 mV.
+- **Precharge:** the read after an opposite read (16 and 32 rows), and the restore after a write at SS/125 °C
+  and FS/125 °C (32, 64 and 128 rows).
+- **Write slot:** the margin at SF/−40.
+- **SAEN:** 30 ps still fails at SS/125 °C (rd after read 2).
+
+T_dev grows slowly with rows (80 → 160 ps from 16 to 128) because the SA side (Q/QB 1.1–1.2 fF, SA_IN 0.6 fF,
+mux) is the same in every class. The worst margins are at SF/−40 for writes and SS/−40 for reads.
+
+Other measures:
+- **Negative control:** with SEL1 also high, the half-select check fails at TT and SS.
+- **SA offset trip:** +2.5..5.5 mV (stage 3b: +4.5..6.5).
+- **rd timing:** unchanged; rd still reaches 90 % up to 161 ps after SAEN falls at SS/125 °C.
+- **Schematic at the new sizes:** passes at T_dev 60 ps and fails at 50 ps (SS/−40, SF/−40), as in stage 3b.
+
+### Compact sense amplifier: built, but T_dev does not move
+
+Each SA half-row is now 9 CPP (486 nm, was 864). N and P share the gate columns:
+- j3 is a shared GIN gate;
+- the gates whose N and P nets differ (SAEN/GIN, GIN/ISO) are cut at the middle band;
+- PREB and the second SAEN gate carry one device each.
+
+OUT is strapped N+P at two columns. The pass and latch-P devices put a third OUT column on the P side. The
+cross-coupling uses two M3 jumpers. Devices, fins and CDL names are unchanged, including the 2-fin
+equalizer in row A only. The SA + output pair shrinks from 2214 to 1836 nm.
+
+| Extracted C (32 rows, fF) | Stage 3b | Stage 3c |
+|---|---|---|
+| Q / QB total | 1.23 / 1.29 | 1.11 / 1.18 |
+| Q↔QB coupling | 0.48 | 0.42 |
+| Q↔n1 / Q↔ISO / Q↔SAEN | 0.15 / 0.11 / 0.085 | 0.16 / 0.12 / 0.069 |
+| Q ground | 0.28 | 0.22 |
+
+Q/QB fall by only 8–10 %. |Q − QB| grew from 0.05 to 0.07 fF (row A carries the equalizer), while the
+extracted offset trip still improved. Most of the capacitance couples to the latch's own nets (QB, n1, ISO).
+That points to contact-to-gate and contact-to-contact (MOL) coupling inside the latch. This attribution is
+inferred from the coupling partners, not from a per-layer extraction:
+- each OUT contact sits between QB, ISO or PREB gates;
+- each n1 contact sits one gate away.
+
+The routing the compact layout shortens is the smaller part.
+
+Two measurements bound what any SA layout can buy:
+- **Schematic slope.** At T_dev 60 ps the read-0 split falls about 24 mV per fF of Q/QB wire. At SF/−40 it is
+  121 / 113 / 95 mV at 0.1 / 0.4 / 1.2 fF.
+- **What-if on the stage-3b netlist.** Scaling every parasitic C on Q/QB (`dev/asap7/capscale.py`), the 32-row
+  read floor becomes:
+  - 80 ps at ×0.5 (read 0 ≥ 110 mV);
+  - 70 ps at ×0 (read 0 ≥ 110 mV). At 60 ps the read-0 split is still only 93–97 mV at SS.
+
+  In these runs SF/−40 fails only the 4-fin write margin, because the write slot shrinks with the read slot.
+
+So even a Q/QB with no parasitics would not reach 60 ps. The bit line (2.2–2.5 fF of wire at 32 rows) and
+SA_IN (0.57 fF, mostly mux gate coupling) carry the rest.
+
+Worst read-0 split (mV) at T_dev 80 ps / precharge 60 ps, 32 rows; every variant fails the 100 mV rule here:
+
+| Layout | SS/−40 | SS/125 | SF/−40 |
+|---|---|---|---|
+| Stage 3b (old SA, 4-fin driver) | 95.3 | 93.9 | 97.0 |
+| Compact SA, 4-fin driver | 96.5 | 96.2 | 97.7 |
+| Compact SA, 8-fin driver | 91.1 | 90.6 | 92.5 |
+| Final (8-fin, NAND2x1/INVx2) | 91.0 | 90.6 | 92.3 |
+
+The compact SA gains 0.7–2.3 mV; the 8-fin driver's bit-line load costs 5–6 mV. The 32-row T_dev floor is
+90 ps in every variant.
+
+### 8-fin write driver
+
+The tristate is now two 2-finger blocks sharing a source column: 10 CPP (540 nm) per tristate.
+`make_tristate` / `make_wd_pair` take `fingers` (2 or 4). With 2 fingers the tristate reproduces the stage-3b
+cell exactly (XOR identical). The write-driver pair differs from stage 3b by its enable gates in either case.
+
+**Enable gates.** The 8-fin stacks double the EN gate load. With the stage-3b NAND2xp67/INVx1:
+- EN_loc rose 39–41 ps after W_EN at SS, after the 30-ps WL lead;
+- EN_loc fell 24–29 ps after the precharge started (4-fin: 13–16 ps).
+
+NAND2x1 (same 324 nm width, 6/3 fins) and INVx2 (+54 nm, 6/6 fins) bring this to 30–31 ps on and 15–19 ps of
+overlap. Stage 3b had 28–29 ps on, before the WL, and 13–16 ps of overlap. At SS/125 °C EN_loc now reaches 50 %
+about 1 ps after the WL. The
+upsizing also lowered the 64-row precharge floor from 80 to 70 ps. With the old gates, a 20-ps W_EN guard had the
+same effect: 64 rows at 70 ps, 128 rows at 120 ps.
+
+The write-driver pair grows from 1296 to 1782 nm and the slot from 4374 to 4482 nm (+2.5 %).
+
+| 32 rows, SF/−40 | Stage 3b (4-fin) | Stage 3c (8-fin) |
+|---|---|---|
+| WL→Q | 90 ps | 58 ps |
+| Write-slot floor at ≥ 5σ | 180 ps (5.27σ) | 140 ps (5.34σ) |
+| BL wire C | 2.24 fF | 2.47 fF (BL↔ENL 0.12 → 0.22, BL↔ENB 0.11 → 0.20) |
+
+The margin metric saturates at trip/σ_w = 5.69σ at SF/−40, so the driver's gain shows as a shorter write slot
+rather than a larger margin. The write slot no longer has to equal the read slot.
+
+### Row classes
+
+The 128-row class is set by its bit line, not by the SA:
+- **Precharge:** 120 ps, restore after a write at 125 °C.
+- **Write slot:** 240 ps. WL→Q is 130 ps at SF/−40 on 6.8 fF of bit line.
+- **Cycle:** a read cycle (slot + precharge) is about 370 ps, a write cycle about 360 ps.
+
+The 6-fin precharge cell is full. Two ways to shorten the precharge, neither taken here:
+- a second precharge cell per column (12 fins, +270 nm, more BL load);
+- a longer controller budget.
+
+The 16-row class uses the same slot. Its periphery (4.48 µm) is 2.6× the array length (1.73 µm). A lighter
+16-row variant, such as a 4-fin driver, was not built or tested.
+
 ## Open items
 
-- **SA compaction:** the SA halves keep N and P devices in separate x ranges, so Q/QB carry 1.2 fF of wire. A shared-gate layout would cut T_dev.
-- **Write margin:** the write driver is at the 5σ limit at SF/−40 in a 180 ps slot. Options are 8-fin stacks (4 fingers) or a longer WL.
-- **rd at SS lands in the next cycle (decision pending):** an LVT/SLVT DFF, or carry the measured access time in the controller budget.
-- **Controller-side wiring (stage 4):** PREB joining, M4 data lines, global-control drivers, and timing (W_EN off with the WL, PRE after the driver turns off, SAEN ≥ 40 ps, slots ≥ 180 ps at 32 rows).
-- **Other classes:** the 16/64/128-row classes, word-line and bit-line straps, and the decoder/WL driver.
+- **Read development below 90 ps at 32 rows needs a circuit change, not layout.** Q/QB parasitics are mostly
+  latch-internal, and the bit line and SA_IN carry the rest. Candidates for a decision:
+  - a smaller latch (σ_os rises: 8/4/6 gives 16.4 mV, 6/3/4 gives 18.9 mV);
+  - an SA that keeps Q/QB off the bit line during development (a topology change);
+  - other device flavours.
+- **128-row precharge and write slot (decision):** a second precharge cell, a stronger write driver, or carry
+  120 ps / 240 ps in the controller budget.
+- **rd at SS lands in the next cycle (decision pending):** unchanged by stage 3c.
+- **Controller-side wiring (stage 4):**
+  - PREB joining and the M4 data lines;
+  - global-control drivers;
+  - timing: precharge after EN_loc falls (15–19 ps of overlap at SS/FS), EN_loc vs the WL lead (1 ps late at
+    SS/125 °C), separate read and write slots per class (table above).
+- **Other classes and straps:** 256/512 rows, word-line and bit-line straps, and the decoder/WL driver.
 
 ## Evidence
 
-[ASAP7_PERIPHERY_LAYOUT.json](../../data/ASAP7_PERIPHERY_LAYOUT.json) holds:
+[ASAP7_PERIPHERY_LAYOUT.json](../../data/ASAP7_PERIPHERY_LAYOUT.json) holds the stage-3b record at the top
+level and the stage-3c record under `stage_3c`. The stage-3c record has:
+- the decisions and rules;
+- the schematic calibration and the what-if bound;
+- the cell, slice and rebuild-identity checks;
+- the extracted C breakdowns, including stage 3b;
+- the 32-row attribution runs;
+- the per-class final points with their one-step-down failures, and the full grid;
+- the offset, the negative control, the schematic at the new sizes, and the code/tool hashes and commands.
+
+Three sets of runs used intermediate slices with the NAND2xp67/INVx1 enables, which the final code no longer
+builds:
+- the 32-row attribution runs (4-fin and 8-fin);
+- the W_EN-guard runs;
+- the first class grid.
+
+Their GDS/CDL hashes are recorded under `stage_3c.intermediate_slices`. The top-level stage-3b code hashes
+describe commit f0e57af.
+
+Stage-3c tools are `dev/asap7/{netcap,capscale,gdsxor,periph3c_evidence}.py` and `dev/asap7/postgrid.sh`. Its
+outputs stay under the ignored `outputs/asap7/periphery3c/`.
+
+The stage-3b record holds:
 - the user decisions;
 - the SA-load trip shifts;
 - per-PVT schematic and post-layout measures;
