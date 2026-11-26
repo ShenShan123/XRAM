@@ -763,8 +763,8 @@ def add_grid(b, bm: dict, left_trunks: dict, root: dict, macro_box: tuple, frame
 
 
 # V2.3.1: M6 straps over the widest halves' PRE bars.
-CONTROL_STRAP = dict(nets=('PRE',), min_cols=512, width=480., margin=400., min_fraction=.75, min_segment=1000.,
-                     offsets=(562.5, 500., 625., 437.5, 687.5))
+CONTROL_STRAP = dict(nets=('PRE',), min_cols=512, width=800., margin=400., min_fraction=.75, min_segment=1000.,
+                     offsets=(562.5, 500., 625., 437.5, 687.5), detour=dict(dy=1450., width=800.))
 
 
 def control_bar_straps(g: Grid, bm: dict) -> list[dict]:
@@ -778,10 +778,14 @@ def control_bar_straps(g: Grid, bm: dict) -> list[dict]:
     the precharge devices re-opened during the read (pre_exclusion) and the
     w_en edge dipped the bar before the write wordline (restore_once). M6 is
     free over the slot bands (the bank's M6 trunks sit in the controller
-    channel), so a 480 nm strap (below the 0.5 um wide-metal class) runs the
-    bar's length with an M4-M6 stack per slot at an in-slot x clear of the
-    M5 bitlines; it fails loud below `min_fraction` stacks or strapped
-    length. 256-column halves held the bar above 1.03 V and keep the bare bar.
+    channel), so an 800 nm strap runs the bar's length with an M4-M6 stack
+    per slot at an in-slot x clear of the M5 bitlines. The strap is in the
+    0.27 um wide-metal class; it stays under the 0.9 um parallel run that
+    class's spacing needs against the 10T tap jogs it ends at, and the
+    segments between those jogs leave the bare bar's 0.6 ohm per gap (a 480
+    nm strap left the 10T right far end at 0.889 V). It fails loud below
+    `min_fraction` stacks or strapped length. 256-column halves held the bar
+    above 1.03 V and keep the bare bar.
     """
     pitch = bm['core_pitch_nm']['column']
     width, half = CONTROL_STRAP['width'], CONTROL_STRAP['width'] / 2
@@ -850,9 +854,33 @@ def control_bar_straps(g: Grid, bm: dict) -> list[dict]:
                 placed = len(slots) - len(skipped)
                 if placed < CONTROL_STRAP['min_fraction'] * len(slots):
                     raise ValueError(f'{side} {net} strap at {y} nm: {placed}/{len(slots)} stacks; {skipped[:4]}')
+                # Between segments only the bare 140 nm bar carries the half's
+                # current: the 63 gaps of a 10T right half (its peripheral-tap
+                # M6 jogs) left a 142 mV gradient to the far end (0.888 V at
+                # FF -40 C) that a wider strap did not change. M7 (a far-end
+                # return) and M8 (a peripheral bus) sit over the bar there, so
+                # each gap is bridged on M6 above the jogs: two legs on the
+                # neighbouring segment ends and a run across, as wide as the
+                # strap; a blocked detour leaves its gap bare and is reported.
+                det = CONTROL_STRAP['detour']
+                yd, hd = y + det['dy'], det['width'] / 2
+                bridged, bare = 0, []
+                for (a0, a1), (b0, b1) in zip(segments, segments[1:]):
+                    xa0, xb1 = a1 - det['width'], b0 + det['width']
+                    if xa0 < a0 or xb1 > b1:
+                        bare.append(f'{a1:.0f}..{b0:.0f}:short')
+                        continue
+                    shape = (g.box(xa0, y + half, a1, yd + hd) + g.box(b0, y + half, xb1, yd + hd)
+                             + g.box(xa0, yd - hd, xb1, yd + hd)).merged()
+                    if not g.clear('m6', shape, net):
+                        bare.append(f'{a1:.0f}..{b0:.0f}:m6')
+                        continue
+                    g.draw('m6', shape, net)
+                    bridged += 1
                 out.append(dict(net=net, side=side, bar_y_nm=y, strap_nm=[x0, y - half, x1, y + half],
                                 segments=[[a, b2] for a, b2 in segments], covered=round(covered, 3),
-                                stacks=placed, slots=len(slots), skipped=skipped))
+                                stacks=placed, slots=len(slots), skipped=skipped,
+                                detours=bridged, bare_gaps=bare))
     return out
 
 

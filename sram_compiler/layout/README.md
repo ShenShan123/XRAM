@@ -203,8 +203,9 @@ cannot place three quarters of its taps is an error, not a skip; a half with
 at most three tap groups (the 36-column class probes) takes the height with
 the most clear sites and accepts one tap (`relaxed`), or keeps its trunk-end
 feed when no height clears a site. 512-column FakeRAM
-macros also strap each half's 140 nm M4 PRE bar with 480 nm of M6 stacked
-down in every slot (`control_bar_straps`), and their controller slices every
+macros also strap each half's 140 nm M4 PRE bar with 800 nm of M6 stacked
+down in every slot (`control_bar_straps`; where 10T peripheral-tap jogs cut
+the strap, each gap is bridged by an M6 detour above the jogs), and their controller slices every
 gate wider than 17 µm into parallel slices (`time_control.SLICE_CAP`): the
 single 108 µm PRE final stage fed its middle fingers' gates through its own
 comb and took 6 ns to turn the precharge off.
