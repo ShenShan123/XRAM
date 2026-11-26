@@ -764,7 +764,8 @@ def add_grid(b, bm: dict, left_trunks: dict, root: dict, macro_box: tuple, frame
 
 # V2.3.1: M6 straps over the widest halves' PRE bars.
 CONTROL_STRAP = dict(nets=('PRE',), min_cols=512, width=800., margin=400., min_fraction=.75, min_segment=1000.,
-                     offsets=(562.5, 500., 625., 437.5, 687.5), detour=dict(dy=1450., width=800.))
+                     offsets=(562.5, 500., 625., 437.5, 687.5), detour=dict(dy=1450., width=800.),
+                     crossing_widths=(800., 480., 300.))
 
 
 def control_bar_straps(g: Grid, bm: dict) -> list[dict]:
@@ -877,10 +878,36 @@ def control_bar_straps(g: Grid, bm: dict) -> list[dict]:
                         continue
                     g.draw('m6', shape, net)
                     bridged += 1
+                crossing = None
+                if side == 'left':
+                    # The left bar reaches its M6 trunk beside the right half
+                    # through the bank's 145 nm M6 channel crossing (132 um,
+                    # about 180 ohm): with the bar strapped it held the whole
+                    # left half 116 mV below the controller pin. Strap the
+                    # crossing as wide as its neighbours allow; it merges with
+                    # the crossing and the trunk pad (same net).
+                    # The strap starts inside the channel: the bank's M6 supply
+                    # trunks stand just left of it, over the bar's last 2 um.
+                    tx = bm['control_trunks_nm'][net]
+                    xc0 = bm['controller_channel_nm'][0] + 100.
+                    xc1 = tx + PAD[6][0] / 2
+                    # The bank's crossing and trunk pad are this net's metal the
+                    # grid did not draw: pass them as the clearance target.
+                    near = g.local('m6', xc0, y - 200., xc1, y + 200.)
+                    own = near.interacting(g.box(xc0 + 1000., y - 2.5, xc0 + 1005., y + 2.5)
+                                           + g.box(tx - 2.5, y - 2.5, tx + 2.5, y + 2.5))
+                    for w in CONTROL_STRAP['crossing_widths']:
+                        shape = g.box(xc0, y - w / 2, xc1, y + w / 2)
+                        if not own.is_empty() and g.clear('m6', shape, net, own):
+                            g.draw('m6', shape, net)
+                            crossing = w
+                            break
+                    if crossing is None:
+                        g.skip(f'{net} channel crossing strap')
                 out.append(dict(net=net, side=side, bar_y_nm=y, strap_nm=[x0, y - half, x1, y + half],
                                 segments=[[a, b2] for a, b2 in segments], covered=round(covered, 3),
                                 stacks=placed, slots=len(slots), skipped=skipped,
-                                detours=bridged, bare_gaps=bare))
+                                detours=bridged, bare_gaps=bare, crossing_width_nm=crossing))
     return out
 
 
