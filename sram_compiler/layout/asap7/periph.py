@@ -18,6 +18,8 @@ gates, SDT over the active part, gate contacts as LIG + V0 away from adjacent LI
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 from .lib import CPP, FIN_PITCH, FIN_W, GATE_W, Builder
 
 ROW_H = 270.0
@@ -498,6 +500,7 @@ def make_wd_pair(ly, stdcell_gds, name: str | None = None, fingers: int = WD_FIN
 T1, T2, T3, T4 = (39.0, 57.0), (75.0, 93.0), (111.0, 129.0), (147.0, 165.0)
 TP = (211.0, 229.0)           # P-region track (V0 + V1 stacked on the P LISD)
 OUTSTAGE_W = 1188.0           # DFFLQNx3 (row A) / DECAPx10 (row B)
+OUT_FLAVOUR = 'SL'            # Vt flavour of the output stage (INVxp33 x2, DFFLQNx3): stage 3d, rd at SS
 SA_X0 = OUTSTAGE_W + 162.0    # SA origin (after the INVxp33)
 SA_W = 9 * CPP                # 486
 # M3 x (SA-local): global SAEN / PREB (equalizer) / ISO lines, pair jumpers N1 (n1), X1 (row A OUT -> row B GIN),
@@ -610,7 +613,13 @@ def _sa_row(b: Builder, r: RowView, x0: float, eq: bool, x_out: float, x_gin: fl
     q.via('v2', x_gin, yt4)
 
 
-def make_sa_pair(ly, stdcell_gds, name: str = 'ASAP7_SA_DFF_PAIR') -> Builder:
+def flavour_gds(stdcell_gds, flavour: str):
+    """The asap7sc7p5t_28 GDS of Vt `flavour` (R, L, SL) next to the R file."""
+    p = Path(stdcell_gds)
+    return p.with_name(p.name.replace('_R_', f'_{flavour}_'))
+
+
+def make_sa_pair(ly, stdcell_gds, name: str = 'ASAP7_SA_DFF_PAIR', out_flavour: str = OUT_FLAVOUR) -> Builder:
     """SENSEAMP + 2-fin equalizer + output stage for one column pair (two rows, pair frame).
 
     Row A: DFFLQNx3 mirrored (CLK = SAEN and D = dq face the SA, QN = rd at the outer edge; x3 for the
@@ -618,10 +627,12 @@ def make_sa_pair(ly, stdcell_gds, name: str = 'ASAP7_SA_DFF_PAIR') -> Builder:
     Row B: DECAPx10, INVxp33 (QB -> dqb, load match), SA half with QB as OUT.
     Ports: SA_IN on row A's T1 and SA_INB on row B's T1 (right edge, matching the mux EXIT_M2 track);
     SAEN, ISO, PREB on M3 lines; rd on an M3 stub over the DFF QN pin (RD_M3).
+    out_flavour: Vt flavour of the output stage (INVxp33 x2, DFFLQNx3), R / L / SL; the DECAP stays R.
     """
     from .lib import import_cell
-    cells = {k: import_cell(ly, stdcell_gds, f'{k}_ASAP7_75t_R')
-             for k in ('DFFLQNx3', 'DECAPx10', 'INVxp33')}
+    cells = {'DECAPx10': import_cell(ly, stdcell_gds, 'DECAPx10_ASAP7_75t_R')}
+    cells.update({k: import_cell(ly, flavour_gds(stdcell_gds, out_flavour), f'{k}_ASAP7_75t_{out_flavour}')
+                  for k in ('DFFLQNx3', 'INVxp33')})
     b = Builder(ly, name)
     ra, rb = RowView(b, 0.0, False), RowView(b, ROW_H, True)
     for r in (ra, rb):

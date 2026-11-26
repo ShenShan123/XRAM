@@ -1,4 +1,4 @@
-# ASAP7 read/write periphery: schematic and layout (FreePDK45 → ASAP7 transfer, stages 3b–3c)
+# ASAP7 read/write periphery: schematic and layout (FreePDK45 → ASAP7 transfer, stages 3b–3d)
 
 Stage 3b completes the column periphery of one 2:1-mux column pair:
 - schematic in ASAP7 fins, checked in FineSim slices;
@@ -8,6 +8,11 @@ Stage 3b completes the column periphery of one 2:1-mux column pair:
 [Stage 3c](#stage-3c-compact-sense-amp-8-fin-write-driver-row-classes) replaces the sense-amp layout and the
 write driver, and lays out and extracts the 16-, 64- and 128-row classes on the same slot. The stage-3b
 sections below are kept as that stage's record; where they differ, stage 3c is the current design.
+
+[Stage 3d](#stage-3d-sense-amp-topology-study-accepted-128-row-timing-slvt-output-stage) closes the stage-3c
+decisions: a gate-input sense amp is rejected at the offset level (the ISO latch stays), the 128-row timing is
+accepted, and the output stage (INVxp33 ×2, DFFLQNx3) becomes SLVT for the rd timing at SS. The slot with the
+SLVT output stage is the current design.
 
 It builds on the [122 cell](BITCELL_LAYOUT_ASAP7.md) and the
 [stage-3a sizing](PERIPHERY_SIZING_ASAP7.md).
@@ -289,27 +294,113 @@ The 6-fin precharge cell is full. Two ways to shorten the precharge, neither tak
 The 16-row class uses the same slot. Its periphery (4.48 µm) is 2.6× the array length (1.73 µm). A lighter
 16-row variant, such as a 4-fin driver, was not built or tested.
 
+## Stage 3d: sense-amp topology study, accepted 128-row timing, SLVT output stage
+
+The user decided the three stage-3c open items: change the sense-amp topology to one that keeps Q/QB off the
+bit line during development; accept the 128-row 120 ps precharge and 240 ps write slot in the controller
+budget; improve the rd timing at SS. Stage 3c was committed (74133e3) before these changes, so its hashes stay
+traceable.
+
+### Gate-input sense amplifier: rejected at the offset level
+
+The candidate is a StrongARM-style latched comparator: an NMOS input pair with its gates on SA_IN/SA_INB and
+a SAEN tail, cross-coupled NMOS on the input drains, cross-coupled PMOS, a PMOS reset of Q, QB and the drain
+nodes on PREB, and the equalizer. Q/QB never connect to the bit line, so the bit line would lose the pass
+device, Q/QB and most of SA_IN, and ISO would disappear.
+
+Its offset was measured by the stage-3a method (`dev/asap7/sa_offset2.py`: one-device 10 mV gate-offset trip
+sensitivities, σVt = 30 mV/√nfin, inputs at VDD − 50 mV ± dV/2, six PVT points):
+
+| Input / latch N / latch P / tail fins | σ_os over PVT | Worst-PVT 6σ |
+|---|---|---|
+| 4 / 4 / 4 / 8 | 34.0–42.1 mV | 252 mV |
+| 6 / 4 / 4 / 8 | 28.3–41.3 mV | 248 mV |
+| 8 / 2 / 2 / 8 | 37.7–54.8 mV | 329 mV |
+| 8 / 4 / 4 / 4 | 27.1–30.7 mV | 184 mV |
+| 8 / 4 / 4 / 8 | 26.9–38.2 mV | 229 mV |
+| 12 / 4 / 4 / 12 | 27.4–37.9 mV | 227 mV |
+| 8 / 8 / 8 / 8 | 25.3–27.3 mV | 164 mV |
+| 12 / 8 / 4 / 12 | 20.0–32.2 mV | 193 mV |
+| 16 / 8 / 8 / 16 | 24.3–31.6 mV | 190 mV |
+| ISO latch 8 / 4 / 6 (stage 3a, current) | 16.4 mV | 98 mV |
+
+The input pair's sensitivity is ±1.0, as expected. The latch NMOS pair's is 1.2–1.8: with the bit-line common
+mode near VDD the input pair has a first-stage gain below 1, so the latch mismatch is amplified instead of
+attenuated. No size reaches the ISO latch's 16.4 mV; none is below 23.7 mV at SS/−40. Resolution is fast
+(17–34 ps) but not the limit.
+
+The gain available to this topology is bounded by the stage-3c what-if (every Q/QB parasitic removed): the
+32-row read-0 split at SS/−40 is 93 / 113 / 132 mV at 60 / 70 / 80 ps (1.94 mV/ps). A gate-input SA needs
+≥ 142 mV there (≥ 164 mV at its worst PVT for the best size), that is 85–96 ps before its own input-gate load,
+against the ISO latch's 90 ps floor. Realistic sizes (6σ 160–230 mV) land at 95–130 ps. Decision: keep the
+stage-3c ISO latch; the gate-input SA was not laid out.
+
+### 128-row timing: accepted
+
+The 128-row class keeps T_dev 160 ps, precharge 120 ps, read slot 250 ps and write slot 240 ps. They are
+carried in the controller budget; no second precharge cell and no stronger write driver.
+
+### SLVT output stage for rd at SS
+
+Target: rd settled at the 90 % level before the next access starts. After the SAEN fall the budget is
+slot − SAEN fall + precharge: 90 ps at 16 and 32 rows, 100 ps at 64, 150 ps at 128. The stage-3c RVT output
+stage reached 90 % 137–161 ps after the SAEN fall at SS/125 °C.
+
+Schematic (`dev/asap7/dff_flavour.py`: INVxp33 → DFFLQNx3 of one Vt flavour, rd into 5 fF, CLK 50 % fall →
+rd 90 %): R 82 / L 62 / SL 53 ps at SS/125 °C, R 72 / L 54 / SL 44 ps at SS/−40 °C. With the data stepping
+30 ps before the clock the R flop misses the first capture at SS/−40 °C; L and SL do not.
+
+Layout: `periph.OUT_FLAVOUR = 'SL'`; `out_flavour` is an appended optional argument of `make_sa_pair`,
+`make_slot`, `slot_netlist`, `build_slice`, `library_cdl` and `slice_netlist` (`--out-flavour R|L|SL`). Only
+the two INVxp33 and the DFFLQNx3 change (library SL cells carry the slvt marker, layer 97); the DECAP and every
+custom device stay RVT. The SA + output pair cell and the 32- and 128-row slices pass flat DRC 0 / LVS CORRECT
+and extract. The `R` rebuild is XOR-identical to the stage-3c slice; the default build is identical to the
+explicit SL build. The 16- and 64-row slices were not rebuilt (same slot; the rd path is identical at 32 and
+128 rows), and the extracted SA offset was not rerun (the SA and its load geometry are unchanged).
+
+Post-layout at the stage-3c final points (SAEN 40 ps), every PVT passes, and the 150-ps early-valid window
+now holds at SS as well:
+
+| SAEN fall → rd 90 % (reads 1–3) | Stage 3c, RVT | Stage 3d, SLVT |
+|---|---|---|
+| TT/25 °C | 93–99 ps | 64–65 ps |
+| SS/−40 °C | 129–146 ps | 77 ps |
+| SS/125 °C | 137–161 ps | 90–94 ps |
+| FS/125 °C | 117–137 ps | 79–82 ps |
+| SF/−40 °C | 109–110 ps | 64–65 ps |
+| FF/125 °C | 73–76 ps | 59–61 ps |
+
+The 128-row slice gives the same numbers. Against the budget, 64 and 128 rows are inside; 16 and 32 rows are
+0–4 ps late at the 90 % level at SS/125 °C (the 50 % level is at 67–74 ps). With SAEN high for 30 ps the SL
+slot passes every PVT at 32 rows (the RVT slot failed this at SS/125 °C in stage 3c) and the 16/32-row budget
+becomes 100 ps; this is measured only, the 40 ps rule stays until the controller sets it.
+
 ## Open items
 
-- **Read development below 90 ps at 32 rows needs a circuit change, not layout.** Q/QB parasitics are mostly
-  latch-internal, and the bit line and SA_IN carry the rest. Candidates for a decision:
-  - a smaller latch (σ_os rises: 8/4/6 gives 16.4 mV, 6/3/4 gives 18.9 mV);
-  - an SA that keeps Q/QB off the bit line during development (a topology change);
-  - other device flavours.
-- **128-row precharge and write slot (decision):** a second precharge cell, a stronger write driver, or carry
-  120 ps / 240 ps in the controller budget.
-- **rd at SS lands in the next cycle (decision pending):** unchanged by stage 3c.
-- **Controller-side wiring (stage 4):**
+- **Controller-side wiring and timing (later stages):**
   - PREB joining and the M4 data lines;
   - global-control drivers;
   - timing: precharge after EN_loc falls (15–19 ps of overlap at SS/FS), EN_loc vs the WL lead (1 ps late at
-    SS/125 °C), separate read and write slots per class (table above).
-- **Other classes and straps:** 256/512 rows, word-line and bit-line straps, and the decoder/WL driver.
+    SS/125 °C), separate read and write slots per class, the SAEN width (30 or 40 ps) and the 0–4 ps rd
+    budget at 16/32 rows.
+- **Other classes and straps:** 256/512 rows, word-line and bit-line straps.
+- **Stage 4 order (user):** row decoder and word-line drivers first, then TIME_CONTROL with the replica column.
 
 ## Evidence
 
 [ASAP7_PERIPHERY_LAYOUT.json](../../data/ASAP7_PERIPHERY_LAYOUT.json) holds the stage-3b record at the top
-level and the stage-3c record under `stage_3c`. The stage-3c record has:
+level, the stage-3c record under `stage_3c` and the stage-3d record under `stage_3d`. The stage-3d record has:
+- the user decisions;
+- the gate-input SA offset table (54 size × PVT points, sensitivities, resolution) and the what-if bound;
+- the accepted 128-row timing;
+- the DFF flavour table, the SL cell/slice checks and hashes, the identity checks, the 32- and 128-row
+  post-layout results with the stage-3c RVT reference, the SAEN 30 ps run, and the code/tool hashes and
+  commands.
+
+Stage-3d tools are `dev/asap7/{sa_offset2,dff_flavour,periph3d_evidence}.py`; outputs stay under the ignored
+`outputs/asap7/periphery3d/`.
+
+The stage-3c record has:
 - the decisions and rules;
 - the schematic calibration and the what-if bound;
 - the cell, slice and rebuild-identity checks;

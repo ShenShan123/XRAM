@@ -8,7 +8,9 @@ the [122 cell](BITCELL_SIZING_ASAP7.md) and its
 Stage 3b ([PERIPHERY_LAYOUT_ASAP7.md](PERIPHERY_LAYOUT_ASAP7.md)) supersedes the 32-row sizes and
 timing below: SEL-gated write drivers, a per-bit output DFF, an SA equalizer, 6-fin precharge and
 post-layout T_dev 90 ps (schematic 60 ps). Stage 3c lays out and extracts the 16/64/128-row classes, with
-8-fin write-driver stacks, and supersedes the class estimates below. This record is kept as the stage-3a evidence.
+8-fin write-driver stacks, and supersedes the class estimates below. Stage 3d keeps this sense amp (a
+gate-input SA was evaluated and rejected, see below) and makes the output stage SLVT. This record is kept as
+the stage-3a evidence.
 
 Everything here comes from FineSim schematic slices driven by ideal PWL
 controls. TIME_CONTROL is stage 4, so no clock, period or macro waveform is
@@ -40,6 +42,13 @@ assumption σVt = 30 mV/√nfin. The latch NMOS pair dominates
 | **8 / 4 / 6** (chosen) | **16.4 mV** | **98 mV** |
 
 The read target is therefore **ΔV_req = 100 mV** at the sense-amp inputs.
+
+*Stage 3d check of a gate-input SA* (`dev/asap7/sa_offset2.py`, same method): a StrongARM-style latched
+comparator with the bit lines on an NMOS input pair gives σ_os 20–55 mV over nine sizes (4/4/4/8 to
+16/8/8/16 input/latch-N/latch-P/tail fins) and six PVT points; the best size by worst PVT is 8/8/8/8 at
+27.3 mV (6σ 164 mV). The bit-line common mode near VDD gives the input pair a first-stage gain below 1, so
+the latch mismatch is amplified (sensitivity 1.2–1.8). Its larger split rule costs more development time
+than the removed Q/QB load saves ([record](PERIPHERY_LAYOUT_ASAP7.md#stage-3d-sense-amp-topology-study-accepted-128-row-timing-slvt-output-stage)).
 
 **Column slice** (`dev/asap7/colslice.py`):
 - **Array part:** one 2:1 mux pair of N-row columns with the stage-2 wire RC
