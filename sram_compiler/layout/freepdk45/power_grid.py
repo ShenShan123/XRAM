@@ -826,12 +826,18 @@ def control_bar_straps(g: Grid, bm: dict) -> list[dict]:
                 pad = PAD[6][0] / 2
                 def strapped(x):
                     return any(a + pad <= x <= b2 - pad for a, b2 in segments)
+                # Stack sites: the preferred in-slot offsets first (between the
+                # 6T bitline stacks), then a 62.5 nm scan of the slot (10T
+                # bitlines and the peripheral-tap jogs sit elsewhere); the
+                # stack's own pad checks keep the M5 spacing.
+                scan = [k * 62.5 for k in range(int(300 / 62.5), int((2 * pitch - 300) / 62.5) + 1)]
+                offsets = list(CONTROL_STRAP['offsets']) + [dx for dx in scan if dx not in CONTROL_STRAP['offsets']]
                 slots = [c for c in range(0, bm['cols'] // 2, 2)
                          if x0 + half <= origin + c * pitch + CONTROL_STRAP['offsets'][0] <= x1 - half]
                 skipped = []
                 for c in slots:
                     reasons = []
-                    for dx in CONTROL_STRAP['offsets']:
+                    for dx in offsets:
                         x = origin + c * pitch + dx
                         if not strapped(x):
                             reasons.append(f'{dx:.0f}:gap')
@@ -840,7 +846,7 @@ def control_bar_straps(g: Grid, bm: dict) -> list[dict]:
                             break
                         reasons.append(f'{dx:.0f}:{g.why}')
                     else:
-                        skipped.append(f'slot {c // 2}: ' + ' '.join(reasons))
+                        skipped.append(f'slot {c // 2}: ' + ' '.join(reasons[:8]))
                 placed = len(slots) - len(skipped)
                 if placed < CONTROL_STRAP['min_fraction'] * len(slots):
                     raise ValueError(f'{side} {net} strap at {y} nm: {placed}/{len(slots)} stacks; {skipped[:4]}')
