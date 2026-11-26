@@ -106,13 +106,19 @@ def _slices(library,component,limit):
     return result
 
 
-def _corner_inventory(library,component,width,exclude,completion_source_order: bool=False):
+def _corner_inventory(library,component,width,exclude,completion_source_order: bool=False,
+                      slice_cap: Optional[float]=None):
     inventory=[]
+    # slice_cap (V2.3.1, 512-column FakeRAM macros): any gate wider than it is
+    # also split into parallel slices. The 568-finger PRE final stage laid out
+    # as one 108 um cell drove its middle fingers' gates through the cell's own
+    # poly/M1 comb, which took 5 ns to discharge (32x512 FF -40 C: PRE-off
+    # edge 6 ns, far bar ends still charging when the wordline rose).
+    cap=width-600 if slice_cap is None else min(width-600,slice_cap)
     for p,c,m in units(component):
         if p.startswith(tuple(exclude)):continue
         v=library.build(c)
-        limit=width-600
-        inventory.extend([(p,v,m)] if v.width_nm<=limit else [(p,s,m) for s in _slices(library,c,limit)])
+        inventory.extend([(p,v,m)] if v.width_nm<=cap else [(p,s,m) for s in _slices(library,c,cap)])
     if completion_source_order:return inventory
     # A completion gate is emitted after both timers in the schematic. Keep
     # it beside its own observer and delay in placement, so a chain does not
@@ -151,6 +157,7 @@ WELL_SPACE=225.      # Well.2: lane well gap to a neighbouring row's decoder wel
 ACCESS_GAP=300.      # lane pin access (M4 landing, M5 above) or tap wire to a decoder conductor edge
 BAND_FILL=1.0        # cell area / band area above which optional gates move to the lanes
 CENTRE_TALL=False    # route centre frames below 80 um with the tall-frame order (long nets first)
+SLICE_CAP=17000.     # 512-column FakeRAM controllers: widest single gate cell (nm); wider gates split into slices
 # Enable-line driver chains (gate and buffer) keep their own band rows. A held
 # enable output whose driver shares a row rail with another chain's buffer lifts
 # when that buffer switches: post-layout, s_en rose 0.205 V at 64x64 FF -40 C as
@@ -685,7 +692,7 @@ def make_control(layout: pya.Layout,component: Component,width: float=32500.,exc
                  obstacles: Optional[list[tuple[str,float,float,float,float,Optional[str]]]]=None,
                  escapes: tuple[str,...]=(),compact_registers: bool=False,
                  share_completion: bool=False,completion_source_order: bool=False,
-                 short_self_timed: bool=False) -> CellView:
+                 short_self_timed: bool=False,slice_cap: Optional[float]=None) -> CellView:
     """Place and route TIME_CONTROL from its frozen source units.
 
     exclude lists unit-path prefixes that another physical block places, such
@@ -709,6 +716,9 @@ def make_control(layout: pya.Layout,component: Component,width: float=32500.,exc
     owner permits access by that net; None blocks every net. pin_plan values
     may then be lists of accesses to one net.
 
+    slice_cap (nm) also splits corner gates wider than it into parallel
+    slices (512-column FakeRAM controllers, see _corner_inventory).
+
     escapes lists macro input nets whose first access (a register D landing or
     a gate access) is lifted to M10 before routing. The router only sees the
     stack as the net's own fixed metal; the parent draws M10 to the macro edge
@@ -720,7 +730,7 @@ def make_control(layout: pya.Layout,component: Component,width: float=32500.,exc
     library=StandardLibrary(layout,compact_registers=compact_registers,native_delays=native_delays)
     b=Builder(layout,('TIME_CONTROL_CORNER_' if corner else 'TIME_CONTROL_LOGIC_' if exclude else 'TIME_CONTROL_STD_')+component.identity[:12])
     if corner:
-        inventory=_corner_inventory(library,component,width,exclude,completion_source_order)
+        inventory=_corner_inventory(library,component,width,exclude,completion_source_order,slice_cap)
     else:
         inventory=[(p,library.build(c),m) for p,c,m in units(component) if not p.startswith(tuple(exclude))]
     inventory.sort(key=lambda item:item[1].standard_family!='DFF')

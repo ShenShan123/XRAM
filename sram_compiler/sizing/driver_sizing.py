@@ -385,7 +385,7 @@ def _shared_control_cell(options: dict, cell_type: str) -> bool:
 
 # Revision of the FakeRAM macro topology in the sizing identity: per-bit
 # output latch on its group's s_en, an output buffer, select-gated writes.
-FAKERAM_REVISION = 'fakeram-v2.3.1-latch-buffer'
+FAKERAM_REVISION = 'fakeram-v2.3.1-write-clear'
 
 
 def _interface(options: dict, mux: bool, compact_control: bool, access_speedup: bool) -> str:

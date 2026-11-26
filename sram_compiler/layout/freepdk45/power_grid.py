@@ -103,15 +103,17 @@ class Grid:
             self.own[(net, layer)] = (self.own.get((net, layer), pya.Region()) + shape).merged()
 
     def stack(self, net: str, x: float, y: float, low: int, high: int, xmax: float | None = None,
-              shift: tuple[int, float] | None = None) -> bool:
+              shift: tuple[int, float] | None = None, grid: float = 5.) -> bool:
         """Single-cut stack from metal `low` (existing net metal at the point) to `high`.
 
         With `xmax`, pads wider than the landing shift left so no new metal
         passes the macro edge; every cut stays inside both of its pads. With
         `shift` = (metal, dx), the pads and cuts from that metal up sit dx
-        from x (|dx| at most half the pad-minus-cut width below it).
+        from x (|dx| at most half the pad-minus-cut width below it). `grid`
+        rounds the centre (2.5 nm for a landing on a 2.5 nm-grid bar: a
+        140 nm cut on a 140 nm bar needs the exact centre).
         """
-        x, y = round(x / 5) * 5., round(y / 5) * 5.
+        x, y = round(x / grid) * grid, round(y / grid) * grid
         base = self.at(f'm{low}', x, y)
         if base.is_empty():
             return False
@@ -755,11 +757,101 @@ def add_grid(b, bm: dict, left_trunks: dict, root: dict, macro_box: tuple, frame
         rails = [feed['rail_y_nm'] for feed in bm['write_vss_feeds'] if feed['rail_y_nm'] not in bused]
         if rails:
             report['write_vss_buses'] = write_vss_bus(g, bm, rails, left, right)
+    if bm['cols'] >= CONTROL_STRAP['min_cols']:
+        report['control_bar_straps'] = control_bar_straps(g, bm)
     return report
 
 
+# V2.3.1: M6 straps over the widest halves' PRE bars.
+CONTROL_STRAP = dict(nets=('PRE',), min_cols=512, width=480., margin=400., min_fraction=.75, min_segment=1000.,
+                     offsets=(562.5, 500., 625., 437.5, 687.5))
+
+
+def control_bar_straps(g: Grid, bm: dict) -> list[dict]:
+    """Strap each half's PRE bar with M6 stitched down to it in every slot.
+
+    A half's control bar is one 140 nm M4 line through its slots (288 um and
+    about 1 kohm at 256 columns per half). With the wordline on, every
+    bitline's discharge couples into the precharge gates along the bar, and
+    on 32x512 at FF -40 C the far end drooped to 0.70 V (near-centre 0.79 V)
+    against the 0.88 V device-off level while the controller held 0.89 V, so
+    the precharge devices re-opened during the read (pre_exclusion) and the
+    w_en edge dipped the bar before the write wordline (restore_once). M6 is
+    free over the slot bands (the bank's M6 trunks sit in the controller
+    channel), so a 480 nm strap (below the 0.5 um wide-metal class) runs the
+    bar's length with an M4-M6 stack per slot at an in-slot x clear of the
+    M5 bitlines; it fails loud below `min_fraction` stacks or strapped
+    length. 256-column halves held the bar above 1.03 V and keep the bare bar.
+    """
+    pitch = bm['core_pitch_nm']['column']
+    width, half = CONTROL_STRAP['width'], CONTROL_STRAP['width'] / 2
+    nm = g.b.ly.dbu * 1000
+    out = []
+    for net in CONTROL_STRAP['nets']:
+        for y in bm['control_bars_nm'][net]:
+            for side, origin in (('left', 0.), ('right', bm['array_origin_nm'][0])):
+                span = origin + bm['cols'] // 2 * pitch
+                bars = g.local('m4', origin - 1000., y - 70., span + 2000., y + 70.)
+                bars = [q.bbox() for q in bars.each() if q.bbox().width() * nm > 10 * pitch
+                        and abs((q.bbox().top + q.bbox().bottom) / 2 * nm - y) < 100.]
+                if len(bars) != 1:
+                    raise ValueError(f'{side} {net} bar at {y} nm: expected one M4 bar, found {len(bars)}')
+                bar = bars[0]
+                # The strap covers the half's columns only: the bar's stub into
+                # the controller channel meets its own M6 trunk pad and the
+                # bank's M6 supply trunks. It runs in segments between the M6
+                # already crossing the band (10T peripheral-bus taps jog on M6
+                # past the bar every fourth column).
+                x0 = max(bar.left * nm, origin) + CONTROL_STRAP['margin']
+                x1 = min(bar.right * nm, span) - CONTROL_STRAP['margin']
+                gap = SPACE[6] + 5.
+                band = g.local('m6', x0 - gap, y - half - gap, x1 + gap, y + half + gap)
+                blockers = sorted((q.bbox().left * nm - gap, q.bbox().right * nm + gap) for q in band.each())
+                segments, start = [], x0
+                for bl, br in blockers:
+                    if br <= x0 or bl >= x1:
+                        continue
+                    if bl - start >= CONTROL_STRAP['min_segment']:
+                        segments.append((start, bl))
+                    start = max(start, br)
+                if x1 - start >= CONTROL_STRAP['min_segment']:
+                    segments.append((start, x1))
+                covered = sum(b - a for a, b in segments) / (x1 - x0)
+                if covered < CONTROL_STRAP['min_fraction']:
+                    raise ValueError(f'{side} {net} M6 strap at {y} nm covers {covered:.0%} of the bar: '
+                                     f'{len(blockers)} M6 blockers, first {blockers[:3]}')
+                for a, b2 in segments:
+                    if not g.strap(net, a, y - half, b2, y + half, 'm6'):
+                        raise ValueError(f'Blocked {side} {net} M6 strap segment {a:.0f}..{b2:.0f} at {y} nm')
+                pad = PAD[6][0] / 2
+                def strapped(x):
+                    return any(a + pad <= x <= b2 - pad for a, b2 in segments)
+                slots = [c for c in range(0, bm['cols'] // 2, 2)
+                         if x0 + half <= origin + c * pitch + CONTROL_STRAP['offsets'][0] <= x1 - half]
+                skipped = []
+                for c in slots:
+                    reasons = []
+                    for dx in CONTROL_STRAP['offsets']:
+                        x = origin + c * pitch + dx
+                        if not strapped(x):
+                            reasons.append(f'{dx:.0f}:gap')
+                            continue
+                        if g.stack(net, x, y, 4, 6, grid=2.5):
+                            break
+                        reasons.append(f'{dx:.0f}:{g.why}')
+                    else:
+                        skipped.append(f'slot {c // 2}: ' + ' '.join(reasons))
+                placed = len(slots) - len(skipped)
+                if placed < CONTROL_STRAP['min_fraction'] * len(slots):
+                    raise ValueError(f'{side} {net} strap at {y} nm: {placed}/{len(slots)} stacks; {skipped[:4]}')
+                out.append(dict(net=net, side=side, bar_y_nm=y, strap_nm=[x0, y - half, x1, y + half],
+                                segments=[[a, b2] for a, b2 in segments], covered=round(covered, 3),
+                                stacks=placed, slots=len(slots), skipped=skipped))
+    return out
+
+
 # V2.3.1 FakeRAM: M9 VSS buses over each half's write-slot VSS bars.
-WRITE_BUS = dict(width=1400., tap_columns=8, first_x=1000., min_fraction=.75,
+WRITE_BUS = dict(width=1400., tap_columns=8, first_x=1000., min_fraction=.75, narrow_sites=3,
                  offsets=(1000., 1125., 875., 1250., 1375.), search=3500., step=100.)
 
 
@@ -867,8 +959,15 @@ def write_vss_bus(g: Grid, bm: dict, rails: list[float], left: dict, right: dict
                                  for slot in range(WRITE_BUS['tap_columns'] // 2) for dx in WRITE_BUS['offsets'])
                      if x0 + 400. <= x <= x1 - 400. and x < origin + bm['cols'] // 2 * pitch]
                  for c in cols}
-        need = WRITE_BUS['min_fraction'] * len(cols)
+        # A narrow half (at most `narrow_sites` tap groups: the 36-column class
+        # probes) takes the height with the most clear sites and accepts a
+        # single placed tap, or keeps its trunk-end feed when no height
+        # clears: its bars are short enough (nine slots, about 30 ohm) that
+        # the bounce stays bounded.
+        narrow = len(cols) <= WRITE_BUS['narrow_sites']
         for y in sorted(rails):
+            need = WRITE_BUS['min_fraction'] * len(cols)
+            best = None
             # Candidates in order: a new bus on the rail, new buses at
             # +-100 nm steps, then an existing M9 VSS run spanning the half
             # within reach (a 10T peripheral bus: the 10T right half has no
@@ -889,11 +988,20 @@ def write_vss_bus(g: Grid, bm: dict, rails: list[float], left: dict, right: dict
                     if not (g.local('m9', x0, bus_y - half - SPACE[9], x1, bus_y + half + SPACE[9]) & keep).is_empty() \
                             or not g.clear('m9', bus, 'VSS'):
                         continue
-                if sum(any(_write_tap_clear(g, x, y, bus_y) for x in xs) for xs in sites.values()) >= need:
+                clear = sum(any(_write_tap_clear(g, x, y, bus_y) for x in xs) for xs in sites.values())
+                if clear >= need:
                     break
+                if clear and (best is None or clear > best[0]):
+                    best = (clear, bus_y, shared)
             else:
-                raise ValueError(f'{side} write VSS bus for the {y} nm rail: no M9 height within '
-                                 f'{WRITE_BUS["search"]:.0f} nm clears the M7-M9 pads at {need:.0f} tap sites')
+                if not narrow:
+                    raise ValueError(f'{side} write VSS bus for the {y} nm rail: no M9 height within '
+                                     f'{WRITE_BUS["search"]:.0f} nm clears the M7-M9 pads at {need:.0f} tap sites')
+                if best is None:
+                    joins.append(dict(side=side, rail_y_nm=y, skipped='narrow half: no M9 height clears a tap '
+                                                                      'site; trunk-end feed kept'))
+                    continue
+                _, bus_y, shared = best
             if not shared and not g.strap('VSS', x0, bus_y - half, x1, bus_y + half):
                 raise ValueError(f'Blocked {side} write VSS bus at {bus_y} nm')
             skipped = []
@@ -906,12 +1014,12 @@ def write_vss_bus(g: Grid, bm: dict, rails: list[float], left: dict, right: dict
                 else:
                     skipped.append(f'column {c}: ' + ' '.join(reasons[:6]))
             placed = len(cols) - len(skipped)
-            if placed < need:
+            if placed < (1 if narrow else need):
                 raise ValueError(f'{side} write VSS bus at {bus_y} nm for the {y} nm rail: '
                                  f'{placed}/{len(cols)} taps; {skipped[:4]}')
             joins.append(dict(side=side, rail_y_nm=y, bus_y_nm=bus_y, shared_run=shared,
                               bus_nm=None if shared else [x0, bus_y - half, x1, bus_y + half],
-                              taps=placed, sites=len(cols), skipped=skipped))
+                              taps=placed, sites=len(cols), relaxed=placed < need, skipped=skipped))
     return joins
 
 

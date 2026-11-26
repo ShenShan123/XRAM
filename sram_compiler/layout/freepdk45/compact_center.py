@@ -22,7 +22,7 @@ from .dense_slots import make_register_slot, make_register_latch_slot
 from .compact_slots import GEOMETRY, WIDTH as SLOT_W
 from .compact_bank import build as build_bank, excluded_instances
 from .lib import Builder, new_layout, pya, u
-from .time_control import make_control, units, centre_lanes_used, _centre_policy, _area_frame
+from .time_control import make_control, units, centre_lanes_used, _centre_policy, _area_frame, SLICE_CAP
 from . import macro_control
 from .macro_control import Planner, bank_conductor, snap, GRID
 from .power_grid import add_grid
@@ -44,6 +44,7 @@ REG_GAP = 0.                       # register band abuts the write band on their
 REG_GAPS = (0.,) + tuple(300. + 100. * k for k in range(21))
 FRAME_X = 35.
 RETURN_SPACE = 800.
+SLICE_CAP_MIN_COLS = 512         # V2.3.1: slice the FakeRAM controller's widest gates (time_control.SLICE_CAP)
 LANE_SAVING = 1000.                # least width the decoder lanes must save to be used
 ROUTE_SLACK = 400.                 # band height a minimum-width frame keeps beyond its placement fit
 FRAME_ATTEMPTS = 4                 # frame candidates tried, by estimated area, before a routing failure is final
@@ -606,7 +607,8 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
                         min_height=height, band_span=(local(band_lo), local(band_hi)), lanes=lanes,
                         profile=profile, obstacles=obstacles, escapes=tuple(inputs), compact_registers=True,
                         share_completion=share_completion, completion_source_order=completion_source_order,
-                        short_self_timed=short_self_timed)
+                        short_self_timed=short_self_timed,
+                        slice_cap=SLICE_CAP if fakeram and cols >= SLICE_CAP_MIN_COLS else None)
     if any(not 0 <= p['y_nm'] <= ctrl.height_nm - p['height_nm'] for p in ctrl.placements):
         raise ValueError('Controller gates were placed outside the routed frame')
     b.place(ctrl.builder, frame_x, y0)

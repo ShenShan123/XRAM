@@ -900,6 +900,8 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
                 'restore_ready', 'pre_on_settled', 'recovered_bar', 'write_hit', 'sense_released',
                 'access_admit_bar', 'read_hit', 'read_done_n', 'read_fired', 'read_fired_held_bar',
                 'recovery_ready', 'precharge_gate', 'write_live', 'write_prepare_bar', 'write_tail')]
+            if self.fakeram:
+                probes.append('XTIME_CONTROL:write_clear')
         if not self.driver_sizes.compact_control:
             probes.append('XTIME_CONTROL:s_en_bar')
         probes += [f'{self.replica_inst_prefix}:RBL_far', f'{self.replica_inst_prefix}:RBLB_far']
@@ -984,6 +986,8 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
                                ('read_done', False), ('read_done_n', True), ('read_end', False),
                                ('read_end_bar', True), ('read_fired_held', False), ('read_fired_held_bar', True)):
                 init_cond[f'XTIME_CONTROL:{node}'] = (self.vdd if high else 0) @ u_V
+            if self.fakeram:
+                init_cond['XTIME_CONTROL:write_clear'] = self.vdd @ u_V
         for bit in range(n_bits):
             # address register output (inside TIME_CONTROL) and the held / buffered copy
             init_cond[f'XTIME_CONTROL:A_reg{bit}'] = 0 @ u_V

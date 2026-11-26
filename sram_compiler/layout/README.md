@@ -199,7 +199,15 @@ from every other M9 run, and its taps jog on M6 (`write_vss_buses`); where
 an existing M9 VSS run spans the half within reach (the 10T peripheral
 buses), the taps join it instead. Rails that already carry a 10T peripheral
 bus are left out, and 4-column arrays keep the trunk-end feed. A bus that
-cannot place three quarters of its taps is an error, not a skip.
+cannot place three quarters of its taps is an error, not a skip; a half with
+at most three tap groups (the 36-column class probes) takes the height with
+the most clear sites and accepts one tap (`relaxed`), or keeps its trunk-end
+feed when no height clears a site. 512-column FakeRAM
+macros also strap each half's 140 nm M4 PRE bar with 480 nm of M6 stacked
+down in every slot (`control_bar_straps`), and their controller slices every
+gate wider than 17 µm into parallel slices (`time_control.SLICE_CAP`): the
+single 108 µm PRE final stage fed its middle fingers' gates through its own
+comb and took 6 ns to turn the precharge off.
 Rail and bus fills are drawn in 200 nm chunks; a remainder below 70 nm is drawn
 only to extend a filled chunk (a lone remainder was a 5–65 nm sliver at
 16×64–16×256).

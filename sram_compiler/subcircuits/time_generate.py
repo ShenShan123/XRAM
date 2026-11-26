@@ -806,6 +806,19 @@ class WriteDoneNor(PNOR2):
     NAME = 'WRITE_DONE_NOR'
 
 
+class WriteClearNor(PNOR2):
+    """write_clear = !(access_admit | access_request): FakeRAM write_done reset term.
+
+    Resetting write_done from access_admit_bar alone re-raised write_tail
+    while access_request and pre_off_ready were still falling, so w_en
+    re-pulsed with PRE already on (64x132 post-layout: +56 ps; the gap
+    grows with the request guard's load). The reset now waits for both
+    the admission and the request to drop, so the write-drive a-term is
+    off three gates before write_tail can re-rise, in either order.
+    """
+    NAME = 'WRITE_CLEAR_NOR'
+
+
 class WriteCompleteAnd(AND2):
     NAME = 'WRITE_COMPLETE_AND'
 
@@ -1887,7 +1900,16 @@ class TIME_CONTROL(BaseSubcircuit):
         self.X('read_end_reset', end.NAME, 'VDD', 'VSS', 'read_done_n', 'read_end_bar', 'read_end')
         self.X('write_hit', hit.NAME, 'VDD', 'VSS', 'write_resolved', 'we', self.access_request, 'write_hit')
         self.X('write_done_set', fast.NAME, 'VDD', 'VSS', 'write_hit', 'write_done', 'write_done_bar')
-        self.X('write_done_reset', done.NAME, 'VDD', 'VSS', 'access_admit_bar', 'write_done_bar', 'write_done')
+        write_reset = 'access_admit_bar'
+        if self.fakeram:
+            # V2.3.1: clear only once the admission AND the request have
+            # dropped (WriteClearNor); the legacy reset left a w_en re-pulse
+            # race at the phase end.
+            clear = nor(WriteClearNor)
+            self.subcircuit(clear)
+            self.X('write_clear', clear.NAME, 'VDD', 'VSS', 'access_admit', self.access_request, 'write_clear')
+            write_reset = 'write_clear'
+        self.X('write_done_reset', done.NAME, 'VDD', 'VSS', write_reset, 'write_done_bar', 'write_done')
         # A read completes once far s_en has fired (ISO asserted) and its WL is
         # physically off; read_done/read_end carry sensing past the phase clear.
         # The fired state is latched until the admission ends: the WL-off guard
