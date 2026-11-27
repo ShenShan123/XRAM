@@ -757,13 +757,15 @@ def add_grid(b, bm: dict, left_trunks: dict, root: dict, macro_box: tuple, frame
         rails = [feed['rail_y_nm'] for feed in bm['write_vss_feeds'] if feed['rail_y_nm'] not in bused]
         if rails:
             report['write_vss_buses'] = write_vss_bus(g, bm, rails, left, right)
-    if bm['cols'] >= CONTROL_STRAP['min_cols']:
+    if bm.get('write_vss_feeds') and bm['cols'] >= CONTROL_STRAP['min_cols']:
+        # FakeRAM macros only (write_vss_feeds): legacy 256-column macros keep
+        # their V2.3.0 layouts.
         report['control_bar_straps'] = control_bar_straps(g, bm)
     return report
 
 
-# V2.3.1: M6 straps over the widest halves' PRE bars.
-CONTROL_STRAP = dict(nets=('PRE',), min_cols=512, width=800., margin=400., min_fraction=.75, min_segment=1000.,
+# V2.3.1: M6 straps over the PRE bars of FakeRAM macros with 128-column halves and up.
+CONTROL_STRAP = dict(nets=('PRE',), min_cols=256, width=800., margin=400., min_fraction=.75, min_segment=1000.,
                      offsets=(562.5, 500., 625., 437.5, 687.5), detour=dict(dy=1450., width=800.),
                      crossing_widths=(800., 480., 300.))
 

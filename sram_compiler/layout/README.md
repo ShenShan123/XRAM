@@ -210,7 +210,10 @@ half's 145 nm M6 channel crossing to the bar's trunk is strapped to 480 nm),
 and their controller slices every
 gate wider than 17 µm into parallel slices (`time_control.SLICE_CAP`): the
 single 108 µm PRE final stage fed its middle fingers' gates through its own
-comb and took 6 ns to turn the precharge off.
+comb and took 6 ns to turn the precharge off. The PRE straps also apply from
+256 columns: the FakeRAM 32×256 FF −40 °C mixed case failed every left-half
+restore with the bare bar (the w_en-edge dip through the channel crossing)
+and passes with the straps; legacy macros are untouched.
 Rail and bus fills are drawn in 200 nm chunks; a remainder below 70 nm is drawn
 only to extend a filled chunk (a lone remainder was a 5–65 nm sliver at
 16×64–16×256).
