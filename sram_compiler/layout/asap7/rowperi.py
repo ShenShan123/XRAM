@@ -126,7 +126,7 @@ def make_strip_end(ly, rows: int = 2, name: str | None = None) -> Builder:
     return b
 
 
-def place_strip(top: Builder, ly, n: int, rows: int = 2) -> dict:
+def place_strip(top: Builder, ly, n: int, rows: int = 2, replica: bool = False) -> dict:
     """Place `n` driver slots and the end cells under an array of `n` word lines (array frame, x = 0 at WL0's
     slot); draw the strip grating, the GCUT join to the array band and the M2 joins. Returns the geometry."""
     if rows % 2:
@@ -135,8 +135,9 @@ def place_strip(top: Builder, ly, n: int, rows: int = 2) -> dict:
     end = make_strip_end(ly, rows)
     h = rows * ROW_H
     y0 = STRIP_TOP - h
-    aw = SLOT_W * n
-    for k in range(n):
+    ns = n + (1 if replica else 0)                         # replica word-line slot after the last word line
+    aw = SLOT_W * ns
+    for k in range(ns):
         top.place(drv, SLOT_W * k, y0)
     top.place(end, 0.0, y0)
     top.place(end, aw, y0, mx=True)
@@ -146,19 +147,20 @@ def place_strip(top: Builder, ly, n: int, rows: int = 2) -> dict:
         top.rect('fin', xl, yc - FIN_W / 2, xr, yc + FIN_W / 2)
     top.rect('gcut', xl, STRIP_TOP + 22, xr, ARRAY_BAND[0])  # join the top rail cut to the array band
     # gate lines are continuous (cut only by GCUT): fill the strip gate ends up to the array's gate stubs
-    gates = [SLOT_W * k + g for k in range(n) for g in (gx(0), gx(1))]
+    gates = [SLOT_W * k + g for k in range(ns) for g in (gx(0), gx(1))]
     gates += [-27.0, -81.0, -135.0, aw + 27.0, aw + 81.0, aw + 135.0]
     for x in gates:
         top.rect('gate', x - GATE_W / 2, STRIP_TOP + 5, x + GATE_W / 2, -20.0)
-    for k in range(n):                                     # word lines up to the array's M2 (-14)
-        x = SLOT_W * k + X_OUT
+    for k in range(ns):                                    # word lines up to the array's M2 (-14); the replica
+        x = SLOT_W * k + X_OUT                             # slot's output continues in the right tap column
         top.rect('m2', x - 9, STRIP_TOP, x + 9, -13.0)
     for k in range(n + 1):                                 # array VSS M2 lines down to the top rail
         x = SLOT_W * k
         top.rect('m2', x - 9, STRIP_TOP - 14, x + 9, -13.0)
         top.rect('v1', x - 9, STRIP_TOP - 9, x + 9, STRIP_TOP + 9)
-    return dict(y0=y0, top=STRIP_TOP, height=h, slot_w=SLOT_W, end_w=END_W, a_m3_x=[SLOT_W * k + X_IN for k in range(n)],
-                a_m3_bottom=y0 - 14)
+    return dict(y0=y0, top=STRIP_TOP, height=h, slot_w=SLOT_W, end_w=END_W, slots=ns,
+                a_m3_x=[SLOT_W * k + X_IN for k in range(ns)], a_m3_bottom=y0 - 14,
+                x_rwl=SLOT_W * n + X_OUT if replica else None)
 
 
 # ---------------------------------------------------------------- row decoder (library-cell rows under the strip)
@@ -254,7 +256,7 @@ def _v3(top: Builder, x: float, y: float) -> None:
     top.rect('v3', x - 9, y - 12, x + 9, y + 12)
 
 
-def make_decoder(top: Builder, ly, gds, pdk, n: int, strip: dict) -> dict:
+def make_decoder(top: Builder, ly, gds, pdk, n: int, strip: dict, replica: bool = False) -> dict:
     """Place the decoder rows and buses for `n` word lines under the strip. Returns the CDL lines (library
     instances), the pin positions and the geometry."""
     from math import log2
@@ -267,7 +269,9 @@ def make_decoder(top: Builder, ly, gds, pdk, n: int, strip: dict) -> dict:
     PER = 432.0
     x_inv0 = x_c0 + 216.0 + PER * 2 ** hi
     x_d0 = X_INVR - 108.0
-    x_d1 = max(SLOT_W * n + END_W, x_inv0 + PER * (bits - 1) + 216.0 + 108.0)
+    ns = n + (1 if replica else 0)
+    x_d1 = max(SLOT_W * ns + END_W, x_inv0 + PER * (bits - 1) + 216.0 + 108.0,
+               (SLOT_W * n - 540.0 + 594.0 + 108.0 + 108.0) if replica else 0.0)   # replica NAND + filler + tap
     cdl: list[str] = []
     # ---- D rows
     drows = [LibRow(top, ly, gds, pdk, y_s0 - ROW_H * (r + 1), r % 2 == 0, x_d0, x_d1) for r in range(NAND_ROWS)]
@@ -286,12 +290,15 @@ def make_decoder(top: Builder, ly, gds, pdk, n: int, strip: dict) -> dict:
         row.via('v1', X_WLEN, ya3)                       # A <- WLEN_BB vertical
         row.pad('m2', X_WLEN, ya3)
         row.via('v2', X_WLEN, ya3)
-    for k in range(n):
+    for k in range(ns):
         r = k % NAND_ROWS
         row = drows[r]
         x = SLOT_W * k - 540.0
         row.place(LIBC['NAND'], x)
-        plo, phi = f'PLO{k % 8}', f'PHI{k // 8}'
+        if k < n:
+            plo, phi = f'PLO{k % 8}', f'PHI{k // 8}'
+        else:                                            # replica word line: A and B tied to VDD
+            plo, phi = 'VDD', 'VDD'
         cdl.append(f'XNAND{k} {plo} {phi} WLEN_B{r} VDD VSS WLB{k} {LIBC["NAND"]}_ASAP7_75t_R')
         # Y -> slot input line (M3 at 108 k + 27), pad on T2
         xy, yy = SLOT_W * k + X_IN, row.y(_mid(T2))
@@ -299,24 +306,34 @@ def make_decoder(top: Builder, ly, gds, pdk, n: int, strip: dict) -> dict:
         row.pad('m2', xy, yy)
         row.via('v2', xy, yy)
         top.rect('m3', xy - 9, yy - 14, xy + 9, y_s0)
-        # A (PLO) : V1 at pin x 459, jog on T3 to the vertical at 108 k - 117, down to band A
         xa, ya4 = x + 459.0, row.y(_mid(T3))
-        xav = SLOT_W * k - 117.0
-        row.via('v1', xa, ya4)
-        top.rect('m2', min(xa, xav) - 14, ya4 - 9, max(xa, xav) + 14, ya4 + 9)
-        row.via('v2', xav, ya4)
-        top.rect('m3', xav - 9, ya[plo] - 32, xav + 9, ya4 + 14)
-        _v3(top, xav, ya[plo])
-        lines_a[plo].append(xav)
-        # B (PHI) : V1 at pin x 297, jog on T4 to the vertical at 108 k - 45
         xb, yb3 = x + 297.0, row.y(_mid(T4))
-        xbv = SLOT_W * k - 45.0
-        row.via('v1', xb, yb3)
-        top.rect('m2', min(xb, xbv) - 14, yb3 - 9, max(xb, xbv) + 14, yb3 + 9)
-        row.via('v2', xbv, yb3)
-        top.rect('m3', xbv - 9, ya[phi] - 32, xbv + 9, yb3 + 14)
-        _v3(top, xbv, ya[phi])
-        lines_a[phi].append(xbv)
+        if k < n:
+            row.via('v1', xa, ya4)
+            row.via('v1', xb, yb3)
+            # A (PLO) : V1 at pin x 459, jog on T3 to the vertical at 108 k - 117, down to band A
+            xav = SLOT_W * k - 117.0
+            top.rect('m2', min(xa, xav) - 14, ya4 - 9, max(xa, xav) + 14, ya4 + 9)
+            row.via('v2', xav, ya4)
+            top.rect('m3', xav - 9, ya[plo] - 32, xav + 9, ya4 + 14)
+            _v3(top, xav, ya[plo])
+            lines_a[plo].append(xav)
+            # B (PHI) : V1 at pin x 297, jog on T4 to the vertical at 108 k - 45
+            xbv = SLOT_W * k - 45.0
+            top.rect('m2', min(xb, xbv) - 14, yb3 - 9, max(xb, xbv) + 14, yb3 + 9)
+            row.via('v2', xbv, yb3)
+            top.rect('m3', xbv - 9, ya[phi] - 32, xbv + 9, yb3 + 14)
+            _v3(top, xbv, ya[phi])
+            lines_a[phi].append(xbv)
+        else:                                            # A, B tied to the VDD rail: T4 jogs (A right into a
+            row.place(LIBC['FILL'], x + 594.0)           # filler, B left into the 54 nm gap) + M1 verticals
+            y_rail = row.y(ROW_H)                        # (T3 crosses the Y pad on T2; T5 leaves the pin metal)
+            yv = row.y(_mid(T4))
+            for pin_x, xm in ((xa, x + 594.0 + 27.0), (xb, x - 27.0)):
+                row.via('v1', pin_x, yv)
+                row.via('v1', xm, yv)
+                top.rect('m2', min(pin_x, xm) - 14, yv - 9, max(pin_x, xm) + 14, yv + 9)
+                top.rect('m1', xm - 9, min(yv - 14, y_rail - 9), xm + 9, max(yv + 14, y_rail + 9))   # flush with the rail
         # C (WLEN_B): V1 on the row's T5 line
         xc = x + 70.0
         row.via('v1', xc, row.y(_mid(T5)))

@@ -195,7 +195,8 @@ INVx8 → NAND3 → driver), not only the driver.
 - Class timing with real word-line edges: T_dev +20/+30/+30 ps at 16/32/128 rows and a 10 ps word-line-off
   guard (or +10 ps precharge) at 128 rows (table above); the 64-row class and the stage-3c/3d class tables need
   the same rerun once a controller fixes the edges and leads.
-- Address registers, TIME_CONTROL and the replica column (next stage).
+- Address registers; the controller's placement and buses. [Stage 5](TIME_CONTROL_ASAP7.md) adds the replica
+  word-line slot (`replica=True`) and the self-timed controller.
 
 ## Evidence
 
