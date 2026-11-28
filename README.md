@@ -2,7 +2,7 @@
 
 The open-source SRAM compiler for research and SoC integration.
 
-OpenYield builds transistor-level 6T and 10T SRAM netlists, runs DC and transient analyses with Xyce, and provides circuit-backed and offline sizing optimizers. The compiler models distributed RC wiring and samples independent local `vth0`, `u0`, and `voff` variation for each retained MOS by default.
+XRAM builds transistor-level 6T and 10T SRAM netlists and runs DC and transient analyses with Xyce. It continues the SRAM compiler of [OpenYield](https://github.com/ShenShan123/OpenYield) from V2.2.7; the sizing optimizers and yield estimators remain there. The compiler models distributed RC wiring and samples independent local `vth0`, `u0`, and `voff` variation for each retained MOS by default.
 
 The [layout flow](sram_compiler/layout/README.md) defaults to a
 1125 × 395 nm point-symmetric 6T cell, two column halves around one shared
@@ -179,33 +179,18 @@ Circuit defaults live in `sram_compiler/config_yaml/`. `global.yaml` sets supply
 
 `REAL_CELL_MODE = 0` keeps every transistor and is the reference for full device coverage; the YAML default is also 0. Modes 1–4 replace selected unused cells with approximate equivalent loads and need Xyce even during netlist generation. Compare them against mode 0 using the [equivalent-model guide](sram_compiler/equivalent_modeling/README.md). A write currently drives every column in the selected row; half-select writes remain open work.
 
-## Sizing and yield workflows
+## Sizing optimization and yield estimation
 
-Circuit-backed optimization is under [`size_optimization/`](size_optimization/README.md). For example, after installing its optional dependencies:
-
-```bash
-python main_sram.py circuit-optimize --algorithm sa
-python main_sram.py circuit-experiment
-```
-
-`experiment.py` offers joint architecture and transistor sizing or sizing at fixed configurations. The separate [OpenYield V2 offline package](size_optimization/openyield_v2/README.md) trains on bundled static data and does not call Xyce during optimization:
-
-```bash
-NO_PROXY=pypi.tuna.tsinghua.edu.cn no_proxy=pypi.tuna.tsinghua.edu.cn \
-  python -m pip install -r size_optimization/openyield_v2/requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
-python main_sram.py experiment --dry-run
-```
-
-Legacy importance-sampling estimators are retained in [`yield_estimation/`](yield_estimation/README.md), but they are not a validated V2.2.6 yield workflow. Use `MC_RUNS` in `main_sram.py` for current sampling, and read the [open items](docs/README.md#open-items) before reporting a yield estimate.
+The circuit-backed and offline sizing optimizers (`size_optimization/`) and the legacy importance-sampling yield estimators (`yield_estimation/`) remain in [OpenYield](https://github.com/ShenShan123/OpenYield). The `optimize`, `compare`, `experiment`, `circuit-optimize` and `circuit-experiment` commands of `main_sram.py` run only where that package is importable. Use `MC_RUNS` in `main_sram.py` for current sampling, and read the [open items](docs/README.md#open-items) before reporting a yield estimate.
 
 ## Validate changes
 
 ```bash
-python -m compileall -q sram_compiler utils size_optimization yield_estimation
+python -m compileall -q sram_compiler utils
 python main_sram.py simulate --rows 2 --cols 2 --no-run-xyce
 ```
 
-The regression and waveform Python scripts are retained only in local, ignored `tests/` workspaces. If you have them, run `python -m pytest -q tests size_optimization/openyield_v2/tests`; some equivalent-model checks need Xyce. The tracked [V2.2.9 protocol](tests/spice/v229_access_speedup_cases.json) describes the access-speedup screen, and the [earlier manifests](tests/spice/README.md) retain their original scope. Passing software tests or `.MEASURE` cards alone does not establish read, write, retention, sense, and recovery correctness.
+The regression and waveform Python scripts are retained only in local, ignored `tests/` workspaces. If you have them, run `python -m pytest -q tests`; some equivalent-model checks need Xyce. The tracked [V2.2.9 protocol](tests/spice/v229_access_speedup_cases.json) describes the access-speedup screen, and the [earlier manifests](tests/spice/README.md) retain their original scope. Passing software tests or `.MEASURE` cards alone does not establish read, write, retention, sense, and recovery correctness.
 
 ## Guides and project map
 
@@ -214,7 +199,6 @@ The regression and waveform Python scripts are retained only in local, ignored `
 | [Compiler tutorial](sram_compiler/README.md) | Configuration, testbenches, results, and common failures |
 | [Sizing and timing](sram_compiler/sizing/README.md) | Frozen driver classes and clock budgets |
 | [Equivalent models](sram_compiler/equivalent_modeling/README.md) | Modes 0–4 and accuracy comparison |
-| [Sizing optimization](size_optimization/README.md) | Circuit-backed and offline optimizer entry points |
 | [Shared utilities](utils/README.md) | Measurement, waveform, plot, area, and SPICE helpers |
 | [Local checks](tests/README.md) | Retained manifests and optional local regression scripts |
 | [Documentation index](docs/README.md) | Release records, evidence, and remaining work |

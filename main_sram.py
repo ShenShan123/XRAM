@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified OpenYield entrance for simulation, layout and sizing experiments.
+"""Unified XRAM entrance for simulation, layout and sizing experiments.
 
 Edit the settings below or override them from the command line. Per-device
 vth0/u0/voff mismatch is the default for every retained MOS. Run from the root:

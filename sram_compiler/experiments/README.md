@@ -94,8 +94,8 @@ python main_sram.py compare -- --help
 python main_sram.py experiment --dry-run
 ```
 
-Offline optimizers need their optional dependencies from
-[`size_optimization/openyield_v2/requirements.txt`](../../size_optimization/openyield_v2/requirements.txt).
+The optimizer commands need OpenYield's `size_optimization/` package and its optional
+dependencies; XRAM does not include it and stops with a message.
 Layout generation/extraction needs the tools described in the
 [layout guide](../layout/README.md). These packages are loaded only for their
 selected workflow. Simulation defaults remain 16×16, TT, a fixed seed, and

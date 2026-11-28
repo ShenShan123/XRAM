@@ -1,6 +1,6 @@
-# OpenYield working conventions
+# XRAM working conventions
 
-OpenYield is an open-source SRAM compiler for transistor-level 6T and 10T arrays, DC/transient analysis, sizing optimization, and yield research. The compiler version is **V2.3.0**. The [root tutorial](README.md) and subdirectory READMEs explain usage, and [docs/CHANGELOG.md](docs/CHANGELOG.md) carries release details. Code and scripts used during developing new features are described in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+XRAM is an open-source SRAM compiler for transistor-level 6T and 10T arrays and DC/transient analysis. It continues the SRAM compiler of OpenYield from V2.2.7; the sizing optimizers and yield estimators stay in OpenYield. The compiler version is **V2.3.0**. The [root tutorial](README.md) and subdirectory READMEs explain usage, and [docs/CHANGELOG.md](docs/CHANGELOG.md) carries release details. Code and scripts used during developing new features are described in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 The supported SRAM architecture includes a standard 2:1 column mux. The [FreePDK45 workflow](sram_compiler/layout/README.md)
 covers component layouts, TIME_CONTROL and the default compact-cell,
@@ -8,7 +8,7 @@ column-split bank (`layout bank`; `--with-controller` adds the complete macro).
 
 ## Architecture
 
-YAML under `sram_compiler/config_yaml/` loads through `SRAM_CONFIG` in `config.py`. Factories in `sram_compiler/testbenches/parameter_factor.py` build subcircuits, then `Sram6TCoreTestbench` assembles the array, replica column, decoder, TIME_CONTROL, wires, and periphery. `Sram6TCoreMcTestbench` adds variation, stimuli, measurements, Xyce execution, and result parsing. `main_sram.py` is the unified experiment entrance. `config_yaml/loader.py` loads experiment configurations, `variation/` specializes independent local model cards, and `experiments/` dispatches simulation, layout, equivalent comparisons and sizing workflows. Optimization consumes the resulting metrics through `size_optimization/exp_utils.py`.
+YAML under `sram_compiler/config_yaml/` loads through `SRAM_CONFIG` in `config.py`. Factories in `sram_compiler/testbenches/parameter_factor.py` build subcircuits, then `Sram6TCoreTestbench` assembles the array, replica column, decoder, TIME_CONTROL, wires, and periphery. `Sram6TCoreMcTestbench` adds variation, stimuli, measurements, Xyce execution, and result parsing. `main_sram.py` is the unified experiment entrance. `config_yaml/loader.py` loads experiment configurations, `variation/` specializes independent local model cards, and `experiments/` dispatches simulation, layout, equivalent comparisons and sizing workflows. OpenYield's optimizers consume the resulting metrics through its `size_optimization/exp_utils.py`.
 
 The supported timing envelope is 512 rows by 512 columns; `timing_lookup.json` and `sizing_lookup.json` set frozen clock and critical driver classes. Physical wiring is distributed only. Its default 1 ohm / 0.1 fF per pitch is illustrative, not extracted metal; `w_rc` controls separate local stubs. Mode 0 retains every transistor; equivalent modes 1–4 approximate omitted cells and need Xyce for extraction. Per-device mismatch is the default random mode; use `variation_mode='nominal'` for a deterministic corner. See the linked tutorials for inputs and limits.
 

@@ -39,8 +39,8 @@ from utils.measurements import parse_mc_measurements
 from utils.plotting import plot_delay
 ```
 
-The optimizer's existing `from size_optimization.exp_utils import
-plot_merit_history, plot_pareto_frontier` imports remain valid.
+OpenYield's optimizer (`size_optimization/`, not part of XRAM) imports
+`plot_merit_history` and `plot_pareto_frontier` from here.
 
 ## Waveform plots
 

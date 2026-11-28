@@ -17,7 +17,7 @@ Python regression and waveform scripts are kept in local workspaces and ignored 
 If your workspace retains the local scripts, run software checks from the repository root:
 
 ```bash
-python -m pytest -q tests size_optimization/openyield_v2/tests
+python -m pytest -q tests
 ```
 
 Most compiler checks generate decks or inspect source structure without Xyce. Equivalent-model extraction checks require Xyce even during deck construction. `python -m unittest discover -s dev/tests -v` checks optional ignored development tools when they are present. For a fresh clone, use the compiler's nominal mode 0 smoke command in the [root tutorial](../README.md#validate-changes).

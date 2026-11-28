@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import importlib.util
 import sys
 from typing import Sequence
 
@@ -42,6 +43,16 @@ def call_module(module_name: str, argv: Sequence[str]) -> int:
         sys.argv = previous
 
 
+OPTIMIZER_COMMANDS = ('optimize', 'compare', 'experiment', 'circuit-optimize', 'circuit-experiment')
+
+
+def require_optimizers(command: str) -> None:
+    """The sizing optimizers (size_optimization/) stay in OpenYield; XRAM keeps only their commands."""
+    if importlib.util.find_spec('size_optimization') is None:
+        raise SystemExit(f'main_sram.py {command}: the sizing optimizers (size_optimization/) are part of '
+                         'OpenYield, not XRAM; run this command from an OpenYield checkout')
+
+
 def circuit_optimize(argv: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(prog='main_sram.py circuit-optimize',
                                      description='Run a circuit-backed sizing optimizer.')
@@ -78,7 +89,7 @@ def layout(argv: Sequence[str]) -> int:
 def main(argv: Sequence[str], *, simulation_defaults=None) -> int:
     """Simulation accepts an explicit subcommand or direct flags for scripting."""
     parser = argparse.ArgumentParser(prog='main_sram.py',
-                                     description=f'OpenYield {VERSION}: unified experiment entrance.')
+                                     description=f'XRAM {VERSION}: unified experiment entrance.')
     parser.add_argument('--version', action='version', version=VERSION)
     sub = parser.add_subparsers(dest='command')
     for command, help_text in (
@@ -105,6 +116,8 @@ def main(argv: Sequence[str], *, simulation_defaults=None) -> int:
             return simulation.main(forwarded, defaults=simulation_defaults)
         if command == 'layout':
             return layout(forwarded)
+        if command in OPTIMIZER_COMMANDS:
+            require_optimizers(command)
         if command == 'circuit-optimize':
             return circuit_optimize(forwarded)
         if command == 'circuit-experiment':
