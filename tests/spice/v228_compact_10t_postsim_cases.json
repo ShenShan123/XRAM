@@ -1,0 +1,185 @@
+{
+  "schema": 1,
+  "candidate": "10T_PD287p5_dual_edge_supply",
+  "scope": "Extracted-array transistor access verification and mixed clocked verification with schematic peripherals",
+  "sizes": [
+    32,
+    64,
+    128,
+    256
+  ],
+  "timing": {
+    "source": "sram_compiler/sizing/timing_lookup.json",
+    "period_ns": {
+      "32x32": 10,
+      "64x64": 12,
+      "128x128": 22,
+      "256x256": 30
+    },
+    "wordline": "rise at 0.1 half-cycle, fall at 0.8 half-cycle",
+    "write_enable": "from cycle start through 0.9 half-cycle",
+    "precharge": "on during recovery half-cycle",
+    "edge_ps": 50,
+    "maximum_step_ps": 20,
+    "characterization": "Verify allocated budgets and measure access/recovery slack; minimum setup/hold and minimum pulse width are not yet swept"
+  },
+  "stimulus": {
+    "rows": [
+      "first",
+      "middle",
+      "last"
+    ],
+    "data": [
+      "checkerboard",
+      "inverse checkerboard"
+    ],
+    "operations": [
+      "write0/read0/write1/read1 at each selected row",
+      "masked write and readback",
+      "WL-low write inhibition",
+      "hold with input switching"
+    ],
+    "initial": "checkerboard DC initial conditions released for transient; no UIC; opposite first writes",
+    "drivers": {
+      "wl_ohm": 100,
+      "bitline_on_ohm": 200,
+      "bitline_off_ohm": 1000000000000.0,
+      "model": "Spectre relay, vt1=0.2VDD vt2=0.8VDD"
+    }
+  },
+  "acceptance": {
+    "storage_low_max_vdd": 0.2,
+    "storage_high_min_vdd": 0.8,
+    "storage_coverage": "Q and QB in every cell, every saved adaptive point; only actively written cells exempt during their write transition",
+    "read_differential_min_v": 0.05,
+    "precharge_min_vdd": 0.95,
+    "precharge_balance_max_vdd": 0.01,
+    "inactive_wl_max_vdd": 0.2,
+    "complete_waveform": true,
+    "all_requested_probes": true,
+    "sense_ready_min_vdd": 0.28
+  },
+  "solver": {
+    "name": "Spectre APS",
+    "unreduced": "postlayout=upa; rabsshort=0",
+    "reduced": "postlayout=hpa; rabsshort=0; full extracted MOS retained",
+    "validation": "UPA/HPA/CX comparisons at 8x4 and 32x32; read-ready uses existing 0.28 VDD sense margin as well as 50 mV early-access measurement",
+    "requested_reltol": 1e-05,
+    "errpreset": "conservative",
+    "vabstol": 1e-06,
+    "iabstol": 1e-12,
+    "large_array": "Spectre X CX preset and CX parasitic optimization; explicit solver options honored"
+  },
+  "pilot_corners": [
+    [
+      "TT",
+      1.0,
+      25
+    ],
+    [
+      "SS",
+      0.9,
+      125
+    ],
+    [
+      "SF",
+      0.9,
+      125
+    ],
+    [
+      "FF",
+      1.1,
+      -40
+    ],
+    [
+      "FS",
+      0.9,
+      125
+    ]
+  ],
+  "preserved": [
+    "device sizing",
+    "released timing",
+    "existing physical/parasitic evidence"
+  ],
+  "local_tools": [
+    "dev/compact_10t/postsim.py",
+    "dev/compact_10t/postsim_check.py",
+    "dev/compact_10t/postsim_corners.py",
+    "tests/test_compact_10t_postsim.py",
+    "dev/compact_10t/postsim_mixed.py",
+    "dev/compact_10t/postsim_pulses.py",
+    "dev/compact_10t/postsim_functional.py",
+    "dev/compact_10t/collect_postsim.py"
+  ],
+  "mixed_clocked_bench": {
+    "scope": "Extracted core with schematic periphery and reference/illustrative peripheral wiring",
+    "checker": "tests/spice/phased_waveforms.py",
+    "sample_interval_ps": 5,
+    "cases": [
+      "8x4 TT WRWR",
+      "8x4 TT address/idle pattern",
+      "8x4 SS WRWR",
+      "8x4 SF WRWR",
+      "8x4 FS WRWR",
+      "8x4 FF cold address/idle with active write request during disabled CS",
+      "32x32 TT address/idle pattern",
+      "64x64 TT address/idle pattern",
+      "128x128 TT address/idle pattern",
+      "256x256 TT address/idle pattern",
+      "8x4 FF mux input0 write/read",
+      "8x4 SS mux dynamic input0-to-input1 read"
+    ],
+    "excludes": "Physical peripheral/controller timing; input setup/hold minima"
+  },
+  "pulse_width_controls_ps": {
+    "8x4_TT": [
+      60,
+      120,
+      240
+    ],
+    "8x4_SS": [
+      120,
+      240,
+      480
+    ]
+  },
+  "secondary_functional_contract": {
+    "source": "tests/spice/phased_waveforms.py polarity and settling intent",
+    "continuous_polarity_fraction": 0.5,
+    "settled_rail_error_fraction": 0.1,
+    "settled_deadline_fraction": 0.68,
+    "write": "flip before earliest sampled physical WL release below 0.1 VDD",
+    "relationship": "Separate result; never converts strict 0.2/0.8 rail-bound failures into passes",
+    "limitation": "0.5 VDD is a screening boundary, not measured 10T trip voltage/SNM"
+  },
+  "pulse_timestep_refinements": {
+    "maximum_step_ps": 5,
+    "cases": [
+      "8x4 TT 60ps",
+      "8x4 TT 120ps",
+      "8x4 SS 120ps"
+    ]
+  },
+  "array_port_exclusions": [
+    "decoder/address-to-WL timing",
+    "TIME_CONTROL clk/cs/we/setup/hold",
+    "sense-amplifier enable and output timing",
+    "exhaustive address march",
+    "mismatch/yield",
+    "package RLC/EM/release qualification"
+  ],
+  "campaign_exclusions": [
+    "Fully extracted peripheral/controller routes",
+    "Minimum input setup/hold characterization",
+    "Exhaustive address march and full PVT at every requested size",
+    "Mismatch/yield",
+    "Package RLC, bump-map integrity and EM"
+  ],
+  "numerical_comparisons": {
+    "replace_required_cases": false,
+    "native_adaptive": "Every accepted point required; count checked against solver log; actual control-crossing bracket bounds reported",
+    "finesim": "Exact model4 comparisons only; array rail-peak disagreement prevents substituting power-noise qualification",
+    "experimental_aps": "++aps HPA, effective reltol 1e-4, maxstep 100ps; same electrical deck and acceptance thresholds"
+  }
+}

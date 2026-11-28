@@ -1,0 +1,999 @@
+{
+  "schema": 1,
+  "candidate": "10T_PD287p5_dual_edge_supply",
+  "release_qualified": false,
+  "numerical_solver": {
+    "python": "3.9.19 | packaged by conda-forge | (main, Mar 20 2024, 12:50:21) \n[GCC 12.3.0]",
+    "numpy": "1.26.4",
+    "scipy": "1.13.1",
+    "method": "SuperLU sparse factorization; backward Euler for passive transient"
+  },
+  "protocol": {
+    "path": "tests/spice/v228_compact_10t_square_cases.json",
+    "sha256": "346ff4773233922d9b941a9ca1f27ba8cd408b966653252bcf346640c5cfb728"
+  },
+  "sizes": [
+    {
+      "size": 32,
+      "bounds_nm": [
+        -100.0,
+        0.0,
+        67200.0,
+        31000.0
+      ],
+      "gate_count": 10240,
+      "extraction_log": {
+        "path": "outputs/layout/compact_10t/requested_sizes/32x32_verify/xrc/pdb.log",
+        "sha256": "9c27e426d7931c0d1a4996d8d7874816adf17b33e6f8dadd3f6fdc98a1f29e35"
+      },
+      "manifest": {
+        "path": "outputs/layout/compact_10t/requested_sizes/32x32/layout.json",
+        "sha256": "c37a6ac6d468db364750de38ee2aba4e79da3a9a2dd89fb8c3c4eebc9fc8debb"
+      },
+      "receipt": {
+        "path": "outputs/layout/compact_10t/requested_sizes/32x32_verify/receipt.json",
+        "sha256": "fb99b934cd955c0de142bca8f740dde87f35c11b96f108fb79c24341f9b5f276"
+      },
+      "physical": {
+        "status": "extracted",
+        "scope": "10T column-split array only; externally driven wordlines and bitlines",
+        "rows": null,
+        "cols": null,
+        "primary": "COMPACT_10T_ARRAY_32X32",
+        "extraction_workers": 8,
+        "controller_layout": false,
+        "layout_sha256": "14af33bd571f0d6b3c0531f737f23ace6143aac9addad4e62a23892adbd09bd0",
+        "source_sha256": "70ce8c6f07e5c6cbc562ea8a3bb1b82a2a2ae3e463ce68e2d1805c293622df12",
+        "rule_sha256": {
+          "calibreDRC.rul": "d8cd653d627476178e308fcc50e82f3ff64a64550bad70792e9acf971e34da2d",
+          "calibreLVS.rul": "c60d51360d2de1dbabd586efc1df57f7fb2cca568aca1fe5daddf673550ecd49",
+          "calibrexRC.rul": "94b56526e7115812ddf4980f3f5b09c1be721fceef8e12ab0f7efca958bbe1d3"
+        },
+        "lvs_passive_policy": "R SHORT SOURCE; C OPEN SOURCE. Physical passive values require separate xRC verification.",
+        "full_release_screen": false,
+        "artifact_kind": "component",
+        "core_pitch_nm": {
+          "row": 940.0,
+          "column": 2010.0
+        },
+        "row_span": 32,
+        "column_span": 32,
+        "compiler_instance": "10T column-split array only; externally driven wordlines and bitlines",
+        "calibre_executable": "/proj/eda_tools/Siemens/calibre/2025.1_16.10/aok_cal_2025.1_16.10/bin/calibre",
+        "calibre_sha256": "5f4c3a357d80a5228088738a2e93ed9836100b3f7f1c4dd3c2c7e95c40565f8b",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "dspf_sha256": "935a2a7b678ffa507eda700ace7cd141f40c00f2856793766ead8ed509d940de",
+        "nets": 4194,
+        "capacitance": {
+          "shunt_f": 6.149750684759812e-13,
+          "coupling_f": 2.642116572599016e-12,
+          "annotated_total_f": 5.899210003000473e-12
+        },
+        "extraction": "distributed R+C+CC"
+      },
+      "dc": {
+        "dspf_sha256": "935a2a7b678ffa507eda700ace7cd141f40c00f2856793766ead8ed509d940de",
+        "rows": 32,
+        "cols": 32,
+        "analysis": "linear DC R network with explicit hypothetical current loads; not measured device current or EM",
+        "rails": {
+          "VDD": {
+            "hold_1nA_per_cell": {
+              "maximum_drop_v": 2.3319096715244244e-05,
+              "worst_cell": [
+                16,
+                31
+              ],
+              "selected_row": null,
+              "total_current_a": 1.0239999999999952e-06
+            },
+            "selected_row_10uA_per_cell": {
+              "maximum_drop_v": 0.008443117580567283,
+              "worst_cell": [
+                16,
+                31
+              ],
+              "selected_row": 16,
+              "total_current_a": 0.00032099199999999776
+            }
+          },
+          "VSS": {
+            "hold_1nA_per_cell": {
+              "maximum_drop_v": 1.246476656095511e-05,
+              "worst_cell": [
+                23,
+                0
+              ],
+              "selected_row": null,
+              "total_current_a": 1.0239999999999952e-06
+            },
+            "selected_row_10uA_per_cell": {
+              "maximum_drop_v": 0.016535472588006337,
+              "worst_cell": [
+                31,
+                0
+              ],
+              "selected_row": 31,
+              "total_current_a": 0.00032099199999999505
+            }
+          }
+        }
+      },
+      "passive": {
+        "size": 32,
+        "dspf_sha256": "935a2a7b678ffa507eda700ace7cd141f40c00f2856793766ead8ed509d940de",
+        "analysis": "Conditional passive RCC victim transient; MOS omitted",
+        "stimulus": "All BL (not BLB) rise 0 to 1 V in 50 ps, hold 500 ps, fall in 50 ps; middle row 10 uA/cell pulse on rails",
+        "boundaries": "All non-victim nodes ideal prescribed voltages; rail port ideal; WL port 100 ohms to ground",
+        "limits": [
+          "No MOS intrinsic capacitance or nonlinear current",
+          "No package RLC",
+          "Not functional or timing qualification"
+        ],
+        "nets": [
+          {
+            "net": "VDD",
+            "unknowns": 21732,
+            "minimum_delta_v": -0.010495965400167858,
+            "maximum_delta_v": 0.0025035118133370296,
+            "final_maximum_absolute_delta_v": 0.0,
+            "kcl_residual_a": 9.6111699641785e-14,
+            "injected_bl_coupling_f": 1.0892700188000002e-14,
+            "step_s": 2e-12,
+            "tail_step_s": 2e-11,
+            "duration_s": 2e-08
+          },
+          {
+            "net": "VSS",
+            "unknowns": 14606,
+            "minimum_delta_v": -0.005288561991141971,
+            "maximum_delta_v": 0.020356930221717362,
+            "final_maximum_absolute_delta_v": 0.0,
+            "kcl_residual_a": 8.849491697985519e-13,
+            "injected_bl_coupling_f": 2.5863457792000003e-14,
+            "step_s": 2e-12,
+            "tail_step_s": 2e-11,
+            "duration_s": 2e-08
+          },
+          {
+            "net": "WL16",
+            "unknowns": 367,
+            "minimum_delta_v": -0.00132971963988623,
+            "maximum_delta_v": 0.0013297196398862339,
+            "final_maximum_absolute_delta_v": 0.0,
+            "kcl_residual_a": 3.156643805669134e-17,
+            "injected_bl_coupling_f": 3.6162576e-16,
+            "step_s": 2e-12,
+            "tail_step_s": 2e-11,
+            "duration_s": 2e-08,
+            "refined": {
+              "net": "WL16",
+              "unknowns": 367,
+              "minimum_delta_v": -0.0013297197056062278,
+              "maximum_delta_v": 0.0013297197056062302,
+              "final_maximum_absolute_delta_v": 0.0,
+              "kcl_residual_a": 3.1354900677101316e-17,
+              "injected_bl_coupling_f": 3.6162576e-16,
+              "step_s": 1e-12,
+              "tail_step_s": 2e-11,
+              "duration_s": 2e-08
+            }
+          }
+        ]
+      },
+      "dc_solver_sha256": "1a39aa15bb0c4f1dd4ba521c147fc3e51d1518e3efeb68652d33472085ba397a",
+      "dc_record": {
+        "path": "outputs/layout/compact_10t/requested_sizes/32x32_rail.json",
+        "sha256": "fe0f8fcbf254e46ef62c0c7c4f9c533d958f5388ea9f2809d43c3b249a9c626d"
+      },
+      "passive_record": {
+        "path": "outputs/layout/compact_10t/requested_sizes/32x32_passive.json",
+        "sha256": "8e10e9adaa660232236e2176b86a75fa4858317d79cf82e1fc2d97e694a600c2"
+      },
+      "traces": [
+        {
+          "path": "outputs/layout/compact_10t/requested_sizes/32x32_VDD_passive.csv",
+          "sha256": "6fde3727e7c43c88b06475770f5ee73c5d901605f34a9bc441687ac117170b07"
+        },
+        {
+          "path": "outputs/layout/compact_10t/requested_sizes/32x32_VSS_passive.csv",
+          "sha256": "18aa3f5c76eba5d17274e4e032ec3878ff91fd05f3bb1975c2b4827381eda0fa"
+        },
+        {
+          "path": "outputs/layout/compact_10t/requested_sizes/32x32_WL16_passive.csv",
+          "sha256": "c6d0c9699f79263ec208273612647439dbc450b57790dd4726cef1d496d36688"
+        }
+      ]
+    },
+    {
+      "size": 64,
+      "bounds_nm": [
+        -100.0,
+        0.0,
+        131520.0,
+        61080.0
+      ],
+      "gate_count": 40960,
+      "extraction_log": {
+        "path": "outputs/layout/compact_10t/requested_sizes/64x64_verify/xrc/pdb.log",
+        "sha256": "c830ad7e96eaf300e710966c1c4e0b94757416f9894435672ed6f13f4a7cbc48"
+      },
+      "manifest": {
+        "path": "outputs/layout/compact_10t/requested_sizes/64x64/layout.json",
+        "sha256": "c99e05172ab6153d56ea8eb839be56f3d24e981712357b51070fd77127cd5f1c"
+      },
+      "receipt": {
+        "path": "outputs/layout/compact_10t/requested_sizes/64x64_verify/receipt.json",
+        "sha256": "13bc0c0ef841bcc3fecf446f652355a9b4f402197eed9103ee01edaf4e02ae1f"
+      },
+      "physical": {
+        "status": "extracted",
+        "scope": "10T column-split array only; externally driven wordlines and bitlines",
+        "rows": null,
+        "cols": null,
+        "primary": "COMPACT_10T_ARRAY_64X64",
+        "extraction_workers": 8,
+        "controller_layout": false,
+        "layout_sha256": "2276b20e58dfd67fff6358a4612e71782a2f30b766ba597df30e7ba7cde14097",
+        "source_sha256": "07733c321ee98d544066de01de31b2f7a00769de8688e80746cd9c6aacd62563",
+        "rule_sha256": {
+          "calibreDRC.rul": "d8cd653d627476178e308fcc50e82f3ff64a64550bad70792e9acf971e34da2d",
+          "calibreLVS.rul": "c60d51360d2de1dbabd586efc1df57f7fb2cca568aca1fe5daddf673550ecd49",
+          "calibrexRC.rul": "94b56526e7115812ddf4980f3f5b09c1be721fceef8e12ab0f7efca958bbe1d3"
+        },
+        "lvs_passive_policy": "R SHORT SOURCE; C OPEN SOURCE. Physical passive values require separate xRC verification.",
+        "full_release_screen": false,
+        "artifact_kind": "component",
+        "core_pitch_nm": {
+          "row": 940.0,
+          "column": 2010.0
+        },
+        "row_span": 64,
+        "column_span": 64,
+        "compiler_instance": "10T column-split array only; externally driven wordlines and bitlines",
+        "calibre_executable": "/proj/eda_tools/Siemens/calibre/2025.1_16.10/aok_cal_2025.1_16.10/bin/calibre",
+        "calibre_sha256": "5f4c3a357d80a5228088738a2e93ed9836100b3f7f1c4dd3c2c7e95c40565f8b",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "dspf_sha256": "ec79f0e8a42210a19718cb778a5d6492ed61f79820af7ea4683924b51dfd3812",
+        "nets": 16578,
+        "capacitance": {
+          "shunt_f": 2.4151188174362573e-12,
+          "coupling_f": 1.0528311784609713e-11,
+          "annotated_total_f": 2.347174936500609e-11
+        },
+        "extraction": "distributed R+C+CC"
+      },
+      "dc": {
+        "dspf_sha256": "ec79f0e8a42210a19718cb778a5d6492ed61f79820af7ea4683924b51dfd3812",
+        "rows": 64,
+        "cols": 64,
+        "analysis": "linear DC R network with explicit hypothetical current loads; not measured device current or EM",
+        "rails": {
+          "VDD": {
+            "hold_1nA_per_cell": {
+              "maximum_drop_v": 0.0001550536707450198,
+              "worst_cell": [
+                32,
+                63
+              ],
+              "selected_row": null,
+              "total_current_a": 4.096000000000107e-06
+            },
+            "selected_row_10uA_per_cell": {
+              "maximum_drop_v": 0.025663209472017296,
+              "worst_cell": [
+                32,
+                63
+              ],
+              "selected_row": 32,
+              "total_current_a": 0.0006440320000000412
+            }
+          },
+          "VSS": {
+            "hold_1nA_per_cell": {
+              "maximum_drop_v": 6.879857877794402e-05,
+              "worst_cell": [
+                41,
+                0
+              ],
+              "selected_row": null,
+              "total_current_a": 4.096000000000107e-06
+            },
+            "selected_row_10uA_per_cell": {
+              "maximum_drop_v": 0.0528898300969764,
+              "worst_cell": [
+                32,
+                0
+              ],
+              "selected_row": 32,
+              "total_current_a": 0.0006440320000000412
+            }
+          }
+        }
+      },
+      "passive": {
+        "size": 64,
+        "dspf_sha256": "ec79f0e8a42210a19718cb778a5d6492ed61f79820af7ea4683924b51dfd3812",
+        "analysis": "Conditional passive RCC victim transient; MOS omitted",
+        "stimulus": "All BL (not BLB) rise 0 to 1 V in 50 ps, hold 500 ps, fall in 50 ps; middle row 10 uA/cell pulse on rails",
+        "boundaries": "All non-victim nodes ideal prescribed voltages; rail port ideal; WL port 100 ohms to ground",
+        "limits": [
+          "No MOS intrinsic capacitance or nonlinear current",
+          "No package RLC",
+          "Not functional or timing qualification"
+        ],
+        "nets": [
+          {
+            "net": "VDD",
+            "unknowns": 86468,
+            "minimum_delta_v": -0.031953521844473844,
+            "maximum_delta_v": 0.007782548607077631,
+            "final_maximum_absolute_delta_v": 3.6279133290330398e-87,
+            "kcl_residual_a": 1.2188247879805392e-12,
+            "injected_bl_coupling_f": 4.2339710222000006e-14,
+            "step_s": 2e-12,
+            "tail_step_s": 2e-11,
+            "duration_s": 2e-08
+          },
+          {
+            "net": "VSS",
+            "unknowns": 57870,
+            "minimum_delta_v": -0.016050538173391523,
+            "maximum_delta_v": 0.06668849262360908,
+            "final_maximum_absolute_delta_v": 2.581292586216477e-169,
+            "kcl_residual_a": 9.839584640281642e-12,
+            "injected_bl_coupling_f": 1.0191803574399999e-13,
+            "step_s": 2e-12,
+            "tail_step_s": 2e-11,
+            "duration_s": 2e-08
+          },
+          {
+            "net": "WL32",
+            "unknowns": 719,
+            "minimum_delta_v": -0.0026961416835626054,
+            "maximum_delta_v": 0.0026961416835626123,
+            "final_maximum_absolute_delta_v": 0.0,
+            "kcl_residual_a": 6.26352392937871e-17,
+            "injected_bl_coupling_f": 7.2325152e-16,
+            "step_s": 2e-12,
+            "tail_step_s": 2e-11,
+            "duration_s": 2e-08,
+            "refined": {
+              "net": "WL32",
+              "unknowns": 719,
+              "minimum_delta_v": -0.0026961980152859395,
+              "maximum_delta_v": 0.002696198015285944,
+              "final_maximum_absolute_delta_v": 0.0,
+              "kcl_residual_a": 6.61702568528978e-17,
+              "injected_bl_coupling_f": 7.2325152e-16,
+              "step_s": 1e-12,
+              "tail_step_s": 2e-11,
+              "duration_s": 2e-08
+            }
+          }
+        ]
+      },
+      "dc_solver_sha256": "1a39aa15bb0c4f1dd4ba521c147fc3e51d1518e3efeb68652d33472085ba397a",
+      "dc_record": {
+        "path": "outputs/layout/compact_10t/requested_sizes/64x64_rail.json",
+        "sha256": "3e8940d6962eaea3dae057517e958dcb6a3f8bfc9ddfcc66e84a5f04fc38f3bf"
+      },
+      "passive_record": {
+        "path": "outputs/layout/compact_10t/requested_sizes/64x64_passive.json",
+        "sha256": "45c411a22ff35dcd9f2fb65665e77ee5c969c6d7be63fc1b1ae3589ff294a21f"
+      },
+      "traces": [
+        {
+          "path": "outputs/layout/compact_10t/requested_sizes/64x64_VDD_passive.csv",
+          "sha256": "323b045a10b1493a0c440aaacd6439bbd75a80766c9d3b03833867bbc325a3e7"
+        },
+        {
+          "path": "outputs/layout/compact_10t/requested_sizes/64x64_VSS_passive.csv",
+          "sha256": "71a2f796b557cdd4e457ae44096760138046ea679e5d02dfc500b5221346c1a5"
+        },
+        {
+          "path": "outputs/layout/compact_10t/requested_sizes/64x64_WL32_passive.csv",
+          "sha256": "b7fe09674de3921df4f1ed9aea89ac257745829d0f8bdecfd9d3572d7d7e30e4"
+        }
+      ]
+    },
+    {
+      "size": 128,
+      "bounds_nm": [
+        -100.0,
+        0.0,
+        260160.00000000003,
+        121240.00000000001
+      ],
+      "gate_count": 163840,
+      "extraction_log": {
+        "path": "outputs/layout/compact_10t/requested_sizes/128x128_verify/xrc/pdb.log",
+        "sha256": "30df82333f9524ab4ba17a6c545a5a8c9b86d27b1866ca72b670b05c39bd8bb0"
+      },
+      "manifest": {
+        "path": "outputs/layout/compact_10t/requested_sizes/128x128/layout.json",
+        "sha256": "f4a06d92dc82709546ea0efed3bb2a05e923661a511ec0bf4ff553bdfe7fc6c5"
+      },
+      "receipt": {
+        "path": "outputs/layout/compact_10t/requested_sizes/128x128_verify/receipt.json",
+        "sha256": "d8d1e9f2466a1196fa5e07070d204243c67e99bd4d2825ce749c3a95bb2a7f79"
+      },
+      "physical": {
+        "status": "extracted",
+        "scope": "10T column-split array only; externally driven wordlines and bitlines",
+        "rows": null,
+        "cols": null,
+        "primary": "COMPACT_10T_ARRAY_128X128",
+        "extraction_workers": 8,
+        "controller_layout": false,
+        "layout_sha256": "0dd8656b194b9732b8c309c5557bc57e4c6926e62ad6e5c17d41a219bf850c00",
+        "source_sha256": "25dcb2bad0bf59df20add3aa912e35ba4d4967ddb02b2eceaeb09823194e574e",
+        "rule_sha256": {
+          "calibreDRC.rul": "d8cd653d627476178e308fcc50e82f3ff64a64550bad70792e9acf971e34da2d",
+          "calibreLVS.rul": "c60d51360d2de1dbabd586efc1df57f7fb2cca568aca1fe5daddf673550ecd49",
+          "calibrexRC.rul": "94b56526e7115812ddf4980f3f5b09c1be721fceef8e12ab0f7efca958bbe1d3"
+        },
+        "lvs_passive_policy": "R SHORT SOURCE; C OPEN SOURCE. Physical passive values require separate xRC verification.",
+        "full_release_screen": false,
+        "artifact_kind": "component",
+        "core_pitch_nm": {
+          "row": 940.0,
+          "column": 2010.0
+        },
+        "row_span": 128,
+        "column_span": 128,
+        "compiler_instance": "10T column-split array only; externally driven wordlines and bitlines",
+        "calibre_executable": "/proj/eda_tools/Siemens/calibre/2025.1_16.10/aok_cal_2025.1_16.10/bin/calibre",
+        "calibre_sha256": "5f4c3a357d80a5228088738a2e93ed9836100b3f7f1c4dd3c2c7e95c40565f8b",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "dspf_sha256": "e173483cb74dbf939f5985f9d680a7c6394d292e1ba9aeb4489b8942a26a54c4",
+        "nets": 65922,
+        "capacitance": {
+          "shunt_f": 9.571817132828336e-12,
+          "coupling_f": 4.204033643311511e-11,
+          "annotated_total_f": 9.365249885082275e-11
+        },
+        "extraction": "distributed R+C+CC"
+      },
+      "dc": {
+        "dspf_sha256": "e173483cb74dbf939f5985f9d680a7c6394d292e1ba9aeb4489b8942a26a54c4",
+        "rows": 128,
+        "cols": 128,
+        "numerical_diagnostics": [
+          {
+            "maximum_kcl_residual_a": 1.540515761830341e-16,
+            "maximum_allowance_a": 1e-12,
+            "maximum_residual_to_allowance": 0.0001540515761830341,
+            "last_voltage_correction_v": 1.1737917525155523e-13,
+            "residual_precision_bits": 64,
+            "componentwise_backward_error": 2.9268090419377073e-18
+          },
+          {
+            "maximum_kcl_residual_a": 9.612970142125477e-15,
+            "maximum_allowance_a": 1.0000000000000001e-11,
+            "maximum_residual_to_allowance": 0.0009612970142125477,
+            "last_voltage_correction_v": 4.516142753230392e-12,
+            "residual_precision_bits": 64,
+            "componentwise_backward_error": 2.695824174745169e-18
+          },
+          {
+            "maximum_kcl_residual_a": 1.1581013925621164e-14,
+            "maximum_allowance_a": 1.0000000000000001e-11,
+            "maximum_residual_to_allowance": 0.0011581013925621164,
+            "last_voltage_correction_v": 6.858114514655435e-12,
+            "residual_precision_bits": 64,
+            "componentwise_backward_error": 2.7666657136952174e-18
+          },
+          {
+            "maximum_kcl_residual_a": 1.1386724896311762e-14,
+            "maximum_allowance_a": 1.0000000000000001e-11,
+            "maximum_residual_to_allowance": 0.0011386724896311762,
+            "last_voltage_correction_v": 2.1239347180651093e-12,
+            "residual_precision_bits": 64,
+            "componentwise_backward_error": 2.802528206092734e-18
+          },
+          {
+            "maximum_kcl_residual_a": 4.1523587953479213e-16,
+            "maximum_allowance_a": 1e-12,
+            "maximum_residual_to_allowance": 0.00041523587953479213,
+            "last_voltage_correction_v": 1.4897187149487157e-13,
+            "residual_precision_bits": 64,
+            "componentwise_backward_error": 1.2445243759800095e-17
+          },
+          {
+            "maximum_kcl_residual_a": 1.3378512707384882e-14,
+            "maximum_allowance_a": 1.0000000000000001e-11,
+            "maximum_residual_to_allowance": 0.0013378512707384882,
+            "last_voltage_correction_v": 1.5495110259718933e-12,
+            "residual_precision_bits": 64,
+            "componentwise_backward_error": 1.1100564314536857e-17
+          },
+          {
+            "maximum_kcl_residual_a": 3.650183454106948e-14,
+            "maximum_allowance_a": 1.0000000000000001e-11,
+            "maximum_residual_to_allowance": 0.0036501834541069478,
+            "last_voltage_correction_v": 9.243739478343291e-12,
+            "residual_precision_bits": 64,
+            "componentwise_backward_error": 1.1268170393328006e-17
+          },
+          {
+            "maximum_kcl_residual_a": 3.838943052336674e-14,
+            "maximum_allowance_a": 1.0000000000000001e-11,
+            "maximum_residual_to_allowance": 0.003838943052336674,
+            "last_voltage_correction_v": 8.236796918362739e-12,
+            "residual_precision_bits": 64,
+            "componentwise_backward_error": 1.1635824532351906e-17
+          }
+        ],
+        "analysis": "linear DC R network with explicit hypothetical current loads; not measured device current or EM",
+        "rails": {
+          "VDD": {
+            "hold_1nA_per_cell": {
+              "maximum_drop_v": 0.0011068834636558688,
+              "worst_cell": [
+                63,
+                127
+              ],
+              "selected_row": null,
+              "total_current_a": 1.6384000000001336e-05
+            },
+            "selected_row_10uA_per_cell": {
+              "maximum_drop_v": 0.08913268227544839,
+              "worst_cell": [
+                64,
+                127
+              ],
+              "selected_row": 64,
+              "total_current_a": 0.0012962559999998586
+            }
+          },
+          "VSS": {
+            "hold_1nA_per_cell": {
+              "maximum_drop_v": 0.0004032604959924601,
+              "worst_cell": [
+                75,
+                0
+              ],
+              "selected_row": null,
+              "total_current_a": 1.6384000000001336e-05
+            },
+            "selected_row_10uA_per_cell": {
+              "maximum_drop_v": 0.195966573853845,
+              "worst_cell": [
+                64,
+                0
+              ],
+              "selected_row": 64,
+              "total_current_a": 0.0012962559999998586
+            }
+          }
+        }
+      },
+      "passive": {
+        "size": 128,
+        "dspf_sha256": "e173483cb74dbf939f5985f9d680a7c6394d292e1ba9aeb4489b8942a26a54c4",
+        "analysis": "Conditional passive RCC victim transient; MOS omitted",
+        "stimulus": "All BL (not BLB) rise 0 to 1 V in 50 ps, hold 500 ps, fall in 50 ps; middle row 10 uA/cell pulse on rails",
+        "boundaries": "All non-victim nodes ideal prescribed voltages; rail port ideal; WL port 100 ohms to ground",
+        "limits": [
+          "No MOS intrinsic capacitance or nonlinear current",
+          "No package RLC",
+          "Not functional or timing qualification"
+        ],
+        "nets": [
+          {
+            "net": "VDD",
+            "unknowns": 344968,
+            "minimum_delta_v": -0.05500598199113565,
+            "maximum_delta_v": 0.011995165766351656,
+            "final_maximum_absolute_delta_v": 4.900378876187924e-15,
+            "kcl_residual_a": 9.02307797098521e-12,
+            "injected_bl_coupling_f": 1.6705180223400005e-13,
+            "step_s": 2e-12,
+            "tail_step_s": 2e-11,
+            "duration_s": 2e-08
+          },
+          {
+            "net": "VSS",
+            "unknowns": 230414,
+            "minimum_delta_v": -0.013592883274626662,
+            "maximum_delta_v": 0.19623586187886305,
+            "final_maximum_absolute_delta_v": 1.0336022133086616e-36,
+            "kcl_residual_a": 6.340217974581215e-11,
+            "injected_bl_coupling_f": 4.0461792304000014e-13,
+            "step_s": 2e-12,
+            "tail_step_s": 2e-11,
+            "duration_s": 2e-08
+          },
+          {
+            "net": "WL64",
+            "unknowns": 1423,
+            "minimum_delta_v": -0.007618155802866964,
+            "maximum_delta_v": 0.00761815580286697,
+            "final_maximum_absolute_delta_v": 0.0,
+            "kcl_residual_a": 1.932064616458073e-16,
+            "injected_bl_coupling_f": 1.4465030399999992e-15,
+            "step_s": 2e-12,
+            "tail_step_s": 2e-11,
+            "duration_s": 2e-08,
+            "refined": {
+              "net": "WL64",
+              "unknowns": 1423,
+              "minimum_delta_v": -0.00763745410258306,
+              "maximum_delta_v": 0.00763745410258307,
+              "final_maximum_absolute_delta_v": 0.0,
+              "kcl_residual_a": 2.220446049250313e-16,
+              "injected_bl_coupling_f": 1.4465030399999992e-15,
+              "step_s": 1e-12,
+              "tail_step_s": 2e-11,
+              "duration_s": 2e-08
+            }
+          }
+        ]
+      },
+      "dc_solver_sha256": "e51d26b03121c17e67bc1e0ffb06e6c0e9ebdb4179a1d9f245ffc5b2fc334422",
+      "dc_record": {
+        "path": "outputs/layout/compact_10t/requested_sizes/128x128_rail.json",
+        "sha256": "6526b1d40808f1163a887c532e21b45387c31b1004cbc1416dabe8e36202d69e"
+      },
+      "passive_record": {
+        "path": "outputs/layout/compact_10t/requested_sizes/128x128_passive.json",
+        "sha256": "d4f924302975e365c8b000827e161001db4c2bb47ccd3fbd2a7efdaf83fd58c4"
+      },
+      "traces": [
+        {
+          "path": "outputs/layout/compact_10t/requested_sizes/128x128_VDD_passive.csv",
+          "sha256": "f22dc249bd57710ea2c66af63d80c18e6e9a89bcaed67fe6548007429b694c62"
+        },
+        {
+          "path": "outputs/layout/compact_10t/requested_sizes/128x128_VSS_passive.csv",
+          "sha256": "102a04f15b4aa37bcb7f3981427d53b8ac35929540876808dcc3a073c47b7db7"
+        },
+        {
+          "path": "outputs/layout/compact_10t/requested_sizes/128x128_WL64_passive.csv",
+          "sha256": "120c53abc5a4b0a9131b4f91a5b852fa9ae0e6ff45498faa4e8b9a512a497723"
+        }
+      ]
+    },
+    {
+      "size": 256,
+      "bounds_nm": [
+        -100.0,
+        0.0,
+        517440.00000000006,
+        241560.0
+      ],
+      "gate_count": 655360,
+      "extraction_log": {
+        "path": "outputs/layout/compact_10t/requested_sizes/256x256_verify/xrc/pdb.log",
+        "sha256": "089c64ca8fd2bf4a89dceb9e8d5db4606345ef5cf5656f5a81c536ff0f5ba0e5"
+      },
+      "manifest": {
+        "path": "outputs/layout/compact_10t/requested_sizes/256x256/layout.json",
+        "sha256": "8d42a1e0555a278130000a087d2827fe00143e7961cfdd22fd619a42e9399e7c"
+      },
+      "receipt": {
+        "path": "outputs/layout/compact_10t/requested_sizes/256x256_verify/receipt.json",
+        "sha256": "a69ea7887a68069ec7bb79ed33ee244d5715680bc7113174ed6a1c62d20d74e7"
+      },
+      "physical": {
+        "status": "extracted",
+        "scope": "10T column-split array only; externally driven wordlines and bitlines",
+        "rows": null,
+        "cols": null,
+        "primary": "COMPACT_10T_ARRAY_256X256",
+        "extraction_workers": 8,
+        "controller_layout": false,
+        "layout_sha256": "08a96db984b72e65299c115173ae721dc58caa903100d47de7b3d6893fac3b33",
+        "source_sha256": "c736e3f6fc0ba184ea509a6ae25f9316a59c5eb5ef92c666e94b561c26e04f00",
+        "rule_sha256": {
+          "calibreDRC.rul": "d8cd653d627476178e308fcc50e82f3ff64a64550bad70792e9acf971e34da2d",
+          "calibreLVS.rul": "c60d51360d2de1dbabd586efc1df57f7fb2cca568aca1fe5daddf673550ecd49",
+          "calibrexRC.rul": "94b56526e7115812ddf4980f3f5b09c1be721fceef8e12ab0f7efca958bbe1d3"
+        },
+        "lvs_passive_policy": "R SHORT SOURCE; C OPEN SOURCE. Physical passive values require separate xRC verification.",
+        "full_release_screen": false,
+        "artifact_kind": "component",
+        "core_pitch_nm": {
+          "row": 940.0,
+          "column": 2010.0
+        },
+        "row_span": 256,
+        "column_span": 256,
+        "compiler_instance": "10T column-split array only; externally driven wordlines and bitlines",
+        "calibre_executable": "/proj/eda_tools/Siemens/calibre/2025.1_16.10/aok_cal_2025.1_16.10/bin/calibre",
+        "calibre_sha256": "5f4c3a357d80a5228088738a2e93ed9836100b3f7f1c4dd3c2c7e95c40565f8b",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "dspf_sha256": "f4a875115d9c5c0add046fe6841799650ebdbdf382d848f7eeadc31603826974",
+        "nets": 262914,
+        "capacitance": {
+          "shunt_f": 3.81111342586191e-11,
+          "coupling_f": 1.6800518664274394e-10,
+          "annotated_total_f": 3.741218858799685e-10
+        },
+        "extraction": "distributed R+C+CC"
+      },
+      "dc": {
+        "dspf_sha256": "f4a875115d9c5c0add046fe6841799650ebdbdf382d848f7eeadc31603826974",
+        "rows": 256,
+        "cols": 256,
+        "numerical_diagnostics": [
+          {
+            "maximum_kcl_residual_a": 4.509955776887953e-15,
+            "maximum_allowance_a": 1e-12,
+            "maximum_residual_to_allowance": 0.004509955776887953,
+            "last_voltage_correction_v": 2.9036248333239452e-12,
+            "residual_precision_bits": 64,
+            "componentwise_backward_error": 6.558534505790245e-18
+          },
+          {
+            "maximum_kcl_residual_a": 1.8529622280993863e-13,
+            "maximum_allowance_a": 1.0000000000000001e-11,
+            "maximum_residual_to_allowance": 0.018529622280993863,
+            "last_voltage_correction_v": 9.345876480361759e-11,
+            "residual_precision_bits": 64,
+            "componentwise_backward_error": 5.633251302094513e-18
+          },
+          {
+            "maximum_kcl_residual_a": 1.798908244587949e-13,
+            "maximum_allowance_a": 1.0000000000000001e-11,
+            "maximum_residual_to_allowance": 0.01798908244587949,
+            "last_voltage_correction_v": 3.1789942418866717e-10,
+            "residual_precision_bits": 64,
+            "componentwise_backward_error": 5.946980702438878e-18
+          },
+          {
+            "maximum_kcl_residual_a": 1.662246729150496e-13,
+            "maximum_allowance_a": 1.0000000000000001e-11,
+            "maximum_residual_to_allowance": 0.01662246729150496,
+            "last_voltage_correction_v": 1.5470466427070307e-10,
+            "residual_precision_bits": 64,
+            "componentwise_backward_error": 5.498654225897838e-18
+          },
+          {
+            "maximum_kcl_residual_a": 9.415929949803392e-15,
+            "maximum_allowance_a": 1e-12,
+            "maximum_residual_to_allowance": 0.009415929949803392,
+            "last_voltage_correction_v": 6.391589409093644e-12,
+            "residual_precision_bits": 64,
+            "componentwise_backward_error": 2.4325125805210262e-17
+          },
+          {
+            "maximum_kcl_residual_a": 1.7999122157996705e-13,
+            "maximum_allowance_a": 1.0000000000000001e-11,
+            "maximum_residual_to_allowance": 0.017999122157996705,
+            "last_voltage_correction_v": 1.545365730091812e-10,
+            "residual_precision_bits": 64,
+            "componentwise_backward_error": 2.5195255674513945e-17
+          },
+          {
+            "maximum_kcl_residual_a": 3.3480293190613075e-13,
+            "maximum_allowance_a": 1.0000000000000001e-11,
+            "maximum_residual_to_allowance": 0.033480293190613075,
+            "last_voltage_correction_v": 2.187893941430566e-10,
+            "residual_precision_bits": 64,
+            "componentwise_backward_error": 2.69541405145072e-17
+          },
+          {
+            "maximum_kcl_residual_a": 3.5087731331540084e-13,
+            "maximum_allowance_a": 1.0000000000000001e-11,
+            "maximum_residual_to_allowance": 0.035087731331540084,
+            "last_voltage_correction_v": 8.07186948210132e-10,
+            "residual_precision_bits": 64,
+            "componentwise_backward_error": 2.2106650930340498e-17
+          }
+        ],
+        "analysis": "linear DC R network with explicit hypothetical current loads; not measured device current or EM",
+        "rails": {
+          "VDD": {
+            "hold_1nA_per_cell": {
+              "maximum_drop_v": 0.008246037970389777,
+              "worst_cell": [
+                127,
+                255
+              ],
+              "selected_row": null,
+              "total_current_a": 6.553600000006122e-05
+            },
+            "selected_row_10uA_per_cell": {
+              "maximum_drop_v": 0.33242383833809014,
+              "worst_cell": [
+                128,
+                255
+              ],
+              "selected_row": 128,
+              "total_current_a": 0.0026252799999959405
+            }
+          },
+          "VSS": {
+            "hold_1nA_per_cell": {
+              "maximum_drop_v": 0.0025153106449628524,
+              "worst_cell": [
+                141,
+                0
+              ],
+              "selected_row": null,
+              "total_current_a": 6.553600000006122e-05
+            },
+            "selected_row_10uA_per_cell": {
+              "maximum_drop_v": 0.7526685102112671,
+              "worst_cell": [
+                128,
+                0
+              ],
+              "selected_row": 128,
+              "total_current_a": 0.0026252799999959405
+            }
+          }
+        }
+      },
+      "passive": {
+        "size": 256,
+        "dspf_sha256": "f4a875115d9c5c0add046fe6841799650ebdbdf382d848f7eeadc31603826974",
+        "analysis": "Conditional passive RCC victim transient; MOS omitted",
+        "stimulus": "All BL (not BLB) rise 0 to 1 V in 50 ps, hold 500 ps, fall in 50 ps; middle row 10 uA/cell pulse on rails",
+        "boundaries": "All non-victim nodes ideal prescribed voltages; rail port ideal; WL port 100 ohms to ground",
+        "limits": [
+          "No MOS intrinsic capacitance or nonlinear current",
+          "No package RLC",
+          "Not functional or timing qualification"
+        ],
+        "nets": [
+          {
+            "net": "VDD",
+            "unknowns": 1378056,
+            "minimum_delta_v": -0.03140571270645286,
+            "maximum_delta_v": 0.013573655381561713,
+            "final_maximum_absolute_delta_v": 0.0006275837068403363,
+            "kcl_residual_a": 2.0833265973030945e-11,
+            "injected_bl_coupling_f": 6.631760917120004e-13,
+            "step_s": 2e-12,
+            "tail_step_s": 2e-11,
+            "duration_s": 2e-08
+          },
+          {
+            "net": "VSS",
+            "unknowns": 919566,
+            "minimum_delta_v": -0.033427445241735326,
+            "maximum_delta_v": 0.686236628611386,
+            "final_maximum_absolute_delta_v": 9.263794597797067e-08,
+            "kcl_residual_a": 2.930425842247046e-10,
+            "injected_bl_coupling_f": 1.6123722116800005e-12,
+            "step_s": 2e-12,
+            "tail_step_s": 2e-11,
+            "duration_s": 2e-08
+          },
+          {
+            "net": "WL128",
+            "unknowns": 2831,
+            "minimum_delta_v": -0.016922736819473337,
+            "maximum_delta_v": 0.01692273706396662,
+            "final_maximum_absolute_delta_v": 1.639298812407096e-222,
+            "kcl_residual_a": 5.420116580923679e-16,
+            "injected_bl_coupling_f": 2.8930060799999996e-15,
+            "step_s": 2e-12,
+            "tail_step_s": 2e-11,
+            "duration_s": 2e-08,
+            "refined": {
+              "net": "WL128",
+              "unknowns": 2831,
+              "minimum_delta_v": -0.017036449704191426,
+              "maximum_delta_v": 0.017036449886225834,
+              "final_maximum_absolute_delta_v": 1.2544173587851653e-222,
+              "kcl_residual_a": 4.954122066736216e-16,
+              "injected_bl_coupling_f": 2.8930060799999996e-15,
+              "step_s": 1e-12,
+              "tail_step_s": 2e-11,
+              "duration_s": 2e-08
+            }
+          }
+        ]
+      },
+      "dc_solver_sha256": "e51d26b03121c17e67bc1e0ffb06e6c0e9ebdb4179a1d9f245ffc5b2fc334422",
+      "dc_record": {
+        "path": "outputs/layout/compact_10t/requested_sizes/256x256_rail.json",
+        "sha256": "a53f7ecab6d576260b516b4f4e7d412028bbb59559e27cf752148a19fd2e8ec7"
+      },
+      "passive_record": {
+        "path": "outputs/layout/compact_10t/requested_sizes/256x256_passive.json",
+        "sha256": "4ee58a3daf01e1ffa031d9ed9215313f7eac695808ed1b8249927372b517b278"
+      },
+      "traces": [
+        {
+          "path": "outputs/layout/compact_10t/requested_sizes/256x256_VDD_passive.csv",
+          "sha256": "cd0c5bc9145cbdb03902491018a7b2dfe1d9b08eeca6478d7adf9126b8fd9ad7"
+        },
+        {
+          "path": "outputs/layout/compact_10t/requested_sizes/256x256_VSS_passive.csv",
+          "sha256": "f7c1d89ca8d897763ba71624c5703aa73c2235669dbe8f13820989c92be602de"
+        },
+        {
+          "path": "outputs/layout/compact_10t/requested_sizes/256x256_WL128_passive.csv",
+          "sha256": "05d17a515d87271a6fca3b16fe0de03b6125f65907f448160636cf9b77dc6c18"
+        }
+      ]
+    }
+  ],
+  "previous_evidence": {
+    "path": "docs/data/COMPACT_10T_MULTISIZE_V2_2_8.json",
+    "sha256": "dfa8ec90be56eaac2f260c156fd5b2e6b985377bc61b30c6fa976c6d6335cab5"
+  },
+  "generator_sources": {
+    "sram_compiler/layout/freepdk45/array_10t.py": "11e086b2abf5351fe48019785786ba8478a88020936dabfeaec22e937af567d4",
+    "sram_compiler/layout/freepdk45/compact_10t.py": "ecea81e95c0da2f3a63d0ad9c7c5b20a7f691cf1775175f94a5f181f402f3b68",
+    "sram_compiler/layout/freepdk45/verify_full.py": "b414397c6377046a21e71d59a3a57b69abe5423da71f91c87b7d70a79dae76c9"
+  },
+  "local_tools": {
+    "dev/compact_10t/requested_sizes.py": "94303e556e050124bbd8e9ef69375f640dc92443408d4b0c99694d58306e19b5",
+    "dev/compact_10t/passive_screen.py": "8ec079f82e15a2e14c814d368328318abe6e4613f312a0ef94c047ae86b0299a",
+    "dev/compact_10t/rail_loads.py": "e51d26b03121c17e67bc1e0ffb06e6c0e9ebdb4179a1d9f245ffc5b2fc334422",
+    "dev/compact_10t/rail_handoff.py": "29b076821fb439b1e5ea3a4bca0a45a4930ce66ee3e2422a4005f7c05d99a5d8",
+    "dev/compact_10t/collect_square.py": "8c1bfa8472b7ff777f3cb55ac844e04444e09b7e3b59be60d23b926cd692a0f7"
+  },
+  "launch_logs": [
+    {
+      "path": "outputs/layout/compact_10t/requested_sizes_retry.log",
+      "sha256": "af2d1d0f49bdcf37dbbe6d6e95434e84fa2bdc96b4078fb9c905085ae47a7249"
+    },
+    {
+      "path": "outputs/layout/compact_10t/requested_128.log",
+      "sha256": "34d40ba61fc5adcedd4cfc3bfb17ffa7a6bffde5ae346802b5b6b598094c60fa"
+    },
+    {
+      "path": "outputs/layout/compact_10t/requested_256.log",
+      "sha256": "44fb8342370133786ac427f2c58e934663c43c67886a947ada2c4dd70009bece"
+    },
+    {
+      "path": "outputs/layout/compact_10t/requested_passive.log",
+      "sha256": "331623aec88ba1c51d566b62a1b7691740a44f25f4973bfd7093334c2d892136"
+    },
+    {
+      "path": "outputs/layout/compact_10t/requested_128_rail_refined.log",
+      "sha256": "a59405893d80e6201e7029134bce39b6c5d4178dd95b225c7d1e768dbb7126cb"
+    },
+    {
+      "path": "outputs/layout/compact_10t/requested_128_rail_roundoff.log",
+      "sha256": "591cb57a75722a270213ab572214344b4057ae14b762a23102ac93716ffb63c8"
+    },
+    {
+      "path": "outputs/layout/compact_10t/requested_128_rail_extended.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "outputs/layout/compact_10t/requested_128_rail_converged.log",
+      "sha256": "6526b1d40808f1163a887c532e21b45387c31b1004cbc1416dabe8e36202d69e"
+    },
+    {
+      "path": "outputs/layout/compact_10t/requested_256_rail.log",
+      "sha256": "a53f7ecab6d576260b516b4f4e7d412028bbb59559e27cf752148a19fd2e8ec7"
+    },
+    {
+      "path": "outputs/layout/compact_10t/requested_passive_extended.log",
+      "sha256": "99dd534a446262362080e11b99df0140b54c7d3d568f60e05ef44875a109b2c9"
+    }
+  ],
+  "failed_attempt": {
+    "path": "outputs/layout/compact_10t/requested_sizes_license_failed/32x32_verify/receipt.json",
+    "sha256": "72b784ad338cbc5c6640749c6f8c15a0df6e2822caab243a9fb5bc487aba56f4"
+  },
+  "rail_handoff": {
+    "path": "outputs/layout/compact_10t/requested_sizes/256x256_rail_handoff.json",
+    "sha256": "dbd61d98e2018c48b15d85ba53879294d7d830acb4ced1a633231db1a315417e"
+  },
+  "regression": {
+    "path": "outputs/layout/compact_10t/requested_regression_final.log",
+    "sha256": "812a333e9811b95d11f2c118d83466794f8cc03270063d0d0503c42e78936251"
+  },
+  "figure": {
+    "path": "outputs/layout/compact_10t/requested_sizes/comparison.png",
+    "sha256": "e3c92abee04d6ba9d5e77b91d4a4b15cbad6e2ba82b343abcfeea6080f99e01e"
+  },
+  "layout_preview": {
+    "path": "outputs/layout/compact_10t/requested_sizes/256x256/layout.png",
+    "sha256": "c6775e90fb99d2d8526fbd7361ad7bd0ee8b73cc4d487a53f8401ff874d63f26"
+  }
+}

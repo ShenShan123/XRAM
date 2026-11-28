@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "candidate": "10T_PD287p5_dual_edge_supply",
+  "sizes": [
+    32,
+    64,
+    128,
+    256
+  ],
+  "physical": [
+    "source-bound geometry and exact gate count",
+    "Calibre DRC zero violations",
+    "Calibre LVS CORRECT",
+    "distributed R+C+CC extraction"
+  ],
+  "dc": {
+    "loads": "1 nA/cell hold; 10 uA/selected-row cell and 1 nA/other cell",
+    "selected_rows": [
+      "first",
+      "middle",
+      "last"
+    ],
+    "terminals": [
+      "MPL source for VDD",
+      "MNL2 source for VSS"
+    ],
+    "solver": "SciPy sparse full resistor mesh; hypothetical currents"
+  },
+  "passive_transient": {
+    "victims": [
+      "VDD",
+      "VSS",
+      "middle wordline"
+    ],
+    "aggressor": "All BL (not BLB) nodes prescribed identical pulse, 1 V amplitude; all other non-victim nodes held at zero perturbation",
+    "pulse_ps": [
+      100,
+      150,
+      650,
+      700
+    ],
+    "duration_ps": 20000,
+    "step_ps": 2,
+    "wordline_refined_step_ps": 1,
+    "rail_load": "Middle row 10 uA/cell pulse synchronous with BL aggressors; no other incremental current",
+    "rail_boundary": "Ideal source at port",
+    "wordline_boundary": "100 ohm pull-down at port",
+    "solver": "Backward Euler sparse nodal G+C/dt; all extracted victim resistors and incident capacitors",
+    "metrics": "Global victim-node extrema relative to nominal supply/signal; report without signoff threshold",
+    "limitations": [
+      "MOS omitted, including intrinsic capacitance and nonlinear loading",
+      "Non-victim nodes ideal prescribed; not a self-consistent whole-array transient",
+      "Not an upper bound or functional/timing qualification",
+      "No package bump RLC"
+    ],
+    "fine_step_window_ps": [
+      0,
+      1200
+    ],
+    "tail_step_ps": 20
+  },
+  "frozen": [
+    "bitcell geometry",
+    "separate physical candidate W/L",
+    "released sizing and timing",
+    "simulation RC profiles"
+  ],
+  "local_tools": [
+    "dev/compact_10t/requested_sizes.py",
+    "dev/compact_10t/passive_screen.py",
+    "dev/compact_10t/rail_loads.py",
+    "tests/test_compact_10t_passive.py"
+  ],
+  "not_validated": [
+    "Large-array transistor write/read/hold/sense/recovery waveforms",
+    "Integrated periphery/controller",
+    "PVT/mismatch/yield",
+    "EM/package/release qualification"
+  ]
+}

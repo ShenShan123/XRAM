@@ -1,0 +1,3300 @@
+{
+  "scope": "Complete FreePDK45 macros with all source transistors and TIME_CONTROL. Physical comparison only.",
+  "checks": "Independently read GDS bounding boxes and hashed GDS and flattened LVS source. Matched layout, source, and original compiler-deck identities to Calibre receipt. DSPF hashes are those recorded by Calibre verification.",
+  "controller_count": "Unique source MOS paths in the TIME_CONTROL physical-finger inventory, expanding per-instance masters and counting each MOS once across physical refingering.",
+  "comparisons": [
+    {
+      "bitcell": "6T",
+      "shape": "32x32",
+      "initial": {
+        "id": "v229-before-overlap",
+        "rows": 32,
+        "cols": 32,
+        "area_um2": 2216.927212,
+        "source_mos": 9632,
+        "controller_mos": 1364,
+        "physical_gate_count": 10127,
+        "controller_standard_cells": {
+          "DFF": 8,
+          "INV": 168,
+          "NAND2": 15,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "eeccbda7a2e1b0d266e7447e19a32f95d48dd7b4f387a89718ed9d00ac511d7d",
+        "layout_sha256": "68e1ea1f6125e06637302d9d3f146669de37891b2a3bb72f153232b4d170a968",
+        "source_sha256": "ac510acc11c5786c106ccc580b2624c5938d4891e8510adaeba7a01171555ca2",
+        "dspf_sha256": "b39e0a2fbf717e0256441475eae5976ca5690aedc798e763279cbbfba3c3ff0e",
+        "receipt_sha256": "d98075bda3d6e3779988edf69adba5496f1eeaff703f0e0433a814c8db90f65e",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "overlap": {
+        "id": "v229-main-overlap",
+        "rows": 32,
+        "cols": 32,
+        "area_um2": 2295.247162,
+        "source_mos": 9702,
+        "controller_mos": 1434,
+        "physical_gate_count": 10195,
+        "controller_standard_cells": {
+          "DFF": 8,
+          "INV": 162,
+          "NAND2": 17,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "b2c94b9b9115058f0f04263cda3775bf5122ea92a1d73283fb8c04fce8ce739a",
+        "layout_sha256": "eb02714446ce41ed5879eadf2d607131fdbbb214cb9f0a534f4fcedf5632d6a9",
+        "source_sha256": "92de9365868306eb2d8b6d90df3de41f04778bc5ff89a5b84eed9e072be75c4b",
+        "dspf_sha256": "4ac3f01935fae7bcbffba974c708fe05cc3b182bf34af2c0f96c77b40243ee6d",
+        "receipt_sha256": "d4029329ebb8da0b6e4b651fd866f564496cd1298b9f945cb05c65f12880f19b",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": 3.533
+    },
+    {
+      "bitcell": "6T",
+      "shape": "64x64",
+      "initial": {
+        "id": "v229-before-overlap",
+        "rows": 64,
+        "cols": 64,
+        "area_um2": 5105.641769,
+        "source_mos": 30936,
+        "controller_mos": 2270,
+        "physical_gate_count": 32403,
+        "controller_standard_cells": {
+          "INV": 130,
+          "NAND2": 15,
+          "DFF": 9,
+          "DELAY_CHAIN": 9,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "8d2856efbe8fb297be152628da748fb8586bd1ae0075404f3a535c55f0ad477a",
+        "layout_sha256": "97f7709713a28de8ec79dd5b3965cb6c187a92c416f2e9da09d0eb09ceea1ceb",
+        "source_sha256": "e0b0f98d2f5123f1167a988b076d2073cb7dd69d36cee01d107bf0c9386d5348",
+        "dspf_sha256": "4194faa20a453cf5d43ab1f3a04c8e52168f5a115684b1145c2b1ed80b32dc32",
+        "receipt_sha256": "8a6288b845e221bd3c5239a120ed54d1e06aea4a948fefb35327210758fd91a0",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "overlap": {
+        "id": "v229-main-overlap",
+        "rows": 64,
+        "cols": 64,
+        "area_um2": 5081.579269,
+        "source_mos": 30998,
+        "controller_mos": 2332,
+        "physical_gate_count": 32461,
+        "controller_standard_cells": {
+          "DFF": 9,
+          "INV": 248,
+          "NAND2": 17,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "d78efc15f2509cc96d60e03e929592633aa674d49e244ea995d4fcb6cde47922",
+        "layout_sha256": "836ddea55d4e4f49a2906d8a01be69726cde08cbbc095c746ff0cb7ad9db76e5",
+        "source_sha256": "5ae40be2c6d34db8ec126d3c0c7b78d92611da12d2b089bd375f02cd3aefbd65",
+        "dspf_sha256": "d5096b389c17ac58e6b41af62350fd71970e85ecd7cb96ead0e23238a7fcc3e2",
+        "receipt_sha256": "b3e4da72bfc7722f655dc8bb1c36067fffc7b24d450b183d86557764eafb4fba",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": -0.471
+    },
+    {
+      "bitcell": "6T",
+      "shape": "128x128",
+      "initial": {
+        "id": "v229-before-overlap",
+        "rows": 128,
+        "cols": 128,
+        "area_um2": 13782.032069,
+        "source_mos": 110594,
+        "controller_mos": 4044,
+        "physical_gate_count": 115607,
+        "controller_standard_cells": {
+          "INV": 430,
+          "NAND2": 15,
+          "DFF": 10,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "3a6a8c74336eb86e146fe9835a0f6597640cd6113921d073637509e1266ea4a1",
+        "layout_sha256": "b00010921676c954d0d3931fae0e463f55c04c6cc37898115122a63e595bd2cb",
+        "source_sha256": "2c26eece69d45f3735cb82cf8fbb30abece02cabcdf09f7b21dde1cb2c2b5d4a",
+        "dspf_sha256": "5476891cff955ddf10c40e61e9518eec100ed46e7db36807cb006f5619adef1b",
+        "receipt_sha256": "c491a4fa26389357bf0ff1112d1619bb009902a2cc1736d5ac41c74c09fc2d6b",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "overlap": {
+        "id": "v229-main-overlap",
+        "rows": 128,
+        "cols": 128,
+        "area_um2": 14157.621319,
+        "source_mos": 110608,
+        "controller_mos": 4058,
+        "physical_gate_count": 115591,
+        "controller_standard_cells": {
+          "DFF": 10,
+          "INV": 396,
+          "NAND2": 17,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "d42624a0e7b886b0d36a789290d17ef1fc10015da4ffc1e789abcd40447d00b1",
+        "layout_sha256": "418e33ee96c583968c0745795d4ada6c94cb78817f0be7d5bbd379bf6278e36d",
+        "source_sha256": "244db82e0b12de518bb1dda05f7f915dfdfb2d7bb0bb3e44ced2c81935de0d26",
+        "dspf_sha256": "710a68e2c4e637a2369404c6fa58152bd7f27a30c1552e13e8af93cdaf25a208",
+        "receipt_sha256": "f36b49e218b2105e6b17c96229af55dfc92df02d86119b626af696ccab84e4cd",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": 2.725
+    },
+    {
+      "bitcell": "6T",
+      "shape": "256x256",
+      "initial": {
+        "id": "v229-before-overlap",
+        "rows": 256,
+        "cols": 256,
+        "area_um2": 43857.041719,
+        "source_mos": 417208,
+        "controller_mos": 7670,
+        "physical_gate_count": 437393,
+        "controller_standard_cells": {
+          "INV": 824,
+          "NAND2": 15,
+          "DFF": 11,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "1ccb581a518874eb75527fc8f1bec51ed4f550dab25a9c249d7b432daba05398",
+        "layout_sha256": "48ac5ee2ecb6833f4d9f0186e3f9f107afc8809a2c28d91842cd77e5df509ca1",
+        "source_sha256": "71cc937fca9cbecd6acca5fbd33321773633e86c51cd098a1c40a56c676b6799",
+        "dspf_sha256": "cb2b118a7f7537958d2e9fe2366c914696aa570743c6997ea80b45d2a1eab6de",
+        "receipt_sha256": "b8f9c1d82fe4a1ddff7f4d7dfa73f0feebc08130e0455f0a6eacdfa606e916cb",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "overlap": {
+        "id": "v229-main-overlap",
+        "rows": 256,
+        "cols": 256,
+        "area_um2": 44630.513469,
+        "source_mos": 417070,
+        "controller_mos": 7532,
+        "physical_gate_count": 437037,
+        "controller_standard_cells": {
+          "DFF": 11,
+          "INV": 714,
+          "NAND2": 17,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "ca87aaf048fdb5292a844ee2c5be2ce951333aa3b6bee848457707540681041d",
+        "layout_sha256": "6e0d48e1e0ccb444127c82c308b549e72334eb5d72e467cd0c13ec69f91b6caf",
+        "source_sha256": "4c2df6ec400261ba5a6bea9e7420ac96a7a38624a4713f2ef9d5da616db71734",
+        "dspf_sha256": "cdb61302135f19a6ec7db2a63891cb5b57e6569f0859f42a6724218a5a7dd5d6",
+        "receipt_sha256": "60e805dde55f05154796b4c28e33992b7086bad5727f1a3b5672e6708e3b52ed",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": 1.764
+    },
+    {
+      "bitcell": "6T",
+      "shape": "512x256",
+      "initial": {
+        "id": "v229-before-overlap",
+        "rows": 512,
+        "cols": 256,
+        "area_um2": 81750.610994,
+        "source_mos": 820278,
+        "controller_mos": 10204,
+        "physical_gate_count": 862327,
+        "controller_standard_cells": {
+          "NAND2": 15,
+          "INV": 2081,
+          "DFF": 12,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "3c317b3d3f27fb13324ca19f31918a218098135c507839f36620a02503e28829",
+        "layout_sha256": "83f799c4542a451b3dced356256d6d11c1556b0734fca965bc3c6f61157d251a",
+        "source_sha256": "863b45266b31f872829e1f92996fba198ac0928335d69300d00fab463b8df4ba",
+        "dspf_sha256": "867fb93ba4ae275734ae825d47302a5664899821ef2e85023ce6f1ccdb3acf02",
+        "receipt_sha256": "f9955df58bc6700f97a25de796c3614b14a02f5e95fed46f965caf1d52b01c82",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "overlap": {
+        "id": "v229-main-overlap",
+        "rows": 512,
+        "cols": 256,
+        "area_um2": 88502.170244,
+        "source_mos": 820004,
+        "controller_mos": 9930,
+        "physical_gate_count": 861133,
+        "controller_standard_cells": {
+          "INV": 1903,
+          "NAND2": 17,
+          "DFF": 12,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "de07711a047ec95fb4b9d8a1e9cffbc7bff884a17185193afe62e4f385e0a917",
+        "layout_sha256": "614da408a12d2b905f32ec749a36a15ca44a8af3671a9b3bfa5a564b6d760ff8",
+        "source_sha256": "92f160b8ad7d4f47721b59038270f8bfa7bc8fae6c16818647575ee19cc50cab",
+        "dspf_sha256": "07029bb22d22201415b27ea36305e45fb4665a848397540f9db9fb8e71df2f96",
+        "receipt_sha256": "c629ad77d9d42df61117b11bc9ea926e46ee946038c6fdd5dc241dbee6af6c14",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": 8.259
+    },
+    {
+      "bitcell": "10T",
+      "shape": "32x32",
+      "initial": {
+        "id": "historical-completion",
+        "rows": 32,
+        "cols": 32,
+        "area_um2": 5159.366381,
+        "source_mos": 13728,
+        "controller_mos": 1364,
+        "physical_gate_count": 14223,
+        "controller_standard_cells": {
+          "DFF": 8,
+          "INV": 168,
+          "NAND2": 15,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "f8419b4be8a3c889c67efd21ebe83bd58e17a20c151030a39e8296dfdc42710d",
+        "layout_sha256": "d38b1d8ea41e4f773584017421abd70cf60113c7fcd14a40a79bcb7b83170579",
+        "source_sha256": "fae961c03d60515bf0da69e7f00e2ee0e89deffb69b0f7fb81891a0e9cabc45b",
+        "dspf_sha256": "aca8e188d300e75d265f26549f4943f8ccc126a6f381dce779f9226c6aab5abb",
+        "receipt_sha256": "44ef90bbfb4cb13f8f3ebaf844a17b9a1f5c1fd933afededd86f6d9a101868a5",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "overlap": {
+        "id": "v230-wide-frame-overlap",
+        "rows": 32,
+        "cols": 32,
+        "area_um2": 5927.900962,
+        "source_mos": 13814,
+        "controller_mos": 1450,
+        "physical_gate_count": 14307,
+        "controller_standard_cells": {
+          "INV": 170,
+          "NAND2": 17,
+          "DFF": 8,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "ac5464d248a0bd8c4c20157b800ec477381c03cd8d1e7bd12a3de499d9156b21",
+        "layout_sha256": "676a3e34295456678bd1b85f3f835cdca088eeb9885c662f787d43c2c4fb7ca0",
+        "source_sha256": "d649474378d7d9d3ecb517c65b6331579a8940dcc83aeebe9804107b75c035b2",
+        "dspf_sha256": "15d931af08e1c191c95c44cc119ceef8bce63f2f01d8ce7cf178dce1f4483c2f",
+        "receipt_sha256": "504fb26122671ab7ff5da2c6c2d5117835c4bf0c07bd1abe3a598a983b852ee6",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": 14.896
+    },
+    {
+      "bitcell": "10T",
+      "shape": "64x64",
+      "initial": {
+        "id": "historical-completion",
+        "rows": 64,
+        "cols": 64,
+        "area_um2": 14543.785313,
+        "source_mos": 47320,
+        "controller_mos": 2270,
+        "physical_gate_count": 48787,
+        "controller_standard_cells": {
+          "INV": 130,
+          "NAND2": 15,
+          "DFF": 9,
+          "DELAY_CHAIN": 9,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "1a68a3ebce85ba89f51e4a59de7b05eb30c52ef75f5f53a62403632e802a5923",
+        "layout_sha256": "7d1032e12b4b2087dee0ce207e352517ab3f8edd8e977f4e48c145599e3a5a22",
+        "source_sha256": "925bcec544d8d5eb9616a1c18f5aba4346c771d73020dc7a79d708cdabf028d0",
+        "dspf_sha256": "09ae27019fcb8d976741dfd90ac058b0caa44d4c939d2d214bf3534ac081f5dc",
+        "receipt_sha256": "f040d81ac33ce20d934c66db3aa6ad209b2d15510cff39dac0cf048f187b10bf",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "overlap": {
+        "id": "v230-wide-frame-overlap",
+        "rows": 64,
+        "cols": 64,
+        "area_um2": 14543.785313,
+        "source_mos": 47414,
+        "controller_mos": 2364,
+        "physical_gate_count": 48877,
+        "controller_standard_cells": {
+          "INV": 264,
+          "NAND2": 17,
+          "DFF": 9,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "e41e8fcdebe79385a1c323438fb1747bf1f8e75bcf2ca6e833ab5df44ad40eab",
+        "layout_sha256": "dbd4211cb1bc6f16934bc1b37a8af3c33c60ab5a86e092306070d18f9d2929ab",
+        "source_sha256": "b779d8a43cce54f953d706572c805bc97d1ce99224af59d3ad26d309f1325106",
+        "dspf_sha256": "f2464bd5572f5e9b7de0138e0b2586c1e5bd14e661e6b3ac8b3eca94eb71e806",
+        "receipt_sha256": "cba2af4eeda823e9001849346038717d2acc6da33cec32ede36dda9314c0962f",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": 0.0
+    },
+    {
+      "bitcell": "10T",
+      "shape": "128x128",
+      "initial": {
+        "id": "historical-completion",
+        "rows": 128,
+        "cols": 128,
+        "area_um2": 44240.188331,
+        "source_mos": 176130,
+        "controller_mos": 4044,
+        "physical_gate_count": 181121,
+        "controller_standard_cells": {
+          "INV": 430,
+          "NAND2": 15,
+          "DFF": 10,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "20140816a7da0023bd5c4592a41b8381d9191bb3d85557e3a4074983538bacad",
+        "layout_sha256": "9f4c71d852bf1655d4b0991fe95f648215f08c6558a4a29fdea0495da26388e3",
+        "source_sha256": "ba5802011318422f6f88125a8a2415912b866353c8c94ea8ec60f7d234546c43",
+        "dspf_sha256": "2261f0b1a66b9e87d22e132ecc429cc5ac870d2111a3b93ef09c52455315d75e",
+        "receipt_sha256": "cfcc21f47c78396c1f893524bd0dc2f1ad28c6e0c9a8dbded64ebf0b0e368703",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "overlap": {
+        "id": "v230-wide-frame-overlap",
+        "rows": 128,
+        "cols": 128,
+        "area_um2": 44343.439831,
+        "source_mos": 176208,
+        "controller_mos": 4122,
+        "physical_gate_count": 181191,
+        "controller_standard_cells": {
+          "DFF": 10,
+          "INV": 428,
+          "NAND2": 17,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "8cdf0c017803423783f95c682f84b48a1719590bacfc6fa895f47c05bf9a5e15",
+        "layout_sha256": "da2021f605f29b360e113d8198186a46000a76d3eaecd41a8ce342c9b3a5442d",
+        "source_sha256": "eed1fc306d87dc536bc1d91542ada666adfb1c0741f96becccfed4319da925d5",
+        "dspf_sha256": "61c03595b0820eff238bfdf9ce51eef0ac0ce0f3d242b5259b9d0a7ad2531e4f",
+        "receipt_sha256": "557065403a12800797d2ddbccba3c93dbb2d6de08cdb80024db9103f747dbe1e",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": 0.233
+    },
+    {
+      "bitcell": "10T",
+      "shape": "256x256",
+      "initial": {
+        "id": "historical-completion",
+        "rows": 256,
+        "cols": 256,
+        "area_um2": 156803.612681,
+        "source_mos": 679352,
+        "controller_mos": 7670,
+        "physical_gate_count": 699347,
+        "controller_standard_cells": {
+          "INV": 824,
+          "NAND2": 15,
+          "DFF": 11,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "e6505a47e84cb3207180759ef834f8ae16aff132b945b1ec819f1a26be3c9fc3",
+        "layout_sha256": "c01451f3a6558b4548070006395e6eb1e5032d1033471f0f7fc3e93a49427d0c",
+        "source_sha256": "3c574cae068bbbac0a67234ca449b9ffd46ef8e17ee5ccc384100feecd204531",
+        "dspf_sha256": "a36eef7857f25d03b8fd5d3dd11cf76dfff01034d50eb5383ff30e874d29b5ce",
+        "receipt_sha256": "e0e9a53472cf00b92c35aba0c2ed55a5c7d52e318d49c75a6facc8074fdb0984",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "overlap": {
+        "id": "v230-wide-frame-overlap",
+        "rows": 256,
+        "cols": 256,
+        "area_um2": 155880.049681,
+        "source_mos": 679390,
+        "controller_mos": 7708,
+        "physical_gate_count": 699357,
+        "controller_standard_cells": {
+          "DFF": 11,
+          "INV": 802,
+          "NAND2": 17,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "7f45ad155547d79a4c692db36218e85a9839afcd965a72bebe3b628c9b86a628",
+        "layout_sha256": "8f04aa6792e8d80b7d3e7cdf9b1e609b64a0910d853583e060bf60a401fb8673",
+        "source_sha256": "47f3b0562ce3fe145c32b9e60ce9e0bac529c04e51fa586f4b4b1813fc6e3c47",
+        "dspf_sha256": "45d6817254ae37b13fff16838482b4ad1b96300f2d19ad49f325fc05f9dd012b",
+        "receipt_sha256": "7cfb3f09b6b298e1d2b73a504471504c335d3185cf615c966065c8e3bb3cdc0d",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": -0.589
+    },
+    {
+      "bitcell": "10T",
+      "shape": "512x512",
+      "initial": {
+        "id": "historical-completion",
+        "rows": 512,
+        "cols": 512,
+        "area_um2": 575840.361319,
+        "source_mos": 2670758,
+        "controller_mos": 16844,
+        "physical_gate_count": 2754225,
+        "controller_standard_cells": {
+          "NAND2": 15,
+          "INV": 2586,
+          "DFF": 12,
+          "NOR2": 12,
+          "NAND3": 6
+        },
+        "source_deck_sha256": "e135a293dc55b8ebcb96e005796b9a7d07fbc251fb0feeef07cccc777e86f4d6",
+        "layout_sha256": "6a77afa42eb43c0a7ea352e9d027aa48fcadb5a9f9fcbbfa10eef881d7d0365f",
+        "source_sha256": "d0e3857b2ad77883ae5798183e50ecde1ad49d58009c9db2469249d6a860940e",
+        "dspf_sha256": "0bb6d4de5a23bb7a5d6ecaa12d8c369f335261031140a33be1a64e7a9789f4ef",
+        "receipt_sha256": "2b28f037447dc339f90fb14f28e644bb5da1aa2d2538a390ace2df0e3f6edf09",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC",
+        "independent_dspf_sha256": "0bb6d4de5a23bb7a5d6ecaa12d8c369f335261031140a33be1a64e7a9789f4ef"
+      },
+      "overlap": {
+        "id": "v230-wide-frame-overlap",
+        "rows": 512,
+        "cols": 512,
+        "area_um2": 596039.040319,
+        "source_mos": 2670844,
+        "controller_mos": 16930,
+        "physical_gate_count": 2753451,
+        "controller_standard_cells": {
+          "DFF": 12,
+          "INV": 2588,
+          "NAND2": 17,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "3811fe099e03167d2e0e6f57ef2b4f6822bc3f8200d3491aec3b096ebcffb847",
+        "layout_sha256": "79577bd157e57b28fad30de501deb32aae6f98f80b5dcb6539fa7a11cd5046cb",
+        "source_sha256": "61d5cc90d973c6a3ed91cf71fbdc0358e44683c2fe23eae5cdf13b77989912d2",
+        "dspf_sha256": "2d07c974abe33ea48e663585911f14a8e34379fec2c5ac35d27adade525a2aa4",
+        "receipt_sha256": "a6ba16ff7c0ec5357cb66ee7eaabe3522e8cfa54d5730a12f0a8f02600d5e399",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "area_change_pct": 3.508
+    }
+  ],
+  "metal_trials": [
+    {
+      "name": "32x32 native bitcell M3 VDD feed",
+      "area_um2": 5927.900962499999,
+      "source_mos": 13814,
+      "source_sha256": "d649474378d7d9d3ecb517c65b6331579a8940dcc83aeebe9804107b75c035b2",
+      "baseline_layout_sha256": "676a3e34295456678bd1b85f3f835cdca088eeb9885c662f787d43c2c4fb7ca0",
+      "layout_sha256": "8b829230268e160ad95c95d4b5e80ec0c2f39c2d90b48c8b5509e645d67a748e",
+      "dspf_sha256": "ca626b2ce982d624b56baacb4cc1e12c3df3e04287853cd13c5533c8d6712bab",
+      "drc_violations": 0,
+      "lvs": "CORRECT",
+      "extraction": "distributed R+C+CC",
+      "stacks": 8,
+      "driving_point_ohms": {
+        "baseline": {
+          "unique_supply_feeds": 6,
+          "native_RES": "all network resistors; DC driving-point ohms",
+          "points": {
+            "r0c0": 230.8182,
+            "r0c15": 175.6227,
+            "r0c16": 228.1205,
+            "r0c31": 174.1714,
+            "r16c0": 242.667,
+            "r16c15": 188.858,
+            "r16c16": 239.8838,
+            "r16c31": 186.0237,
+            "r31c0": 230.6595,
+            "r31c15": 177.0652,
+            "r31c16": 227.7956,
+            "r31c31": 172.7999
+          }
+        },
+        "stitched": {
+          "unique_supply_feeds": 6,
+          "native_RES": "all network resistors; DC driving-point ohms",
+          "points": {
+            "r0c0": 189.0446,
+            "r0c15": 171.7862,
+            "r0c16": 189.0827,
+            "r0c31": 170.3965,
+            "r16c0": 203.5953,
+            "r16c15": 185.8107,
+            "r16c16": 203.5661,
+            "r16c31": 183.4115,
+            "r31c0": 194.0041,
+            "r31c15": 174.6087,
+            "r31c16": 193.9078,
+            "r31c31": 171.0685
+          }
+        }
+      },
+      "scope": "DC and physical only; peripheral feeds unchanged."
+    },
+    {
+      "name": "128x128 left peripheral supply grid",
+      "area_um2": 44343.439831,
+      "source_mos": 176208,
+      "source_sha256": "eed1fc306d87dc536bc1d91542ada666adfb1c0741f96becccfed4319da925d5",
+      "baseline_layout_sha256": "da2021f605f29b360e113d8198186a46000a76d3eaecd41a8ce342c9b3a5442d",
+      "layout_sha256": "aaf02dac816f577a1f010f824e1dfa408ebfddce80dd38633c779ec4742cdf89",
+      "dspf_sha256": "b7db5d3d900068521420de5fa1abae4334e221a98678a0bda4d4377bdb0feb56",
+      "drc_violations": 0,
+      "lvs": "CORRECT",
+      "extraction": "distributed R+C+CC",
+      "stacks_per_rail": [
+        {
+          "net": "VDD",
+          "y_nm": 1570.0,
+          "count": 16
+        },
+        {
+          "net": "VDD",
+          "y_nm": 5560.0,
+          "count": 16
+        },
+        {
+          "net": "VDD",
+          "y_nm": 9635.0,
+          "count": 16
+        },
+        {
+          "net": "VSS",
+          "y_nm": 0.0,
+          "count": 16
+        },
+        {
+          "net": "VSS",
+          "y_nm": 4735.0,
+          "count": 16
+        },
+        {
+          "net": "VSS",
+          "y_nm": 7555.0,
+          "count": 16
+        }
+      ],
+      "scope": "Physical checks on three VDD and three VSS peripheral rails. Bitcell VDD wiring unchanged.",
+      "driving_point_ohms": {
+        "original": {
+          "dspf_sha256": "61c03595b0820eff238bfdf9ce51eef0ac0ce0f3d242b5259b9d0a7ad2531e4f",
+          "layout_sha256": "da2021f605f29b360e113d8198186a46000a76d3eaecd41a8ce342c9b3a5442d",
+          "scope": "All physical supply pins fed. Unreduced native DSPF resistance between pin feeds and second inverter source. Other terminals draw no current.",
+          "ports": {
+            "VDD": {
+              "0": 376.163,
+              "1": 384.5949,
+              "31": 294.1449,
+              "32": 279.683,
+              "63": 197.6649,
+              "64": 193.7151,
+              "95": 242.1227,
+              "96": 233.6615,
+              "127": 201.2404
+            },
+            "VSS": {
+              "0": 373.8487,
+              "1": 382.397,
+              "31": 291.947,
+              "32": 277.3687,
+              "63": 195.467,
+              "64": 234.9949,
+              "95": 255.6675,
+              "96": 245.8671,
+              "127": 204.7298
+            }
+          }
+        },
+        "distributed": {
+          "dspf_sha256": "b7db5d3d900068521420de5fa1abae4334e221a98678a0bda4d4377bdb0feb56",
+          "layout_sha256": "aaf02dac816f577a1f010f824e1dfa408ebfddce80dd38633c779ec4742cdf89",
+          "scope": "All physical supply pins fed. Unreduced native DSPF resistance between pin feeds and second inverter source. Other terminals draw no current.",
+          "ports": {
+            "VDD": {
+              "0": 199.7878,
+              "1": 208.2198,
+              "31": 201.2047,
+              "32": 190.8473,
+              "63": 192.6548,
+              "64": 193.7143,
+              "95": 242.1225,
+              "96": 233.6613,
+              "127": 201.2404
+            },
+            "VSS": {
+              "0": 185.3686,
+              "1": 193.9169,
+              "31": 193.0068,
+              "32": 182.8334,
+              "63": 190.7285,
+              "64": 234.9949,
+              "95": 255.6675,
+              "96": 245.8671,
+              "127": 204.7297
+            }
+          }
+        }
+      },
+      "finesim_first_write": {
+        "scope": "First all-ones write. Both samples use results over the selected far WL conduction interval (0.2 VDD). Eight-access TT and PVT completion are tracked in the timing record.",
+        "corner": "TT",
+        "temp_c": 25,
+        "vdd": 1.0,
+        "period_ns": 30.0,
+        "solver": "FineSim V-2023.12-SP1 spicexd",
+        "threads": 4,
+        "mode": "full-mode nominal; every macro supply pin fed",
+        "model_sha256": "40fbaa38ec61aa2b3917754dfbc12ff34be47208940359acbf4a55a10ead7cc0",
+        "baseline_failing_columns": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31
+        ],
+        "baseline_min_v": 0.8513919185,
+        "baseline_min_col": 1,
+        "minimum_v": 0.92697808949,
+        "minimum_col": 87,
+        "samples": 140,
+        "wl_window_ns": [
+          9.24,
+          9.934999999999999
+        ],
+        "din0_v": 0.98316959091,
+        "din31_v": 0.98520332468,
+        "failing_columns": [],
+        "required_min_v": 0.9,
+        "deck_sha256": "6d1035e2c47f26e38f2664141b872e29b2e79389c52a32fa2c162ee2d04335b5",
+        "observation_window_end_ns": 22.0
+      },
+      "production_geometry": {
+        "source_sha256": "eed1fc306d87dc536bc1d91542ada666adfb1c0741f96becccfed4319da925d5",
+        "candidate_gds": "aaf02dac816f577a1f010f824e1dfa408ebfddce80dd38633c779ec4742cdf89",
+        "regenerated_gds": "f724b060267b145e437b93f48467b382ba614e64bb0cb81e8cab9e07fe5e5e9d",
+        "cells": 112,
+        "same_instances": true,
+        "same_labels": true,
+        "polygon_xor_dbu2": {
+          "3/0": 0,
+          "6/0": 0,
+          "4/0": 0,
+          "5/0": 0,
+          "1/0": 0,
+          "11/0": 0,
+          "10/0": 0,
+          "12/0": 0,
+          "13/0": 0,
+          "9/0": 0,
+          "235/0": 0,
+          "2/0": 0,
+          "15/0": 0,
+          "14/0": 0,
+          "16/0": 0,
+          "17/0": 0,
+          "18/0": 0,
+          "19/0": 0,
+          "20/0": 0,
+          "21/0": 0,
+          "23/0": 0,
+          "25/0": 0,
+          "27/0": 0,
+          "22/0": 0,
+          "24/0": 0,
+          "26/0": 0,
+          "28/0": 0,
+          "29/0": 0
+        }
+      },
+      "finesim_waveforms": {
+        "TT_sequence": {
+          "corner": "TT",
+          "vdd": 1.0,
+          "temperature_c": 25,
+          "period_ns": 30.0,
+          "cycles": 8,
+          "checks": 40943,
+          "waveform_passed": true,
+          "passed": true,
+          "source_and_solver_files": {
+            "metadata.json": "f06cbfbfba9e47de655f28514a322d4e75121c73b8645caa952f4c8bc5e8c81b",
+            "result.json": "dbaf21c8a03d94a09b5e1279a9caee1421f3a641bbd6c733d4c3850fe7bd0baf",
+            "completion.json": "6af5291d120f3029277adf1b1b6d38bcb20c29fc89193239f03f35163d87bcbd",
+            "execution_summary.json": "80f702c35b3eb91e2540dd187533234081bf90d2a0e175f9a3b508238fe61848"
+          },
+          "min_sense_margin_v": 0.87275032354463,
+          "max_access_ps": 3223.795086585085,
+          "max_recovered_ps": 4727.803722393016
+        },
+        "SS_read_stream": {
+          "corner": "SS",
+          "vdd": 0.9,
+          "temperature_c": 125,
+          "period_ns": 13.0,
+          "cycles": 8,
+          "checks": 43729,
+          "waveform_passed": true,
+          "passed": true,
+          "source_and_solver_files": {
+            "metadata.json": "ba22c371cbff7bc2b2fbb69f79cf4e434b1ca48ba4c80080c7404e3c58ffeb6e",
+            "result.json": "378324c940f1cd5aa162df201c6029310a3846bc86e66d693c74fbb675100d6b",
+            "completion.json": "5e3c9cdc524eab2d597dcef0e2bf03e385f9e5e2d806132a5c9d1f0dd003fdef",
+            "execution_summary.json": "c885931eb13c9918f55c9975776a43a6edd0d16b56f795fc2f8d928aa08ae7af"
+          },
+          "stream_lag_passed": true
+        },
+        "FF_first_read": {
+          "corner": "FF",
+          "vdd": 1.1,
+          "temperature_c": -40,
+          "period_ns": 13.0,
+          "cycles": 4,
+          "checks": 23134,
+          "waveform_passed": true,
+          "passed": true,
+          "source_and_solver_files": {
+            "metadata.json": "f827104980347c9c39f1dd63728909ce8dec814db76afd0fa94fea44a38cba0c",
+            "result.json": "e7d56e6da23db90aab742714703d50ce5f72950c489aabbc952f8359ca45688f",
+            "completion.json": "f93eb550ad833d3c66284199e820844fe2099633cbeeb958246c9c6971241878",
+            "execution_summary.json": "57e1f7f4c1ed10de73a05e60a4c061c5f4a2cd07aaa5c243f5438de8475b1712"
+          },
+          "decoder_reserve_ps": 78.83134173179154
+        }
+      }
+    },
+    {
+      "name": "256x256 two-sided peripheral supply grid",
+      "area_um2": 155880.049681,
+      "source_mos": 679390,
+      "physical_gate_count": 699357,
+      "source_sha256": "47f3b0562ce3fe145c32b9e60ce9e0bac529c04e51fa586f4b4b1813fc6e3c47",
+      "baseline_layout_sha256": "8f04aa6792e8d80b7d3e7cdf9b1e609b64a0910d853583e060bf60a401fb8673",
+      "layout_sha256": "3777ba9e5061e352a988154fe8571ab210979e4ba70c9e818d4010f2f153c7f2",
+      "dspf_sha256": "e598e12cb13a2d01d8afecf1decaa5dfe59fbcff77a29900e1d9c816e09940c3",
+      "drc_violations": 0,
+      "lvs": "CORRECT",
+      "extraction": "distributed R+C+CC",
+      "stacks_per_rail": [
+        {
+          "side": "left",
+          "net": "VDD",
+          "y_nm": 1570.0,
+          "bus_y_nm": 1570.0,
+          "count": 32
+        },
+        {
+          "side": "left",
+          "net": "VDD",
+          "y_nm": 5560.0,
+          "bus_y_nm": 6010.0,
+          "count": 32
+        },
+        {
+          "side": "left",
+          "net": "VDD",
+          "y_nm": 9635.0,
+          "bus_y_nm": 9635.0,
+          "count": 32
+        },
+        {
+          "side": "left",
+          "net": "VSS",
+          "y_nm": 0.0,
+          "bus_y_nm": 0.0,
+          "count": 32
+        },
+        {
+          "side": "left",
+          "net": "VSS",
+          "y_nm": 4735.0,
+          "bus_y_nm": 4435.0,
+          "count": 32
+        },
+        {
+          "side": "left",
+          "net": "VSS",
+          "y_nm": 7555.0,
+          "bus_y_nm": 7555.0,
+          "count": 32
+        },
+        {
+          "side": "right",
+          "net": "VDD",
+          "y_nm": 1570.0,
+          "bus_y_nm": 1570.0,
+          "count": 32
+        },
+        {
+          "side": "right",
+          "net": "VDD",
+          "y_nm": 5560.0,
+          "bus_y_nm": 6010.0,
+          "count": 32
+        },
+        {
+          "side": "right",
+          "net": "VDD",
+          "y_nm": 9635.0,
+          "bus_y_nm": 11735.0,
+          "count": 32
+        },
+        {
+          "side": "right",
+          "net": "VSS",
+          "y_nm": 0.0,
+          "bus_y_nm": -1400.0,
+          "count": 32
+        },
+        {
+          "side": "right",
+          "net": "VSS",
+          "y_nm": 4735.0,
+          "bus_y_nm": 4435.0,
+          "count": 32
+        },
+        {
+          "side": "right",
+          "net": "VSS",
+          "y_nm": 7555.0,
+          "bus_y_nm": 2750.0,
+          "count": 32
+        }
+      ],
+      "driving_point_ohms": {
+        "original": {
+          "dspf_sha256": "45d6817254ae37b13fff16838482b4ad1b96300f2d19ad49f325fc05f9dd012b",
+          "layout_sha256": "8f04aa6792e8d80b7d3e7cdf9b1e609b64a0910d853583e060bf60a401fb8673",
+          "scope": "All physical supply pins fed. Unreduced native DSPF resistance between pin feeds and second inverter source. Other terminals draw no current.",
+          "ports": {
+            "VDD": {
+              "0": 568.9368,
+              "1": 577.3688,
+              "63": 390.4388,
+              "64": 375.9768,
+              "127": 197.4788,
+              "128": 194.3103,
+              "191": 290.5289,
+              "192": 282.0875,
+              "255": 202.1454
+            },
+            "VSS": {
+              "0": 565.7635,
+              "1": 574.3119,
+              "63": 387.3819,
+              "64": 372.8035,
+              "127": 194.4219,
+              "128": 267.141,
+              "191": 311.6167,
+              "192": 301.9535,
+              "255": 205.4491
+            }
+          }
+        },
+        "distributed": {
+          "dspf_sha256": "e598e12cb13a2d01d8afecf1decaa5dfe59fbcff77a29900e1d9c816e09940c3",
+          "layout_sha256": "3777ba9e5061e352a988154fe8571ab210979e4ba70c9e818d4010f2f153c7f2",
+          "scope": "All physical supply pins fed. Unreduced native DSPF resistance between pin feeds and second inverter source. Other terminals draw no current.",
+          "ports": {
+            "VDD": {
+              "0": 217.3314,
+              "1": 225.7633,
+              "63": 209.9774,
+              "64": 199.62,
+              "127": 192.6356,
+              "128": 190.5718,
+              "191": 203.1816,
+              "192": 193.2259,
+              "255": 193.4609
+            },
+            "VSS": {
+              "0": 190.0704,
+              "1": 198.6188,
+              "63": 195.3555,
+              "64": 185.1821,
+              "127": 190.5695,
+              "128": 192.8959,
+              "191": 198.8132,
+              "192": 188.9877,
+              "255": 195.3086
+            }
+          }
+        }
+      },
+      "finesim_first_write": {
+        "scope": "First all-ones write, nominal TT, 1 V at 25 C. Earlier macro tested at 60 ns, repaired at 20 ns.",
+        "solver": "FineSim V-2023.12-SP1 spicexd",
+        "baseline_failing_column_count": 212,
+        "baseline_minimum_v": 0.4340527234,
+        "baseline_minimum_column": 1,
+        "minimum_v": 0.97811080124,
+        "minimum_column": 3,
+        "failing_columns": [],
+        "wl_window_ns": [
+          9.86,
+          12.035
+        ],
+        "sampling_threshold_v": 0.2,
+        "required_minimum_v": 0.9,
+        "storage": {
+          "row": 255,
+          "time_ns": 12.2,
+          "vdd": 1.0,
+          "far_wl_v": [
+            0.0207601598,
+            0.021090967237
+          ],
+          "q_lowest_v": 0.97911235337,
+          "qb_highest_v": 0.00036097086214,
+          "wrong_polarity": [],
+          "not_rail_settled": []
+        },
+        "completion_margin": {
+          "original": {
+            "clock_ns": 59.99999999999999,
+            "far_wl_90_rise_ns": 18.262717771820633,
+            "near_or_far_90_fall_ns": 20.085856565223153,
+            "slowest": "XSRAM_10T_CORE_256X256:XSRAM_10T_CELL_255_0:QB",
+            "last_rail_ready_ns": 20.09,
+            "required_1p5_ns": 21.00364111408968,
+            "margin_ps": -917.7845488665301,
+            "nodes": 512,
+            "read_window_ns": [
+              15.0,
+              23.0
+            ]
+          },
+          "distributed": {
+            "clock_ns": 20.0,
+            "far_wl_90_rise_ns": 10.059529719205777,
+            "near_or_far_90_fall_ns": 11.89340975755125,
+            "slowest": "XSRAM_10T_CORE_256X256:XSRAM_10T_CELL_255_1:Q",
+            "last_rail_ready_ns": 10.10536615433683,
+            "required_1p5_ns": 10.128284371902357,
+            "margin_ps": 1765.1253856488945,
+            "nodes": 512,
+            "read_window_ns": [
+              7.0,
+              12.3
+            ]
+          }
+        },
+        "baseline_storage_after_release": {
+          "clock_ns": 59.99999999999999,
+          "time_ns": 23.7,
+          "far_wl_v": [
+            0.0007549112104,
+            0.0006077622984
+          ],
+          "q_lowest_v": 0.003153656879,
+          "qb_highest_v": 0.9751726246,
+          "wrong_polarity": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            128,
+            129,
+            130,
+            131,
+            132,
+            133,
+            134,
+            135,
+            136,
+            137,
+            138,
+            139,
+            140,
+            141,
+            142,
+            143,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149,
+            150,
+            151,
+            152,
+            153,
+            154,
+            155,
+            156,
+            157,
+            158,
+            159,
+            160,
+            161,
+            162,
+            163,
+            164,
+            165,
+            166,
+            167,
+            168,
+            169,
+            170,
+            171,
+            172,
+            173,
+            174,
+            175,
+            176,
+            177,
+            178,
+            179,
+            180,
+            181,
+            182,
+            183,
+            184,
+            185,
+            186,
+            187,
+            188,
+            189
+          ],
+          "not_rail_settled": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            128,
+            129,
+            130,
+            131,
+            132,
+            133,
+            134,
+            135,
+            136,
+            137,
+            138,
+            139,
+            140,
+            141,
+            142,
+            143,
+            144,
+            145,
+            146,
+            147,
+            148,
+            149,
+            150,
+            151,
+            152,
+            153,
+            154,
+            155,
+            156,
+            157,
+            158,
+            159,
+            160,
+            161,
+            162,
+            163,
+            164,
+            165,
+            166,
+            167,
+            168,
+            169,
+            170,
+            171,
+            172,
+            173,
+            174,
+            175,
+            176,
+            177,
+            178,
+            179,
+            180,
+            181,
+            182,
+            183,
+            184,
+            185,
+            186,
+            187,
+            188,
+            189
+          ]
+        },
+        "storage_after_additional_settlement": {
+          "row": 255,
+          "time_ns": 15.5,
+          "vdd": 1.0,
+          "far_wl_v": [
+            0.00031253649004,
+            0.00022870595078
+          ],
+          "q_lowest_v": 0.97767960089,
+          "qb_highest_v": 0.0031601302576,
+          "wrong_polarity": [],
+          "not_rail_settled": []
+        }
+      },
+      "production_geometry": {
+        "source_sha256": "47f3b0562ce3fe145c32b9e60ce9e0bac529c04e51fa586f4b4b1813fc6e3c47",
+        "candidate_gds": "3777ba9e5061e352a988154fe8571ab210979e4ba70c9e818d4010f2f153c7f2",
+        "regenerated_gds": "5d5b0959e05b4a47149a96b245da725500e960e1d9b0751c88a86e2c934573b4",
+        "cells": 117,
+        "same_instances": true,
+        "same_labels": true,
+        "polygon_xor_dbu2": {
+          "3/0": 0,
+          "6/0": 0,
+          "4/0": 0,
+          "5/0": 0,
+          "1/0": 0,
+          "11/0": 0,
+          "10/0": 0,
+          "12/0": 0,
+          "13/0": 0,
+          "9/0": 0,
+          "235/0": 0,
+          "2/0": 0,
+          "15/0": 0,
+          "14/0": 0,
+          "16/0": 0,
+          "17/0": 0,
+          "18/0": 0,
+          "19/0": 0,
+          "20/0": 0,
+          "21/0": 0,
+          "23/0": 0,
+          "25/0": 0,
+          "27/0": 0,
+          "22/0": 0,
+          "24/0": 0,
+          "26/0": 0,
+          "28/0": 0,
+          "29/0": 0
+        }
+      },
+      "ff_hot_high_rail_limit": {
+        "scope": "First FF 1.1 V 125 C write at 22 ns on the 256 peripheral-bus version before optional native bitcell VDD stitches. High-node voltage is sampled on each stored Q/QB pair; a quiet high storage node is a proxy for its local supply.",
+        "observed_ns": 14.0,
+        "required_min_v": 0.99,
+        "minimum_write_buffer_v": 1.0729556936,
+        "measured_write_reserve_ps": -1076.0594103583544,
+        "rows": {
+          "0": {
+            "high_min": 0.9588850301,
+            "low_max": 0.0044771228744,
+            "num_high_below_090_vdd": 151,
+            "num_low_above_010_vdd": 0,
+            "sampled_high_by_col": {
+              "0": 0.9588850301,
+              "15": 0.95984981894,
+              "31": 0.96304343129,
+              "63": 0.97873981973,
+              "95": 1.0161266312,
+              "111": 1.0487361208,
+              "127": 1.0950247313,
+              "128": 0.96164718205,
+              "143": 0.9625337557,
+              "159": 0.965500535,
+              "191": 0.98034236381,
+              "223": 1.0165908118,
+              "239": 1.0486720613,
+              "255": 1.0942542763
+            }
+          },
+          "64": {
+            "high_min": 0.95870015712,
+            "low_max": 0.0050294342793,
+            "num_high_below_090_vdd": 153,
+            "num_low_above_010_vdd": 0,
+            "sampled_high_by_col": {
+              "0": 0.95870015712,
+              "15": 0.95965153902,
+              "31": 0.96279853565,
+              "63": 0.97828296666,
+              "95": 1.0152464099,
+              "111": 1.047552397,
+              "127": 1.0935014276,
+              "128": 0.96147586481,
+              "143": 0.9623466871,
+              "159": 0.96526620453,
+              "191": 0.97989248021,
+              "223": 1.015707517,
+              "239": 1.0474904725,
+              "255": 1.0928936328
+            }
+          },
+          "128": {
+            "high_min": 0.95864044217,
+            "low_max": 0.0050725246214,
+            "num_high_below_090_vdd": 153,
+            "num_low_above_010_vdd": 0,
+            "sampled_high_by_col": {
+              "0": 0.95864044217,
+              "15": 0.95958730928,
+              "31": 0.96271887851,
+              "63": 0.97813319745,
+              "95": 1.0149564859,
+              "111": 1.0471637494,
+              "127": 1.0930462791,
+              "128": 0.96142092864,
+              "143": 0.96228640211,
+              "159": 0.96519022798,
+              "191": 0.97974478708,
+              "223": 1.0154160896,
+              "239": 1.0471052651,
+              "255": 1.0925699992
+            }
+          },
+          "192": {
+            "high_min": 0.95870276028,
+            "low_max": 0.0045675836727,
+            "num_high_below_090_vdd": 153,
+            "num_low_above_010_vdd": 0,
+            "sampled_high_by_col": {
+              "0": 0.95870276028,
+              "15": 0.95965420236,
+              "31": 0.96280138363,
+              "63": 0.97828682704,
+              "95": 1.015252738,
+              "111": 1.0475659442,
+              "127": 1.0936554808,
+              "128": 0.96147961886,
+              "143": 0.96235038994,
+              "159": 0.96526981842,
+              "191": 0.97989587461,
+              "223": 1.0157127528,
+              "239": 1.0475126596,
+              "255": 1.0932843932
+            }
+          },
+          "254": {
+            "high_min": 0.95877805318,
+            "low_max": 0.0039510176067,
+            "num_high_below_090_vdd": 151,
+            "num_low_above_010_vdd": 0,
+            "sampled_high_by_col": {
+              "0": 0.95877805318,
+              "15": 0.95974272127,
+              "31": 0.9629348151,
+              "63": 0.97862493296,
+              "95": 1.0160005804,
+              "111": 1.0486113762,
+              "127": 1.0951627726,
+              "128": 0.96154864354,
+              "143": 0.96243472967,
+              "159": 0.96539832388,
+              "191": 0.98022733954,
+              "223": 1.0164588877,
+              "239": 1.0485600028,
+              "255": 1.0948557248
+            }
+          },
+          "255": {
+            "high_min": 0.95846533685,
+            "low_max": 0.0037704730987,
+            "num_high_below_090_vdd": 151,
+            "num_low_above_010_vdd": 0,
+            "sampled_high_by_col": {
+              "0": 0.95846533685,
+              "15": 0.95943115613,
+              "31": 0.96262862171,
+              "63": 0.97838548996,
+              "95": 1.0158736034,
+              "111": 1.0485162208,
+              "127": 1.095095117,
+              "128": 0.96136139102,
+              "143": 0.96223329548,
+              "159": 0.96518595918,
+              "191": 0.97995424324,
+              "223": 1.0161796407,
+              "239": 1.0483010092,
+              "255": 1.0946305057
+            }
+          }
+        },
+        "quiet_wordlines_and_column_error": {
+          "quiet_wordline_max_v": 0.042024814905,
+          "quiet_wordline_worst": "XSRAM_10T_CORE_256X256:WL253_TAP0",
+          "at_worst_ns": 13.75,
+          "wordline_taps": 510,
+          "time_range_ns": [
+            5.4,
+            14.0
+          ],
+          "sample_ns": 14.0,
+          "quiet_written_high_correlation": 0.9999987374543396,
+          "max_abs_difference_v": 0.0020605065000001144,
+          "mean_abs_difference_v": 0.0005109490079296896
+        }
+      },
+      "finesim_first_read": {
+        "original": {
+          "passed": false,
+          "functional_passed": false,
+          "reserve_passed": false,
+          "OUT_min_from_deadline_v": 0.9999674451,
+          "OUT_settle_margin_ps": 53621.2901190968,
+          "coverage": "First read of the all-ones row only. Native group ISO50 samples, read_end50 sense nodes, target OUT deadline, and all selected-cell polarities.",
+          "period_ns": 59.99999999999999,
+          "deadline_ns": 133.29999999999998,
+          "OUT_at_deadline_v": 0.9999776088,
+          "read_end_ns": 79.9901873878634,
+          "groups": 128,
+          "groups_bad_iso_or_sen_edges": [],
+          "groups_with_wrong_latched_data": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94
+          ],
+          "sense_below_042_vdd": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94
+          ],
+          "worst_group": 64,
+          "min_signed_sense_margin_v": -0.8630743743196448,
+          "min_cell_polarity_v": -0.96924040844,
+          "min_sense_completion_reserve_ps": -210.46681871784045
+        },
+        "two_sided_peripheral_buses": {
+          "passed": true,
+          "functional_passed": true,
+          "reserve_passed": true,
+          "deadline_observed": true,
+          "OUT_observed_last_v": 0.99997683966,
+          "OUT_min_from_deadline_v": 0.99445632775,
+          "OUT_settle_margin_ps": 3600.087024614364,
+          "coverage": "First read of the all-ones row only. Native group ISO50 samples, read_end50 sense nodes, target OUT deadline, and all selected-cell polarities.",
+          "period_ns": 20.0,
+          "deadline_ns": 35.1,
+          "OUT_at_deadline_v": 0.99992958779,
+          "read_end_ns": 31.811816317053008,
+          "groups": 128,
+          "groups_bad_iso_or_sen_edges": [],
+          "groups_with_wrong_latched_data": [],
+          "sense_below_042_vdd": [],
+          "worst_group": 4,
+          "min_signed_sense_margin_v": 0.871107020940713,
+          "min_cell_polarity_v": 0.7949151895000001,
+          "min_sense_completion_reserve_ps": 273.8857817473353,
+          "observed_through_ns": 40.0
+        }
+      }
+    },
+    {
+      "name": "512x256 combined peripheral supply grid and bitcell VDD",
+      "baseline_layout_sha256": "21deaaddf21262effcff11293e6cef644352d1c83a86198ea7bcdf71d27ef45a",
+      "baseline_area_um2": 312326.188669,
+      "baseline_source_mos": 1344652,
+      "area_change_percent": 0.0,
+      "added_source_mos": 0,
+      "physical": {
+        "id": "512x256 combined peripheral and bitcell supplies",
+        "rows": 512,
+        "cols": 256,
+        "area_um2": 312326.188669,
+        "source_mos": 1344652,
+        "controller_mos": 10290,
+        "physical_gate_count": 1385997,
+        "controller_standard_cells": {
+          "DFF": 12,
+          "INV": 2083,
+          "NAND2": 17,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "e81c8761c8fb23b9eeea5f405b88c9461c2f28b0b2a3226441a9f64e1e3a3d0b",
+        "layout_sha256": "c304e1414f017b9677792b59bf356e8141e0c8e1180d36ba9326c7f5cf7237c1",
+        "source_sha256": "bb91b78925fd858d6bdabb6efcfb02d1cd7aadc423f69e1e9f6ba68f4be30e8b",
+        "dspf_sha256": "6415ec9c4e1d23f7c601b01f9328027f4f63b409afea03d36dbcda28e81bd345",
+        "receipt_sha256": "9994035e06d1bce04cc19ebb101cfb12e5a04f5a7cb9974ff38b8cd4946f98ae",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "native_bitcell_vdd_stacks": 64,
+      "peripheral_taps": 384,
+      "stacks_per_rail": [
+        {
+          "side": "left",
+          "net": "VDD",
+          "rail_y_nm": 1935.0,
+          "bus_y_nm": 1935.0,
+          "count": 32
+        },
+        {
+          "side": "left",
+          "net": "VDD",
+          "rail_y_nm": 8085.0,
+          "bus_y_nm": 8535.0,
+          "count": 32
+        },
+        {
+          "side": "left",
+          "net": "VDD",
+          "rail_y_nm": 12160.0,
+          "bus_y_nm": 12160.0,
+          "count": 32
+        },
+        {
+          "side": "left",
+          "net": "VSS",
+          "rail_y_nm": 0.0,
+          "bus_y_nm": 0.0,
+          "count": 32
+        },
+        {
+          "side": "left",
+          "net": "VSS",
+          "rail_y_nm": 7260.0,
+          "bus_y_nm": 6960.0,
+          "count": 32
+        },
+        {
+          "side": "left",
+          "net": "VSS",
+          "rail_y_nm": 10080.0,
+          "bus_y_nm": 10080.0,
+          "count": 32
+        },
+        {
+          "side": "right",
+          "net": "VDD",
+          "rail_y_nm": 1935.0,
+          "bus_y_nm": 1935.0,
+          "count": 32
+        },
+        {
+          "side": "right",
+          "net": "VDD",
+          "rail_y_nm": 8085.0,
+          "bus_y_nm": 8535.0,
+          "count": 32
+        },
+        {
+          "side": "right",
+          "net": "VDD",
+          "rail_y_nm": 12160.0,
+          "bus_y_nm": 14760.0,
+          "count": 32
+        },
+        {
+          "side": "right",
+          "net": "VSS",
+          "rail_y_nm": 0.0,
+          "bus_y_nm": -1400.0,
+          "count": 32
+        },
+        {
+          "side": "right",
+          "net": "VSS",
+          "rail_y_nm": 7260.0,
+          "bus_y_nm": 6960.0,
+          "count": 32
+        },
+        {
+          "side": "right",
+          "net": "VSS",
+          "rail_y_nm": 10080.0,
+          "bus_y_nm": 3235.0,
+          "count": 32
+        }
+      ],
+      "isolated_replay": {
+        "source_sha256": "bb91b78925fd858d6bdabb6efcfb02d1cd7aadc423f69e1e9f6ba68f4be30e8b",
+        "candidate_gds": "c304e1414f017b9677792b59bf356e8141e0c8e1180d36ba9326c7f5cf7237c1",
+        "regenerated_gds": "9b639de6f9c2ee45748ae5770a24a67c39c914723030a047d6e3b9f5206b5821",
+        "cells": 119,
+        "same_instances": true,
+        "same_labels": true,
+        "polygon_xor_dbu2": {
+          "3/0": 0,
+          "6/0": 0,
+          "4/0": 0,
+          "5/0": 0,
+          "1/0": 0,
+          "11/0": 0,
+          "10/0": 0,
+          "12/0": 0,
+          "13/0": 0,
+          "9/0": 0,
+          "235/0": 0,
+          "2/0": 0,
+          "15/0": 0,
+          "14/0": 0,
+          "16/0": 0,
+          "17/0": 0,
+          "18/0": 0,
+          "19/0": 0,
+          "20/0": 0,
+          "21/0": 0,
+          "23/0": 0,
+          "25/0": 0,
+          "27/0": 0,
+          "22/0": 0,
+          "24/0": 0,
+          "26/0": 0,
+          "28/0": 0,
+          "29/0": 0
+        },
+        "stacks_to_bitcell_vdd": 64,
+        "peripheral_taps": 384,
+        "area_um2": 312326.18866875
+      },
+      "frozen_simulation_sources": {
+        "layout_sha256": "c304e1414f017b9677792b59bf356e8141e0c8e1180d36ba9326c7f5cf7237c1",
+        "dspf_sha256": "6415ec9c4e1d23f7c601b01f9328027f4f63b409afea03d36dbcda28e81bd345",
+        "source_deck_sha256": "e81c8761c8fb23b9eeea5f405b88c9461c2f28b0b2a3226441a9f64e1e3a3d0b",
+        "checked": {
+          "TT": {
+            "case": "screen_TT_seq",
+            "corner": "TT",
+            "temp_c": 25,
+            "vdd": 1.0,
+            "clock_ns": 32.0,
+            "deadline_ns": 20.0,
+            "model_sha256": "40fbaa38ec61aa2b3917754dfbc12ff34be47208940359acbf4a55a10ead7cc0",
+            "reduced_macro_sha256": "7fa1df79dea48364f3fc987ac7a63475495a13bea0425a0fbae69b2520de9af7",
+            "source_devices": 1344652,
+            "extracted_base_mos": 1344652,
+            "extracted_fingers": 1385997,
+            "fed_supply_pins": 10
+          },
+          "FFh": {
+            "case": "screen_FFh_seq",
+            "corner": "FF",
+            "temp_c": 125,
+            "vdd": 1.1,
+            "clock_ns": 32.0,
+            "deadline_ns": 20.0,
+            "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+            "reduced_macro_sha256": "7fa1df79dea48364f3fc987ac7a63475495a13bea0425a0fbae69b2520de9af7",
+            "source_devices": 1344652,
+            "extracted_base_mos": 1344652,
+            "extracted_fingers": 1385997,
+            "fed_supply_pins": 10
+          },
+          "SS": {
+            "case": "screen_SS_reads",
+            "corner": "SS",
+            "temp_c": 125,
+            "vdd": 0.9,
+            "clock_ns": 32.0,
+            "deadline_ns": 28.000000000000004,
+            "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+            "reduced_macro_sha256": "7fa1df79dea48364f3fc987ac7a63475495a13bea0425a0fbae69b2520de9af7",
+            "source_devices": 1344652,
+            "extracted_base_mos": 1344652,
+            "extracted_fingers": 1385997,
+            "fed_supply_pins": 10
+          }
+        }
+      }
+    },
+    {
+      "name": "256x256 combined peripheral supply grid and bitcell VDD",
+      "baseline_layout_sha256": "3777ba9e5061e352a988154fe8571ab210979e4ba70c9e818d4010f2f153c7f2",
+      "baseline_area_um2": 155880.049681,
+      "source_mos_change": 0,
+      "area_change_percent": 0.0,
+      "native_bitcell_vdd_stacks": 64,
+      "peripheral_taps": 384,
+      "isolated_replay": {
+        "source_sha256": "47f3b0562ce3fe145c32b9e60ce9e0bac529c04e51fa586f4b4b1813fc6e3c47",
+        "candidate_gds": "768ee13b16da50b261331e5021dfa5b4e827a2937d1e2d2aa95e8f193ac77665",
+        "regenerated_gds": "21842228669d4d802a858e6c1874ae204c3d8f49b8c655aef3dcfdc0c7b59cd4",
+        "cells": 117,
+        "same_instances": true,
+        "same_labels": true,
+        "polygon_xor_dbu2": {
+          "3/0": 0,
+          "6/0": 0,
+          "4/0": 0,
+          "5/0": 0,
+          "1/0": 0,
+          "11/0": 0,
+          "10/0": 0,
+          "12/0": 0,
+          "13/0": 0,
+          "9/0": 0,
+          "235/0": 0,
+          "2/0": 0,
+          "15/0": 0,
+          "14/0": 0,
+          "16/0": 0,
+          "17/0": 0,
+          "18/0": 0,
+          "19/0": 0,
+          "20/0": 0,
+          "21/0": 0,
+          "23/0": 0,
+          "25/0": 0,
+          "27/0": 0,
+          "22/0": 0,
+          "24/0": 0,
+          "26/0": 0,
+          "28/0": 0,
+          "29/0": 0
+        },
+        "stacks_to_bitcell_vdd": 64,
+        "peripheral_taps": 384,
+        "area_um2": 155880.04968125004
+      },
+      "physical": {
+        "id": "256x256 peripheral and native bitcell VDD feeds",
+        "rows": 256,
+        "cols": 256,
+        "area_um2": 155880.049681,
+        "source_mos": 679390,
+        "controller_mos": 7708,
+        "physical_gate_count": 699357,
+        "controller_standard_cells": {
+          "DFF": 11,
+          "INV": 802,
+          "NAND2": 17,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "7f45ad155547d79a4c692db36218e85a9839afcd965a72bebe3b628c9b86a628",
+        "layout_sha256": "768ee13b16da50b261331e5021dfa5b4e827a2937d1e2d2aa95e8f193ac77665",
+        "source_sha256": "47f3b0562ce3fe145c32b9e60ce9e0bac529c04e51fa586f4b4b1813fc6e3c47",
+        "dspf_sha256": "da7e44c992f561174120f2743c4c602109a6178c2a72d86b8bb41aeaa63a13c9",
+        "receipt_sha256": "4ed18fe7d3a5858376c8f9e5e02c51bfdd0a2e154b02022a7708d65b65dd3e12",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "native_dc_uniform_pullup_transfer": {
+        "before": {
+          "method": "DC linear sensitivity on native DSPF. Total 1 A distributed equally over both PMOS source terminals of every data bitcell. All macro VDD pin feeds fixed; other terminal loads zero. This is a spatial resistance diagnostic, not a leakage-current model or an operating-voltage prediction.",
+          "layout_sha256": "3777ba9e5061e352a988154fe8571ab210979e4ba70c9e818d4010f2f153c7f2",
+          "dspf_sha256": "e598e12cb13a2d01d8afecf1decaa5dfe59fbcff77a29900e1d9c816e09940c3",
+          "matrix_order": 1472923,
+          "unique_pin_feeds": 6,
+          "max_kcl_residual_a": 6.640402716584504e-08,
+          "transfer_ohms": {
+            "0": {
+              "0": 116.34386262538261,
+              "15": 114.66138544107906,
+              "63": 88.07824643865257,
+              "127": 2.562071861769207,
+              "128": 116.70359084417085,
+              "191": 88.4379750932343,
+              "255": 3.046196668604895
+            },
+            "64": {
+              "0": 116.65652041397786,
+              "15": 114.97404323007883,
+              "63": 88.39090392706072,
+              "127": 2.785286356957838,
+              "128": 117.01624863267004,
+              "191": 88.75063236672375,
+              "255": 3.2069026886177627
+            },
+            "128": {
+              "0": 116.75950705028897,
+              "15": 115.07702986651655,
+              "63": 88.49389025835933,
+              "127": 2.798829680377682,
+              "128": 117.1192352689564,
+              "191": 88.85361848315604,
+              "255": 3.1579375369341025
+            },
+            "192": {
+              "0": 116.6528225343567,
+              "15": 114.97034535041546,
+              "63": 88.38720543256147,
+              "127": 2.6027018320314226,
+              "128": 117.01255075304597,
+              "191": 88.74693344255881,
+              "255": 2.8993012135458205
+            },
+            "254": {
+              "0": 116.34952671404842,
+              "15": 114.66704952967501,
+              "63": 88.08390930746043,
+              "127": 2.2127577648230923,
+              "128": 116.70925493282792,
+              "191": 88.44363710942505,
+              "255": 2.448802061189187
+            },
+            "255": {
+              "0": 116.34302238472536,
+              "15": 114.66054520034028,
+              "63": 88.0774049731868,
+              "127": 2.2048558829798113,
+              "128": 116.70275060350629,
+              "191": 88.43713277179576,
+              "255": 2.439923484424341
+            }
+          }
+        },
+        "after": {
+          "method": "DC linear sensitivity on native DSPF. Total 1 A distributed equally over both PMOS source terminals of every data bitcell. All macro VDD pin feeds fixed; other terminal loads zero. This is a spatial resistance diagnostic, not a leakage-current model or an operating-voltage prediction.",
+          "layout_sha256": "768ee13b16da50b261331e5021dfa5b4e827a2937d1e2d2aa95e8f193ac77665",
+          "dspf_sha256": "da7e44c992f561174120f2743c4c602109a6178c2a72d86b8bb41aeaa63a13c9",
+          "matrix_order": 1473183,
+          "unique_pin_feeds": 6,
+          "max_kcl_residual_a": 7.392372936010361e-09,
+          "transfer_ohms": {
+            "0": {
+              "0": 10.457111872354789,
+              "15": 10.214256243493903,
+              "63": 8.153394735288154,
+              "127": 1.1483549135113065,
+              "128": 10.701777666678709,
+              "191": 8.398053887820652,
+              "255": 1.340395818555518
+            },
+            "64": {
+              "0": 10.834474097309931,
+              "15": 10.605279208882484,
+              "63": 8.543970153267628,
+              "127": 1.369061899531945,
+              "128": 11.079139890788928,
+              "191": 8.788626210669962,
+              "255": 1.5365903858867769
+            },
+            "128": {
+              "0": 11.002165151873621,
+              "15": 10.78663100384124,
+              "63": 8.724874400463658,
+              "127": 1.3800977135414736,
+              "128": 11.246830944550448,
+              "191": 8.969527362778125,
+              "255": 1.5231137812354716
+            },
+            "192": {
+              "0": 10.960185036076066,
+              "15": 10.758311628401634,
+              "63": 8.6961074769089,
+              "127": 1.181462355541836,
+              "128": 11.204850827991821,
+              "191": 8.940757344176609,
+              "255": 1.2999660045996022
+            },
+            "254": {
+              "0": 10.719571586139452,
+              "15": 10.53093202065388,
+              "63": 8.468294306587312,
+              "127": 0.7890891381248448,
+              "128": 10.964237377358176,
+              "191": 8.712941175568403,
+              "255": 0.8838463816481262
+            },
+            "255": {
+              "0": 10.714078262649991,
+              "15": 10.525652146231868,
+              "63": 8.463007439218062,
+              "127": 0.7811480764375313,
+              "128": 10.9587440538578,
+              "191": 8.707654259840046,
+              "255": 0.8755223134200801
+            }
+          }
+        }
+      },
+      "ff_hot_sealed_source_and_rail_probes": {
+        "passed": true,
+        "physical_cells": 30,
+        "native_rails": 120,
+        "unique_printed_nodes": 90,
+        "native_terminal_annotations_match": true,
+        "native_to_reduced_sub_1ohm_connectivity": true,
+        "all_reduced_terminals_match": true,
+        "all_unloaded_probe_names_present": true,
+        "source_sha256": "47f3b0562ce3fe145c32b9e60ce9e0bac529c04e51fa586f4b4b1813fc6e3c47",
+        "dspf_sha256": "da7e44c992f561174120f2743c4c602109a6178c2a72d86b8bb41aeaa63a13c9",
+        "layout_sha256": "768ee13b16da50b261331e5021dfa5b4e827a2937d1e2d2aa95e8f193ac77665",
+        "macro_sha256": "9c869216b0a4a8fb4f08f316c7bfe2eae44e3c2af3278bf62e1a4702654a56ed",
+        "print_map_sha256": "c8662f75c9395071989e9e98cda90ab8e6487ed7d02c8e2979908c0bd6f3e9d5",
+        "deck_sha256": "277e337d0394b709fe674410909167b0b8e58f96c4c5e571274cf7c47961fd4a",
+        "schematic_sha256": "45d6fcb016e9fe997e4a2a3ab64d514d7ff161e5992c59156fc45436400fd07d",
+        "identical_frozen_schematic_stimuli_and_stop_time": true,
+        "original_schematic_sha256": "45d6fcb016e9fe997e4a2a3ab64d514d7ff161e5992c59156fc45436400fd07d"
+      }
+    },
+    {
+      "name": "128x128 additional right peripheral feeds on original controller",
+      "physical": {
+        "id": "128x128 additional right peripheral feed on original 4/12 controller",
+        "rows": 128,
+        "cols": 128,
+        "area_um2": 44343.439831,
+        "source_mos": 176208,
+        "controller_mos": 4122,
+        "physical_gate_count": 181191,
+        "controller_standard_cells": {
+          "DFF": 10,
+          "INV": 428,
+          "NAND2": 17,
+          "NOR2": 23,
+          "NAND3": 11
+        },
+        "source_deck_sha256": "8cdf0c017803423783f95c682f84b48a1719590bacfc6fa895f47c05bf9a5e15",
+        "layout_sha256": "3cfeea371269e06f157556a2f156825f0e10bd5d998faeabdb349b459170f7dd",
+        "source_sha256": "eed1fc306d87dc536bc1d91542ada666adfb1c0741f96becccfed4319da925d5",
+        "dspf_sha256": "4ed53fda5e90ebbac7b0d76fd2601c453ad15855ccb52864e00b2db59bdfcb2a",
+        "receipt_sha256": "857365528c265f60531b7b37fb3f0fb2d038edf6b81347529f3179d9f8750f61",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      },
+      "source_and_geometry_delta": {
+        "identical_hierarchy_placements": true,
+        "identical_labels_and_external_pins": true,
+        "unchanged_source_sha256": "eed1fc306d87dc536bc1d91542ada666adfb1c0741f96becccfed4319da925d5",
+        "before_gds_sha256": "aaf02dac816f577a1f010f824e1dfa408ebfddce80dd38633c779ec4742cdf89",
+        "after_gds_sha256": "3cfeea371269e06f157556a2f156825f0e10bd5d998faeabdb349b459170f7dd",
+        "cells": 112,
+        "added_only_right_side": true,
+        "added_area_by_gds_layer_um2": {
+          "18/0": 1.8816,
+          "19/0": 2.0184,
+          "20/0": 1.8816,
+          "21/0": 20.9496,
+          "23/0": 16.1376,
+          "25/0": 208.75085,
+          "27/0": 311.376,
+          "22/0": 1.8816,
+          "24/0": 15.36,
+          "26/0": 7.68
+        },
+        "old_area_um2": 44343.43983125,
+        "new_area_um2": 44343.43983125,
+        "mos": 176208,
+        "physical_gates": 181191
+      },
+      "left_only_waveforms": {
+        "w4r12": {
+          "name": "SFc_first_read",
+          "wl90_on_ns": 16.28847146325532,
+          "wl90_release_ns": 16.729460370240048,
+          "cols": {
+            "1": {
+              "low_bl_at_wl_on_v": 0.0354079402275786,
+              "high_bl_at_wl_on_v": 0.8738258076024874,
+              "low_bl_at_worst_cell_rail_v": 0.025761768938120776,
+              "far_low_bl_at_wl_on_v": 0.03318669339231964,
+              "far_high_bl_at_wl_on_v": 0.8732781690461259,
+              "far_low_bl_at_cell_settle_v": 0.03407006581711237,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8906281634216782,
+              "wen_at_wl_on_v": 0.8928579699236007,
+              "wen90_ns": 15.797720426945759,
+              "low_bl50_ns": 15.775186021931562,
+              "q90_ns": 16.356850778497122,
+              "qb10_ns": 16.325033535732935,
+              "margin_ps": 338.4199341220242
+            },
+            "3": {
+              "low_bl_at_wl_on_v": 0.035456369261772584,
+              "high_bl_at_wl_on_v": 0.8738742019506804,
+              "low_bl_at_worst_cell_rail_v": 0.02588794455651032,
+              "far_low_bl_at_wl_on_v": 0.03324759168049408,
+              "far_high_bl_at_wl_on_v": 0.873282780934446,
+              "far_low_bl_at_cell_settle_v": 0.03419898502022642,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8906206565718501,
+              "wen_at_wl_on_v": 0.8928565322435158,
+              "wen90_ns": 15.79766900633995,
+              "low_bl50_ns": 15.775057284849856,
+              "q90_ns": 16.35606028693761,
+              "qb10_ns": 16.32482440700619,
+              "margin_ps": 339.60567146129426
+            },
+            "15": {
+              "low_bl_at_wl_on_v": 0.035619722701904284,
+              "high_bl_at_wl_on_v": 0.8739827980419818,
+              "low_bl_at_worst_cell_rail_v": 0.025875267760331534,
+              "far_low_bl_at_wl_on_v": 0.03344348804103267,
+              "far_high_bl_at_wl_on_v": 0.8732401652397772,
+              "far_low_bl_at_cell_settle_v": 0.03418087213970092,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8908097352509734,
+              "wen_at_wl_on_v": 0.892804639985995,
+              "wen90_ns": 15.796198662549216,
+              "low_bl50_ns": 15.774120712838245,
+              "q90_ns": 16.355575327896837,
+              "qb10_ns": 16.324625192675196,
+              "margin_ps": 340.33311002245273
+            },
+            "31": {
+              "low_bl_at_wl_on_v": 0.036411537531243314,
+              "high_bl_at_wl_on_v": 0.8744018059681503,
+              "low_bl_at_worst_cell_rail_v": 0.02581775429332423,
+              "far_low_bl_at_wl_on_v": 0.034409307836546485,
+              "far_high_bl_at_wl_on_v": 0.8730755028256352,
+              "far_low_bl_at_cell_settle_v": 0.034106630640648755,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.891473852673413,
+              "wen_at_wl_on_v": 0.8926238892125566,
+              "wen90_ns": 15.791224491142083,
+              "low_bl50_ns": 15.770570633575732,
+              "q90_ns": 16.354022527296046,
+              "qb10_ns": 16.32378557782847,
+              "margin_ps": 342.66231092363955
+            },
+            "47": {
+              "low_bl_at_wl_on_v": 0.037842411942026116,
+              "high_bl_at_wl_on_v": 0.8754191255337361,
+              "low_bl_at_worst_cell_rail_v": 0.026006002114117945,
+              "far_low_bl_at_wl_on_v": 0.036191154342893266,
+              "far_high_bl_at_wl_on_v": 0.8730271741692971,
+              "far_low_bl_at_cell_settle_v": 0.034358837852845464,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8927138586305974,
+              "wen_at_wl_on_v": 0.892294447123875,
+              "wen90_ns": 15.782931946139108,
+              "low_bl50_ns": 15.764411053607565,
+              "q90_ns": 16.350682682507948,
+              "qb10_ns": 16.321395345561,
+              "margin_ps": 347.67207810578606
+            },
+            "63": {
+              "low_bl_at_wl_on_v": 0.03981502238969536,
+              "high_bl_at_wl_on_v": 0.8773383778032776,
+              "low_bl_at_worst_cell_rail_v": 0.026250386120652874,
+              "far_low_bl_at_wl_on_v": 0.038756726030367415,
+              "far_high_bl_at_wl_on_v": 0.8734610768909683,
+              "far_low_bl_at_cell_settle_v": 0.034708480002324404,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.894447518987589,
+              "wen_at_wl_on_v": 0.8917746299318238,
+              "wen90_ns": 15.771180813026318,
+              "low_bl50_ns": 15.755978138629963,
+              "q90_ns": 16.345740437121286,
+              "qb10_ns": 16.316291682584165,
+              "margin_ps": 355.0854461857789
+            },
+            "65": {
+              "low_bl_at_wl_on_v": 0.4139575570809496,
+              "high_bl_at_wl_on_v": 0.8579878053292053,
+              "low_bl_at_worst_cell_rail_v": 0.14737359664577687,
+              "far_low_bl_at_wl_on_v": 0.4296090994122324,
+              "far_high_bl_at_wl_on_v": 0.8575628969318367,
+              "far_low_bl_at_cell_settle_v": 0.16490684660489605,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8805133090255927,
+              "wen_at_wl_on_v": 0.8897595253311115,
+              "wen90_ns": 15.756632299412585,
+              "low_bl50_ns": 16.253523297688236,
+              "q90_ns": 16.62290939405455,
+              "qb10_ns": 16.62293393668586,
+              "margin_ps": -60.70480316108373
+            },
+            "67": {
+              "low_bl_at_wl_on_v": 0.41522344241909437,
+              "high_bl_at_wl_on_v": 0.8565870542571242,
+              "low_bl_at_worst_cell_rail_v": 0.14735143221604213,
+              "far_low_bl_at_wl_on_v": 0.43103154597544513,
+              "far_high_bl_at_wl_on_v": 0.8565091658479808,
+              "far_low_bl_at_cell_settle_v": 0.16478291851924373,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.878400999262074,
+              "wen_at_wl_on_v": 0.8893949789557645,
+              "wen90_ns": 15.758312785328828,
+              "low_bl50_ns": 16.255269139534953,
+              "q90_ns": 16.621479431967636,
+              "qb10_ns": 16.62203263106931,
+              "margin_ps": -59.35284473625657
+            },
+            "79": {
+              "low_bl_at_wl_on_v": 0.3852797926227596,
+              "high_bl_at_wl_on_v": 0.8513633351526221,
+              "low_bl_at_worst_cell_rail_v": 0.14855016846058755,
+              "far_low_bl_at_wl_on_v": 0.40100940216245884,
+              "far_high_bl_at_wl_on_v": 0.8526900168661948,
+              "far_low_bl_at_cell_settle_v": 0.1652760791909618,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8704226401276961,
+              "wen_at_wl_on_v": 0.8876023161163974,
+              "wen90_ns": 15.767026401046968,
+              "low_bl50_ns": 16.225793275852975,
+              "q90_ns": 16.600733670058574,
+              "qb10_ns": 16.60212827810789,
+              "margin_ps": -29.49631529412855
+            },
+            "95": {
+              "low_bl_at_wl_on_v": 0.2838502291581879,
+              "high_bl_at_wl_on_v": 0.8520356489193033,
+              "low_bl_at_worst_cell_rail_v": 0.15098157467690201,
+              "far_low_bl_at_wl_on_v": 0.2933801505347122,
+              "far_high_bl_at_wl_on_v": 0.8540023904257854,
+              "far_low_bl_at_cell_settle_v": 0.16618850671353533,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8698769308885074,
+              "wen_at_wl_on_v": 0.8863885714663923,
+              "wen90_ns": 15.775423134853916,
+              "low_bl50_ns": 16.088892082784024,
+              "q90_ns": 16.516904832107077,
+              "qb10_ns": 16.520030440006824,
+              "margin_ps": 93.65044185747173
+            },
+            "111": {
+              "low_bl_at_wl_on_v": 0.1804389705629181,
+              "high_bl_at_wl_on_v": 0.8586896012911365,
+              "low_bl_at_worst_cell_rail_v": 0.13070045370549646,
+              "far_low_bl_at_wl_on_v": 0.18413289635294236,
+              "far_high_bl_at_wl_on_v": 0.8603834670903093,
+              "far_low_bl_at_cell_settle_v": 0.14432887284544482,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8768380989542178,
+              "wen_at_wl_on_v": 0.8861583598229371,
+              "wen90_ns": 15.781068684731835,
+              "low_bl50_ns": 15.921993550871738,
+              "q90_ns": 16.42368510956577,
+              "qb10_ns": 16.418277541424086,
+              "margin_ps": 238.16843751905202
+            },
+            "127": {
+              "low_bl_at_wl_on_v": 0.07298767991494536,
+              "high_bl_at_wl_on_v": 0.8712163991784663,
+              "low_bl_at_worst_cell_rail_v": 0.05915325972348078,
+              "far_low_bl_at_wl_on_v": 0.0719790876583985,
+              "far_high_bl_at_wl_on_v": 0.8708754412363567,
+              "far_low_bl_at_cell_settle_v": 0.0687629104949711,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8902015801477333,
+              "wen_at_wl_on_v": 0.8863277044952793,
+              "wen90_ns": 15.784177231364822,
+              "low_bl50_ns": 15.795703077214403,
+              "q90_ns": 16.36625300904706,
+              "qb10_ns": 16.347139644580533,
+              "margin_ps": 324.3165882971173
+            }
+          }
+        },
+        "w6r10": {
+          "name": "SFc_first_read",
+          "wl90_on_ns": 16.286487449798482,
+          "wl90_release_ns": 16.740904532798915,
+          "cols": {
+            "1": {
+              "low_bl_at_wl_on_v": 0.03545666893987032,
+              "high_bl_at_wl_on_v": 0.8737114629218058,
+              "low_bl_at_worst_cell_rail_v": 0.02583049449937606,
+              "far_low_bl_at_wl_on_v": 0.033244913858257424,
+              "far_high_bl_at_wl_on_v": 0.8732322438447582,
+              "far_low_bl_at_cell_settle_v": 0.03415534771263821,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8905992221512447,
+              "wen_at_wl_on_v": 0.8926750596202961,
+              "wen90_ns": 15.801226410651871,
+              "low_bl50_ns": 15.779183141433908,
+              "q90_ns": 16.354779268767132,
+              "qb10_ns": 16.32482577648096,
+              "margin_ps": 351.9793545474581
+            },
+            "3": {
+              "low_bl_at_wl_on_v": 0.03550486678319386,
+              "high_bl_at_wl_on_v": 0.8737552285950941,
+              "low_bl_at_worst_cell_rail_v": 0.025863897680364276,
+              "far_low_bl_at_wl_on_v": 0.03330561360672019,
+              "far_high_bl_at_wl_on_v": 0.8732332358280172,
+              "far_low_bl_at_cell_settle_v": 0.03416414247714135,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8905908021687238,
+              "wen_at_wl_on_v": 0.892673600419513,
+              "wen90_ns": 15.80117325624126,
+              "low_bl50_ns": 15.77905379433942,
+              "q90_ns": 16.354287202932714,
+              "qb10_ns": 16.32453823706187,
+              "margin_ps": 352.71745329908555
+            },
+            "15": {
+              "low_bl_at_wl_on_v": 0.03566825735628814,
+              "high_bl_at_wl_on_v": 0.873852498582472,
+              "low_bl_at_worst_cell_rail_v": 0.025815069948491913,
+              "far_low_bl_at_wl_on_v": 0.033501696327518204,
+              "far_high_bl_at_wl_on_v": 0.8731806050160084,
+              "far_low_bl_at_cell_settle_v": 0.03410194036366579,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8907777205797933,
+              "wen_at_wl_on_v": 0.8926208564571743,
+              "wen90_ns": 15.79969201297272,
+              "low_bl50_ns": 15.77811914468583,
+              "q90_ns": 16.353960890041023,
+              "qb10_ns": 16.324178067852873,
+              "margin_ps": 353.20692263662147
+            },
+            "31": {
+              "low_bl_at_wl_on_v": 0.036459167683455786,
+              "high_bl_at_wl_on_v": 0.8742355244162822,
+              "low_bl_at_worst_cell_rail_v": 0.02588947108852398,
+              "far_low_bl_at_wl_on_v": 0.03446719085873759,
+              "far_high_bl_at_wl_on_v": 0.8729833340874812,
+              "far_low_bl_at_cell_settle_v": 0.034210951336158535,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8914354297490733,
+              "wen_at_wl_on_v": 0.8924375578270762,
+              "wen90_ns": 15.794754791975498,
+              "low_bl50_ns": 15.77458907276208,
+              "q90_ns": 16.35226579908037,
+              "qb10_ns": 16.32260651653501,
+              "margin_ps": 355.74955907759966
+            },
+            "47": {
+              "low_bl_at_wl_on_v": 0.03787298002355698,
+              "high_bl_at_wl_on_v": 0.875255333974807,
+              "low_bl_at_worst_cell_rail_v": 0.025995179554421783,
+              "far_low_bl_at_wl_on_v": 0.036229661499659366,
+              "far_high_bl_at_wl_on_v": 0.8729270962177998,
+              "far_low_bl_at_cell_settle_v": 0.03433321268209532,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8926771719651782,
+              "wen_at_wl_on_v": 0.8921053884389478,
+              "wen90_ns": 15.786515605190433,
+              "low_bl50_ns": 15.768416188077861,
+              "q90_ns": 16.348915684430608,
+              "qb10_ns": 16.319369250981705,
+              "margin_ps": 360.7747310522438
+            },
+            "63": {
+              "low_bl_at_wl_on_v": 0.039798457867534075,
+              "high_bl_at_wl_on_v": 0.8771735306199617,
+              "low_bl_at_worst_cell_rail_v": 0.026344920937965845,
+              "far_low_bl_at_wl_on_v": 0.03873985304550877,
+              "far_high_bl_at_wl_on_v": 0.873323003301186,
+              "far_low_bl_at_cell_settle_v": 0.03485023384667704,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8944130380392685,
+              "wen_at_wl_on_v": 0.8915832098112026,
+              "wen90_ns": 15.774748784308402,
+              "low_bl50_ns": 15.759968833382171,
+              "q90_ns": 16.343657266999646,
+              "qb10_ns": 16.314982307822824,
+              "margin_ps": 368.6623571986871
+            },
+            "65": {
+              "low_bl_at_wl_on_v": 0.41947710920277403,
+              "high_bl_at_wl_on_v": 0.8579875889201894,
+              "low_bl_at_worst_cell_rail_v": 0.1474185898957217,
+              "far_low_bl_at_wl_on_v": 0.4351297479848669,
+              "far_high_bl_at_wl_on_v": 0.8575741893706472,
+              "far_low_bl_at_cell_settle_v": 0.1650198386218242,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8804927823564722,
+              "wen_at_wl_on_v": 0.8895644072061044,
+              "wen90_ns": 15.76020149913555,
+              "low_bl50_ns": 16.25710863264665,
+              "q90_ns": 16.62454312427594,
+              "qb10_ns": 16.624714934759464,
+              "margin_ps": -52.924144441039545
+            },
+            "67": {
+              "low_bl_at_wl_on_v": 0.42090406212863807,
+              "high_bl_at_wl_on_v": 0.8565809804436804,
+              "low_bl_at_worst_cell_rail_v": 0.14728634982650718,
+              "far_low_bl_at_wl_on_v": 0.43670810800114196,
+              "far_high_bl_at_wl_on_v": 0.8565158934288756,
+              "far_low_bl_at_cell_settle_v": 0.1647463738976953,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8783732381826457,
+              "wen_at_wl_on_v": 0.8892009311230523,
+              "wen90_ns": 15.761888612861751,
+              "low_bl50_ns": 16.25889979677234,
+              "q90_ns": 16.623421982399414,
+              "qb10_ns": 16.623947801374303,
+              "margin_ps": -51.77344436329889
+            },
+            "79": {
+              "low_bl_at_wl_on_v": 0.39064628398750983,
+              "high_bl_at_wl_on_v": 0.851292474724865,
+              "low_bl_at_worst_cell_rail_v": 0.14849977771014272,
+              "far_low_bl_at_wl_on_v": 0.4065377099672295,
+              "far_high_bl_at_wl_on_v": 0.8526342609004048,
+              "far_low_bl_at_cell_settle_v": 0.1652247539001797,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8703178171392146,
+              "wen_at_wl_on_v": 0.8874041378510632,
+              "wen90_ns": 15.77051052622636,
+              "low_bl50_ns": 16.229644892713385,
+              "q90_ns": 16.60285758782799,
+              "qb10_ns": 16.60412536134115,
+              "margin_ps": -22.03978431357001
+            },
+            "95": {
+              "low_bl_at_wl_on_v": 0.28672701183619026,
+              "high_bl_at_wl_on_v": 0.8519120293485115,
+              "low_bl_at_worst_cell_rail_v": 0.15098254115277568,
+              "far_low_bl_at_wl_on_v": 0.29641889764704943,
+              "far_high_bl_at_wl_on_v": 0.8538845176966571,
+              "far_low_bl_at_cell_settle_v": 0.16617890312194827,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8697409491111654,
+              "wen_at_wl_on_v": 0.8861867841808201,
+              "wen90_ns": 15.778895859467704,
+              "low_bl50_ns": 16.092761694278774,
+              "q90_ns": 16.518175068652024,
+              "qb10_ns": 16.521397949024408,
+              "margin_ps": 102.0513341615441
+            },
+            "111": {
+              "low_bl_at_wl_on_v": 0.18180911438298114,
+              "high_bl_at_wl_on_v": 0.8585899633618918,
+              "low_bl_at_worst_cell_rail_v": 0.13131096866477576,
+              "far_low_bl_at_wl_on_v": 0.18555232054421628,
+              "far_high_bl_at_wl_on_v": 0.8602909169276143,
+              "far_low_bl_at_cell_settle_v": 0.1449899087410959,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.8767416181960221,
+              "wen_at_wl_on_v": 0.885964511775681,
+              "wen90_ns": 15.784436811544222,
+              "low_bl50_ns": 15.9257870893478,
+              "q90_ns": 16.422789440813535,
+              "qb10_ns": 16.417610782011273,
+              "margin_ps": 249.96409647785356
+            },
+            "127": {
+              "low_bl_at_wl_on_v": 0.07332280993727923,
+              "high_bl_at_wl_on_v": 0.8711022537816062,
+              "low_bl_at_worst_cell_rail_v": 0.059492035864314556,
+              "far_low_bl_at_wl_on_v": 0.0723195173584638,
+              "far_high_bl_at_wl_on_v": 0.8708162962879472,
+              "far_low_bl_at_cell_settle_v": 0.06912478278579247,
+              "write_driver": {},
+              "din_at_wl_on_v": 0.890162753362341,
+              "wen_at_wl_on_v": 0.886134521098625,
+              "wen90_ns": 15.787540369568104,
+              "low_bl50_ns": 15.799513941491394,
+              "q90_ns": 16.364555294402265,
+              "qb10_ns": 16.345877655521445,
+              "margin_ps": 337.31531609475775
+            }
+          }
+        }
+      },
+      "driver_source_impedance": {
+        "left_only": {
+          "layout_sha256": "aaf02dac816f577a1f010f824e1dfa408ebfddce80dd38633c779ec4742cdf89",
+          "dspf_sha256": "b7db5d3d900068521420de5fa1abae4334e221a98678a0bda4d4377bdb0feb56",
+          "data": "0101 repeated, odd columns write 1",
+          "method": "Unreduced resistor meshes, every macro supply pin fed. driving_ohms = unit source at the named diffusion only; shared_ohms = 1 A total injected equally among the 128 enabled output stack supply-side diffusions. This is an impedance measure.",
+          "supplies": {
+            "VDD": {
+              "1": {
+                "native_pin": "XBANK/XWRITEDRIVER_1/M5:s",
+                "driving_ohms": 206.6936498063414,
+                "shared_ohms": 8.068686745716803
+              },
+              "3": {
+                "native_pin": "XBANK/XWRITEDRIVER_3/M5:s",
+                "driving_ohms": 207.35313420126928,
+                "shared_ohms": 8.08699449670424
+              },
+              "15": {
+                "native_pin": "XBANK/XWRITEDRIVER_15/M5:s",
+                "driving_ohms": 204.06404329227286,
+                "shared_ohms": 7.855730292166575
+              },
+              "31": {
+                "native_pin": "XBANK/XWRITEDRIVER_31/M5:s",
+                "driving_ohms": 199.6785887465361,
+                "shared_ohms": 7.067718928484155
+              },
+              "47": {
+                "native_pin": "XBANK/XWRITEDRIVER_47/M5:s",
+                "driving_ohms": 195.2931342008037,
+                "shared_ohms": 5.731525746508771
+              },
+              "63": {
+                "native_pin": "XBANK/XWRITEDRIVER_63/M5:s",
+                "driving_ohms": 191.1286740855044,
+                "shared_ohms": 3.882655391643573
+              },
+              "65": {
+                "native_pin": "XBANK/XWRITEDRIVER_65/M5:s",
+                "driving_ohms": 200.6201494961315,
+                "shared_ohms": 6.767633710504801
+              },
+              "67": {
+                "native_pin": "XBANK/XWRITEDRIVER_67/M5:s",
+                "driving_ohms": 205.6427443946317,
+                "shared_ohms": 8.168516710302157
+              },
+              "79": {
+                "native_pin": "XBANK/XWRITEDRIVER_79/M5:s",
+                "driving_ohms": 228.70577263159674,
+                "shared_ohms": 14.595220958997684
+              },
+              "95": {
+                "native_pin": "XBANK/XWRITEDRIVER_95/M5:s",
+                "driving_ohms": 240.596367204514,
+                "shared_ohms": 17.887909956412898
+              },
+              "111": {
+                "native_pin": "XBANK/XWRITEDRIVER_111/M5:s",
+                "driving_ohms": 230.93255064374586,
+                "shared_ohms": 15.150598952952476
+              },
+              "127": {
+                "native_pin": "XBANK/XWRITEDRIVER_127/M5:s",
+                "driving_ohms": 199.7143229492972,
+                "shared_ohms": 6.383287948524791
+              }
+            },
+            "VSS": {
+              "1": {
+                "native_pin": "XBANK/XWRITEDRIVER_1/M12:s",
+                "driving_ohms": 193.98377517581903,
+                "shared_ohms": 4.285921099596838
+              },
+              "3": {
+                "native_pin": "XBANK/XWRITEDRIVER_3/M12:s",
+                "driving_ohms": 193.97073913607568,
+                "shared_ohms": 4.296729424587154
+              },
+              "15": {
+                "native_pin": "XBANK/XWRITEDRIVER_15/M12:s",
+                "driving_ohms": 193.08830011183753,
+                "shared_ohms": 4.234682930688605
+              },
+              "31": {
+                "native_pin": "XBANK/XWRITEDRIVER_31/M12:s",
+                "driving_ohms": 191.91171474588762,
+                "shared_ohms": 4.023265247791219
+              },
+              "47": {
+                "native_pin": "XBANK/XWRITEDRIVER_47/M12:s",
+                "driving_ohms": 190.735129380465,
+                "shared_ohms": 3.6647743941768933
+              },
+              "63": {
+                "native_pin": "XBANK/XWRITEDRIVER_63/M12:s",
+                "driving_ohms": 189.46835324842712,
+                "shared_ohms": 3.1606178249033077
+              },
+              "65": {
+                "native_pin": "XBANK/XWRITEDRIVER_65/M12:s",
+                "driving_ohms": 390.7429933449504,
+                "shared_ohms": 58.20653225273032
+              },
+              "67": {
+                "native_pin": "XBANK/XWRITEDRIVER_67/M12:s",
+                "driving_ohms": 384.7129933463175,
+                "shared_ohms": 58.11231350277896
+              },
+              "79": {
+                "native_pin": "XBANK/XWRITEDRIVER_79/M12:s",
+                "driving_ohms": 348.5329933612005,
+                "shared_ohms": 55.56840725514505
+              },
+              "95": {
+                "native_pin": "XBANK/XWRITEDRIVER_95/M12:s",
+                "driving_ohms": 300.29299340049255,
+                "shared_ohms": 46.900282262705566
+              },
+              "111": {
+                "native_pin": "XBANK/XWRITEDRIVER_111/M12:s",
+                "driving_ohms": 252.05299344411938,
+                "shared_ohms": 32.20215727484292
+              },
+              "127": {
+                "native_pin": "XBANK/XWRITEDRIVER_127/M12:s",
+                "driving_ohms": 203.8129934726147,
+                "shared_ohms": 11.474032290111477
+              }
+            }
+          }
+        },
+        "both_sides": {
+          "layout_sha256": "3cfeea371269e06f157556a2f156825f0e10bd5d998faeabdb349b459170f7dd",
+          "dspf_sha256": "4ed53fda5e90ebbac7b0d76fd2601c453ad15855ccb52864e00b2db59bdfcb2a",
+          "data": "0101 repeated, odd columns write 1",
+          "method": "Unreduced resistor meshes, every macro supply pin fed. driving_ohms = unit source at the named diffusion only; shared_ohms = 1 A total injected equally among the 128 enabled output stack supply-side diffusions. This is an impedance measure.",
+          "supplies": {
+            "VDD": {
+              "1": {
+                "native_pin": "XBANK/XWRITEDRIVER_1/M5:s",
+                "driving_ohms": 206.69054329600928,
+                "shared_ohms": 8.031723350230429
+              },
+              "3": {
+                "native_pin": "XBANK/XWRITEDRIVER_3/M5:s",
+                "driving_ohms": 207.35002769259918,
+                "shared_ohms": 8.050031101241345
+              },
+              "15": {
+                "native_pin": "XBANK/XWRITEDRIVER_15/M5:s",
+                "driving_ohms": 204.06093678377536,
+                "shared_ohms": 7.81876689673015
+              },
+              "31": {
+                "native_pin": "XBANK/XWRITEDRIVER_31/M5:s",
+                "driving_ohms": 199.67548223820708,
+                "shared_ohms": 7.030755532995282
+              },
+              "47": {
+                "native_pin": "XBANK/XWRITEDRIVER_47/M5:s",
+                "driving_ohms": 195.2900276905177,
+                "shared_ohms": 5.694562351036106
+              },
+              "63": {
+                "native_pin": "XBANK/XWRITEDRIVER_63/M5:s",
+                "driving_ohms": 191.12520033358717,
+                "shared_ohms": 3.8435682479816267
+              },
+              "65": {
+                "native_pin": "XBANK/XWRITEDRIVER_65/M5:s",
+                "driving_ohms": 195.3342610008852,
+                "shared_ohms": 5.243068638276987
+              },
+              "67": {
+                "native_pin": "XBANK/XWRITEDRIVER_67/M5:s",
+                "driving_ohms": 198.10338669467208,
+                "shared_ohms": 5.541372924072676
+              },
+              "79": {
+                "native_pin": "XBANK/XWRITEDRIVER_79/M5:s",
+                "driving_ohms": 197.96380375011233,
+                "shared_ohms": 5.791814598275316
+              },
+              "95": {
+                "native_pin": "XBANK/XWRITEDRIVER_95/M5:s",
+                "driving_ohms": 196.83346070456122,
+                "shared_ohms": 5.646077739587883
+              },
+              "111": {
+                "native_pin": "XBANK/XWRITEDRIVER_111/M5:s",
+                "driving_ohms": 194.62399486069845,
+                "shared_ohms": 4.952159062646523
+              },
+              "127": {
+                "native_pin": "XBANK/XWRITEDRIVER_127/M5:s",
+                "driving_ohms": 191.85777542455705,
+                "shared_ohms": 3.721649785088427
+              }
+            },
+            "VSS": {
+              "1": {
+                "native_pin": "XBANK/XWRITEDRIVER_1/M12:s",
+                "driving_ohms": 193.98374255896354,
+                "shared_ohms": 4.286622635561264
+              },
+              "3": {
+                "native_pin": "XBANK/XWRITEDRIVER_3/M12:s",
+                "driving_ohms": 193.970706520171,
+                "shared_ohms": 4.297430960553609
+              },
+              "15": {
+                "native_pin": "XBANK/XWRITEDRIVER_15/M12:s",
+                "driving_ohms": 193.08826749518354,
+                "shared_ohms": 4.235384466648738
+              },
+              "31": {
+                "native_pin": "XBANK/XWRITEDRIVER_31/M12:s",
+                "driving_ohms": 191.9116821296381,
+                "shared_ohms": 4.023966783740504
+              },
+              "47": {
+                "native_pin": "XBANK/XWRITEDRIVER_47/M12:s",
+                "driving_ohms": 190.73509676353183,
+                "shared_ohms": 3.6654759301219366
+              },
+              "63": {
+                "native_pin": "XBANK/XWRITEDRIVER_63/M12:s",
+                "driving_ohms": 189.46832052625473,
+                "shared_ohms": 3.161320569659606
+              },
+              "65": {
+                "native_pin": "XBANK/XWRITEDRIVER_65/M12:s",
+                "driving_ohms": 194.48911747563085,
+                "shared_ohms": 4.9964266489643
+              },
+              "67": {
+                "native_pin": "XBANK/XWRITEDRIVER_67/M12:s",
+                "driving_ohms": 194.50898789789065,
+                "shared_ohms": 5.008595723970822
+              },
+              "79": {
+                "native_pin": "XBANK/XWRITEDRIVER_79/M12:s",
+                "driving_ohms": 193.9998992621297,
+                "shared_ohms": 4.977965368434596
+              },
+              "95": {
+                "native_pin": "XBANK/XWRITEDRIVER_95/M12:s",
+                "driving_ohms": 193.41013319437855,
+                "shared_ohms": 4.87260852351841
+              },
+              "111": {
+                "native_pin": "XBANK/XWRITEDRIVER_111/M12:s",
+                "driving_ohms": 192.82355587674658,
+                "shared_ohms": 4.6923536473537135
+              },
+              "127": {
+                "native_pin": "XBANK/XWRITEDRIVER_127/M12:s",
+                "driving_ohms": 192.55202174598458,
+                "shared_ohms": 4.43186742586249
+              }
+            }
+          }
+        }
+      },
+      "added_right_supply_taps": 96,
+      "array_vdd_stacks": 0,
+      "write_restore_stages": [
+        4,
+        12
+      ]
+    }
+  ],
+  "compact_10t_frame": {
+    "size": "32x32",
+    "cell_type": "10T",
+    "controller": "main overlap",
+    "area_um2": 5393.7464625,
+    "source_mos": 13814,
+    "physical_gate_count": 14307,
+    "source_sha256": "d649474378d7d9d3ecb517c65b6331579a8940dcc83aeebe9804107b75c035b2",
+    "layout_sha256": "dba9ce010b1fbe6dbf8f216b4d091f78b9a1343354aa01d7cd3ede38795ef8b3",
+    "dspf_sha256": "e036bfc051c4b30e752f5ae282dd17f8cf754a7ea423af486bc6dbd7f19acd17",
+    "drc_violations": 0,
+    "lvs": "CORRECT",
+    "extraction": "distributed R+C+CC",
+    "source_deck_sha256": "ac5464d248a0bd8c4c20157b800ec477381c03cd8d1e7bd12a3de499d9156b21",
+    "controller_frame_nm": [
+      35030.0,
+      -7730.0,
+      60730.0,
+      22570.0
+    ],
+    "controller_standard_cells": {
+      "INV": 170,
+      "NAND2": 17,
+      "DFF": 8,
+      "NOR2": 23,
+      "NAND3": 11
+    },
+    "controller_mos": 1450,
+    "recipe_nm": {
+      "decoder_pad": 3400,
+      "register_gap": 0,
+      "extra_clearance": 2200
+    },
+    "first_read_SF_cold": {
+      "checks": 13198,
+      "passed": true,
+      "reserve_ps": 50.97948793765858,
+      "supply_v": 0.9,
+      "temperature_c": -40,
+      "clock_ns": 6.65,
+      "data_deadline_ns": 4.2
+    },
+    "sustained_SS_hot": {
+      "source": "two writes and six alternating back-to-back reads",
+      "clock_ns": 6.65,
+      "data_deadline_ns": 4.2,
+      "supply_v": 0.9,
+      "temperature_c": 125,
+      "waveform_passed": true,
+      "checks": 24929,
+      "finite_stream_passed": true,
+      "same_row_phase_growth_ps": [
+        -3.703,
+        -4.04,
+        -0.139,
+        0.191,
+        -0.337,
+        0.33
+      ],
+      "tolerance_ps": 40.0
+    },
+    "production_geometry": {
+      "candidate_sha256": "dba9ce010b1fbe6dbf8f216b4d091f78b9a1343354aa01d7cd3ede38795ef8b3",
+      "production_sha256": "36dd18562b811c8f5b6e4831f919f93f5c51812e98ed4d281a3e7e627b2d9e5f",
+      "generator_sha256": "957323e037c59643721a82b7dc7c43281dfaa2ce7c195794d5abc76e1c10f7c9",
+      "source_sha256": "d649474378d7d9d3ecb517c65b6331579a8940dcc83aeebe9804107b75c035b2",
+      "same_macro_pins": true,
+      "same_standard_cells": true,
+      "same_mos_inventory": true,
+      "polygon_xor_dbu2": {
+        "1/0": 0,
+        "10/0": 0,
+        "11/0": 0,
+        "12/0": 0,
+        "13/0": 0,
+        "14/0": 0,
+        "15/0": 0,
+        "16/0": 0,
+        "17/0": 0,
+        "18/0": 0,
+        "19/0": 0,
+        "2/0": 0,
+        "20/0": 0,
+        "21/0": 0,
+        "22/0": 0,
+        "23/0": 0,
+        "235/0": 0,
+        "24/0": 0,
+        "25/0": 0,
+        "26/0": 0,
+        "27/0": 0,
+        "28/0": 0,
+        "29/0": 0,
+        "3/0": 0,
+        "4/0": 0,
+        "5/0": 0,
+        "6/0": 0,
+        "9/0": 0
+      }
+    },
+    "nominal_pilot": {
+      "supply_v": 1.0,
+      "temperature_c": 25,
+      "clock_ns": 20.0,
+      "checks": 24751,
+      "passed": true
+    }
+  },
+  "six_t_grid_regression": {
+    "source_sha256": "8786b99cf71555cb0d3f4196babc8e970d50a3ca43afdedb6aa21c7cc5c4df2a",
+    "candidate_gds": "d9cc6f6c11145ea39a595b03ec5e2a32b9973cbee1604744dfe8df285be0230d",
+    "regenerated_gds": "f43cbfc102846e33ab9df54b43d198734aa7805c09dfde9d5b63f7acc836a631",
+    "cells": 90,
+    "same_instances": true,
+    "same_labels": true,
+    "polygon_xor_dbu2": {
+      "3/0": 0,
+      "6/0": 0,
+      "4/0": 0,
+      "5/0": 0,
+      "1/0": 0,
+      "11/0": 0,
+      "10/0": 0,
+      "12/0": 0,
+      "13/0": 0,
+      "9/0": 0,
+      "235/0": 0,
+      "2/0": 0,
+      "15/0": 0,
+      "14/0": 0,
+      "16/0": 0,
+      "17/0": 0,
+      "18/0": 0,
+      "19/0": 0,
+      "20/0": 0,
+      "21/0": 0,
+      "23/0": 0,
+      "25/0": 0,
+      "27/0": 0,
+      "22/0": 0,
+      "24/0": 0,
+      "26/0": 0,
+      "28/0": 0,
+      "29/0": 0
+    },
+    "size": "16x4",
+    "reference": "V2.2.9 main, 16x4 overlap size-sweep macro",
+    "area_um2": 1010.574094,
+    "area_change_percent": 0,
+    "source_mos": 1886,
+    "physical_gate_count": 2077,
+    "incumbent_period_ns": 6.6,
+    "confirmed_period_ns": 5.75
+  },
+  "six_t_six_stage_restore": {
+    "id": "6T V2.3.0 optional six-stage restore",
+    "rows": 32,
+    "cols": 32,
+    "area_um2": 2312.254662,
+    "source_mos": 9694,
+    "controller_mos": 1426,
+    "physical_gate_count": 10187,
+    "controller_standard_cells": {
+      "DFF": 8,
+      "INV": 158,
+      "NAND2": 17,
+      "NOR2": 23,
+      "NAND3": 11
+    },
+    "source_deck_sha256": "7e7368c2b3d25baf5c9d26a2e337b8e9f0d9fff755f6d2109535d657708a5ecd",
+    "layout_sha256": "13198b6dcc460c5f96e5e242d95942627eb29fdf0a68bc7eadbcfcb3a254bcb9",
+    "source_sha256": "a573e1b63ea17b2c62375a75ac36f6374ef24551c2b9e576317b4e527c9cfb4a",
+    "dspf_sha256": "5577e06aa588036192c931575796a2ff871845f66c8ce5a7a8e53a1a666d1fe1",
+    "receipt_sha256": "99f9d936ba1ac2b92d802e9b2a94a352ef2c01098a042996b03405e650a86958",
+    "drc_violations": 0,
+    "lvs": "CORRECT",
+    "extraction": "distributed R+C+CC",
+    "baseline_layout_sha256": "eb02714446ce41ed5879eadf2d607131fdbbb214cb9f0a534f4fcedf5632d6a9",
+    "controller_mos_change": -8,
+    "area_change_percent": 0.741,
+    "controlled_stage_count": 6,
+    "baseline_stage_count": 8
+  },
+  "six_t_128x256_timing_only": {
+    "area_um2": 25681.432969,
+    "source_mos": 216700,
+    "physical_gate_count": 227455,
+    "area_change_percent": 0.0,
+    "source_mos_change": 0,
+    "original_period_ns": 14.75,
+    "period_ns": 14.0,
+    "regenerated_geometry": {
+      "layers": 28,
+      "xor_differences": [],
+      "labels": 175112,
+      "label_differences": [],
+      "width_nm": 351812.50000000006,
+      "height_nm": 72997.5,
+      "new_gds": "22224b967d96a0b8bd8804c56c9a74d1a7081794224e31e9f279c14d78c182a0",
+      "original_gds": "2e38f7f73dededb77c284dfd8e8368b0af13ba8286a8feee0dbf4bad818272e1"
+    }
+  },
+  "ten_t_128_rebalanced_control_trial": {
+    "original_case": {
+      "corner": "SF",
+      "voltage": 0.9,
+      "temperature": -40,
+      "period_ns": 11.2,
+      "checks": 23134,
+      "passed": false,
+      "failures": [
+        "min_write_completion_margin_ps_nonnegative"
+      ],
+      "write_completion_margin_ps": -60.704803161078864
+    },
+    "read_write_restore_counts": [
+      [
+        12,
+        4,
+        12
+      ],
+      [
+        12,
+        6,
+        10
+      ]
+    ],
+    "source_comparison": {
+      "counts": [
+        176208,
+        176208
+      ],
+      "controller_mos": [
+        4122,
+        4122
+      ],
+      "identical_model_width_length_fingers_histogram": true,
+      "unchanged_passive_elements_and_ports": true,
+      "source_deck_sha256": [
+        "8cdf0c017803423783f95c682f84b48a1719590bacfc6fa895f47c05bf9a5e15",
+        "8c2662eaed89b51ef236c13cc5c47665543791a79894c48b7ef984280d324da1"
+      ],
+      "controller_ids": [
+        "032c7b229eca52db86a31a17555f92a0a474c54f180acc3ee196541f2c2f76c5",
+        "22f078392a24e03bdcdee8881a2403918fac08e5faf860372d21dbc0afee35e3"
+      ],
+      "original_delay_mos": {
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/": 48,
+        "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/": 16
+      },
+      "candidate_delay_mos": {
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/": 40,
+        "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/": 24
+      },
+      "added": [
+        "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv4/Mpinv_nmos",
+        "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv4/Mpinv_pmos",
+        "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv5/Mpinv_nmos",
+        "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv5/Mpinv_pmos",
+        "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_4_0/Mpinv_nmos",
+        "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_4_0/Mpinv_pmos",
+        "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_5_0/Mpinv_nmos",
+        "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_5_0/Mpinv_pmos"
+      ],
+      "removed": [
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv10/Mpinv_nmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv10/Mpinv_pmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv11/Mpinv_nmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv11/Mpinv_pmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_10_0/Mpinv_nmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_10_0/Mpinv_pmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_11_0/Mpinv_nmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_11_0/Mpinv_pmos"
+      ],
+      "reconnected": [
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv9/Mpinv_nmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv9/Mpinv_pmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_9_0/Mpinv_nmos",
+        "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_9_0/Mpinv_pmos",
+        "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv3/Mpinv_nmos",
+        "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv3/Mpinv_pmos",
+        "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_3_0/Mpinv_nmos",
+        "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_3_0/Mpinv_pmos"
+      ],
+      "identical_outside_two_chains": true
+    },
+    "layout_comparison": {
+      "old_mos": 176208,
+      "new_mos": 176208,
+      "old_physical_gates": 181191,
+      "new_physical_gates": 181191,
+      "old_standard_cells": {
+        "DFF": 10,
+        "INV": 428,
+        "NAND2": 17,
+        "NOR2": 23,
+        "NAND3": 11
+      },
+      "new_standard_cells": {
+        "DFF": 10,
+        "INV": 428,
+        "NAND2": 17,
+        "NOR2": 23,
+        "NAND3": 11
+      },
+      "same_instance_inventory": true,
+      "same_pin_map": true,
+      "same_decoder_frame": true,
+      "same_array_origin": true,
+      "bank_source_sha256": "91ff6ff7b19f7438263c324c52a33250b1c67e10b9eef357aaaa8db74155cc32",
+      "same_peripheral_feeds": true,
+      "sources": [
+        "eed1fc306d87dc536bc1d91542ada666adfb1c0741f96becccfed4319da925d5",
+        "9c84c0226109c13cb4e1ede986938cf80c7d170f9b64bc25feb45c039dc1c400"
+      ],
+      "gdss": [
+        "f724b060267b145e437b93f48467b382ba614e64bb0cb81e8cab9e07fe5e5e9d",
+        "329a8068d6dcf66f759460384258199f7f4ab27e80074760ad1ce81497598b0e"
+      ],
+      "areas": [
+        44343.43983125,
+        44343.43983125
+      ],
+      "relative_area_pct": 0.0
+    },
+    "physical_verification": {
+      "layout_sha256": "329a8068d6dcf66f759460384258199f7f4ab27e80074760ad1ce81497598b0e",
+      "dspf_sha256": "051a25f2137a6537de45bfe8505e627feb9b3eab75334948966d68e44ea7ca82",
+      "source_sha256": "9c84c0226109c13cb4e1ede986938cf80c7d170f9b64bc25feb45c039dc1c400",
+      "drc_violations": 0,
+      "lvs": "CORRECT",
+      "extraction": "distributed R+C+CC",
+      "receipt_sha256": "7bad28fb82dbcfda5637aedfd737e3657ce3ac987f7f7436d845d2368d94cdbf"
+    },
+    "w6r10_sfc_first_read_and_write": {
+      "checks": 23134,
+      "passed": false,
+      "failures": [
+        "min_write_completion_margin_ps_nonnegative"
+      ],
+      "write_completion_margin_ps": -52.92414444103727
+    },
+    "w8r8": {
+      "source_comparison": {
+        "counts": [
+          176208,
+          176208
+        ],
+        "controller_mos": [
+          4122,
+          4122
+        ],
+        "identical_model_width_length_fingers_histogram": true,
+        "unchanged_passive_elements_and_ports": true,
+        "source_deck_sha256": [
+          "8cdf0c017803423783f95c682f84b48a1719590bacfc6fa895f47c05bf9a5e15",
+          "df14b5c4980c189bec2ad51ab0e4fc80ba56274100230bd978a3878fa7b08fce"
+        ],
+        "controller_ids": [
+          "032c7b229eca52db86a31a17555f92a0a474c54f180acc3ee196541f2c2f76c5",
+          "33f4a426193d5b2cebb2c9bbb45b1f5b203c111ef8e1b33f8771fb65398a9f8e"
+        ],
+        "original_delay_mos": {
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/": 48,
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/": 16
+        },
+        "candidate_delay_mos": {
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/": 32,
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/": 32
+        },
+        "added": [
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv4/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv4/Mpinv_pmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv5/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv5/Mpinv_pmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv6/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv6/Mpinv_pmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv7/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv7/Mpinv_pmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_4_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_4_0/Mpinv_pmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_5_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_5_0/Mpinv_pmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_6_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_6_0/Mpinv_pmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_7_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_7_0/Mpinv_pmos"
+        ],
+        "removed": [
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv10/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv10/Mpinv_pmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv11/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv11/Mpinv_pmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv8/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv8/Mpinv_pmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv9/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv9/Mpinv_pmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_10_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_10_0/Mpinv_pmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_11_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_11_0/Mpinv_pmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_8_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_8_0/Mpinv_pmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_9_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_9_0/Mpinv_pmos"
+        ],
+        "reconnected": [
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv7/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwinv7/Mpinv_pmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_7_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xrestore_guard/Xsettle_pre/Xwload_7_0/Mpinv_pmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv3/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwinv3/Mpinv_pmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_3_0/Mpinv_nmos",
+          "XTIME_CONTROL/Xwrite_observe/Xsettle_pre/Xwload_3_0/Mpinv_pmos"
+        ],
+        "identical_outside_two_chains": true
+      },
+      "layout_comparison": {
+        "original_source_sha256": "eed1fc306d87dc536bc1d91542ada666adfb1c0741f96becccfed4319da925d5",
+        "candidate_source_sha256": "7419f315e3f310fbb9b276dfe3a8b1195851518a7b0617f548276abd268d4709",
+        "candidate_layout_sha256": "bc67b475c7adc280df74d5582e6e6c696ab3d710c97201f411f86ec07cca7ded",
+        "areas": [
+          44343.43983125,
+          44343.43983125
+        ],
+        "relative_area_pct": 0.0,
+        "source_mos": [
+          176208,
+          176208
+        ],
+        "physical_gates": [
+          181191,
+          181191
+        ],
+        "same_controller_gate_types": true,
+        "same_external_pins": true,
+        "same_decode_frame": true,
+        "same_left_feeds": true,
+        "same_array_origin": true
+      },
+      "physical_verification": {
+        "layout_sha256": "bc67b475c7adc280df74d5582e6e6c696ab3d710c97201f411f86ec07cca7ded",
+        "dspf_sha256": "4c67190be0291d18c909955f676fe3c6659fa8f9766c4f20b926b0a969d1f9b3",
+        "source_sha256": "7419f315e3f310fbb9b276dfe3a8b1195851518a7b0617f548276abd268d4709",
+        "status": "extracted",
+        "drc_violations": 0,
+        "lvs": "CORRECT",
+        "extraction": "distributed R+C+CC"
+      }
+    }
+  }
+}

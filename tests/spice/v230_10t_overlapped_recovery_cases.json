@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "compiler_version": "V2.3.0",
+  "status": "planned_not_qualification",
+  "scope": "Complete extracted 10T macros with overlapped recovery; this is a protocol, not a pass record",
+  "architecture": {
+    "cell": "SRAM_10T_CELL",
+    "replica_cell": "SRAM_6T_CELL",
+    "column_mux": 2,
+    "control_architecture": "v2.2.9-overlapped-recovery-1:compact",
+    "candidate_widths_m": {
+      "pd": 2.875e-07,
+      "pg": 1.35e-07,
+      "fd": 1.35e-07,
+      "pu": 9e-08
+    },
+    "length_m": 5e-08
+  },
+  "shapes": [
+    [
+      32,
+      32
+    ],
+    [
+      64,
+      64
+    ],
+    [
+      128,
+      128
+    ],
+    [
+      256,
+      256
+    ],
+    [
+      512,
+      256
+    ]
+  ],
+  "corners": [
+    {
+      "tag": "SS",
+      "corner": "SS",
+      "vdd": 0.9,
+      "temperature_c": 125
+    },
+    {
+      "tag": "SFc",
+      "corner": "SF",
+      "vdd": 0.9,
+      "temperature_c": -40
+    },
+    {
+      "tag": "FSh",
+      "corner": "FS",
+      "vdd": 0.9,
+      "temperature_c": 125
+    },
+    {
+      "tag": "FFc",
+      "corner": "FF",
+      "vdd": 1.1,
+      "temperature_c": -40
+    },
+    {
+      "tag": "FFh",
+      "corner": "FF",
+      "vdd": 1.1,
+      "temperature_c": 125
+    }
+  ],
+  "patterns": [
+    "alternating_write_read",
+    "mixed_address_data_mux_idle",
+    "first_read",
+    "sustained_reads"
+  ],
+  "solver": {
+    "name": "FineSim",
+    "mode": "spicexd",
+    "maximum_step_s": 2e-11
+  },
+  "required_evidence": [
+    "source_layout_model_solver_and_rc_hashes",
+    "DRC_zero",
+    "LVS_CORRECT",
+    "R_C_CC_extraction",
+    "all_macro_supply_pins_fed",
+    "all_transistors_retained",
+    "controller_input_output_waveforms",
+    "far_wordline_and_precharge_ordering",
+    "write_data_stability",
+    "sense_margin",
+    "storage_retention",
+    "recovery_before_admission_passed",
+    "sustained_reads_passed",
+    "back_to_back_passed"
+  ],
+  "timing_policy": {
+    "initial": "fixed diagnostic periods; no borrowed 6T budgets",
+    "cycle": "measured sustained capture spacing with bounded admission lag",
+    "access": "measured CLK-to-output delay",
+    "margin": 0.1,
+    "round_up_ps": 50
+  },
+  "release_gate": "Require the physical and waveform evidence for the in-scope geometries before publishing clocks and merging V2.3.0.",
+  "requested_square_checks": [
+    [
+      64,
+      64
+    ],
+    [
+      128,
+      128
+    ],
+    [
+      256,
+      256
+    ]
+  ],
+  "diagnostic_periods_ns": {
+    "64x64": 20,
+    "128x128": 30,
+    "256x256": 60,
+    "512x512": 100
+  },
+  "scope_extension": {
+    "shape": [
+      512,
+      512
+    ],
+    "status": "outside_release_scope",
+    "user_decision": "Keep the 512x512 transient stopped for runtime. Retain its completed physical checks and incomplete waveform.",
+    "legacy_timing_envelope_changed": false
+  },
+  "large_array_screen": {
+    "prerequisites": [
+      "DRC zero",
+      "LVS CORRECT",
+      "R+C+CC extraction",
+      "TT physical pilot pass"
+    ],
+    "cases": [
+      "SS seq",
+      "FF hot seq",
+      "FS hot mixed",
+      "FF cold first read",
+      "SF cold first read",
+      "SS sustained reads",
+      "FF cold sustained reads"
+    ],
+    "cycles": {
+      "seq": 4,
+      "first_read": 4,
+      "mixed": 8,
+      "sustained_reads": 8
+    },
+    "stop_on_failure": true,
+    "publish_clocks_automatically": false
+  }
+}

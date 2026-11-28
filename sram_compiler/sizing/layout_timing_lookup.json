@@ -1,0 +1,1310 @@
+{
+  "schema": 2,
+  "version": "V2.3.0",
+  "lookup_version": "v2.3.0-layout-overlapped-recovery-2",
+  "units": "integer picoseconds before margin",
+  "status": "Compact 6T and 10T overlapped-recovery clocks measured on extracted macros with FineSim (nominal devices, finite corner screen); V2.3.0 guard stages sized from measured far-end tails. The self_timed block retains the V2.2.9 recovery-before-capture controller.",
+  "supported_envelope": {
+    "max_rows": 512,
+    "max_cols": 256
+  },
+  "basis": "V2.2.8 layout timing: the shared table v2.2.3-timing-1 with one change. The 6T column-mux 64-row budget rises from 4000 to 4300 ps, so a 64x64 compact macro runs at 12.0 ns instead of 10.5 ns: its extracted SS read missed the 0.68 T deadline by 153 ps at 10.5 ns and passes at 12 ns (docs/design/layout/POST_LAYOUT_V2_2_8.md). Every other budget is unchanged. Shared-table basis: V2.2.0 separates clock-high access from clock-low recovery. Most budgets are twice V2.1.10. The 128-, 256-, and 512-row budgets are three times V2.1.10 to cover the decoder-settling guard. V2.2.3 declares the supported envelope as 512 rows by 256 columns and removes the 512-column class, which is outside it; the 8x512 cases of the V2.2.2 screen are historical evidence and are no longer resolvable from this table. No budget inside the envelope changed, so every array size screened in V2.2.2 within the envelope resolves to the identical period. See docs/design/timing/PHASED_CONTROL_V2_2_3.md for the executed screening and limits. V2.2.4 changes no budget: a variant ladder is floored at the shared ladder for every size (the floor V2.2.3 removed), so every V2.2.3 period is unchanged.",
+  "policy": "T = ceil_to_50ps(2 * half * (1 + margin)); default margin 0.25, where half = max(row.half_period_ps, column.half_period_ps) + min(row_excess, column_excess) and each excess is that ladder's budget minus the budget of its own first class. An array large in one dimension pays the larger single-dimension budget; an array large in both also pays the smaller excess, because bitline height and wordline width contribute separately. When either dimension sits in its first class the excess is zero and the rule is the V2.2.x maximum. Rows above max_rows or columns above max_cols of supported_envelope are rejected, not extrapolated. Round dimensions up to anchors. The shared classes apply to every architecture without a variant entry; a variant keyed by cell_type (and mux, when given) replaces both ladders for that architecture and may never fall below the shared budget, at its own first class too. Physical wiring still shares the classes; custom RC still requires waveform checks.",
+  "row_classes": [
+    {
+      "max_rows": 32,
+      "half_period_ps": 3600
+    },
+    {
+      "max_rows": 64,
+      "half_period_ps": 3800
+    },
+    {
+      "max_rows": 128,
+      "half_period_ps": 6600
+    },
+    {
+      "max_rows": 256,
+      "half_period_ps": 8100
+    },
+    {
+      "max_rows": 512,
+      "half_period_ps": 11100
+    }
+  ],
+  "column_classes": [
+    {
+      "max_cols": 4,
+      "half_period_ps": 3200
+    },
+    {
+      "max_cols": 8,
+      "half_period_ps": 3200
+    },
+    {
+      "max_cols": 16,
+      "half_period_ps": 3200
+    },
+    {
+      "max_cols": 32,
+      "half_period_ps": 3600
+    },
+    {
+      "max_cols": 64,
+      "half_period_ps": 4000
+    },
+    {
+      "max_cols": 128,
+      "half_period_ps": 4800
+    },
+    {
+      "max_cols": 256,
+      "half_period_ps": 5600
+    }
+  ],
+  "variants": [
+    {
+      "cell_type": "SRAM_10T_CELL",
+      "basis": "V2.2.0 high access and low recovery: twice the V2.1.10 budgets except for taller row classes. V2.2.3 removed the 512-column class, which is outside the supported envelope.",
+      "row_classes": [
+        {
+          "max_rows": 32,
+          "half_period_ps": 4000
+        },
+        {
+          "max_rows": 64,
+          "half_period_ps": 4400
+        },
+        {
+          "max_rows": 128,
+          "half_period_ps": 7200
+        },
+        {
+          "max_rows": 256,
+          "half_period_ps": 9600
+        },
+        {
+          "max_rows": 512,
+          "half_period_ps": 12900
+        }
+      ],
+      "column_classes": [
+        {
+          "max_cols": 4,
+          "half_period_ps": 3600
+        },
+        {
+          "max_cols": 8,
+          "half_period_ps": 3600
+        },
+        {
+          "max_cols": 16,
+          "half_period_ps": 3600
+        },
+        {
+          "max_cols": 32,
+          "half_period_ps": 4000
+        },
+        {
+          "max_cols": 64,
+          "half_period_ps": 4400
+        },
+        {
+          "max_cols": 128,
+          "half_period_ps": 5200
+        },
+        {
+          "max_cols": 256,
+          "half_period_ps": 6000
+        }
+      ]
+    },
+    {
+      "cell_type": "SRAM_6T_CELL",
+      "mux": true,
+      "basis": "V2.2.0 high access and low recovery: twice the V2.1.10 budgets except for taller row classes. V2.2.3 removed the 512-column class, which is outside the supported envelope.",
+      "row_classes": [
+        {
+          "max_rows": 32,
+          "half_period_ps": 3800
+        },
+        {
+          "max_rows": 64,
+          "half_period_ps": 4300
+        },
+        {
+          "max_rows": 128,
+          "half_period_ps": 6900
+        },
+        {
+          "max_rows": 256,
+          "half_period_ps": 8700
+        },
+        {
+          "max_rows": 512,
+          "half_period_ps": 12000
+        }
+      ],
+      "column_classes": [
+        {
+          "max_cols": 4,
+          "half_period_ps": 3200
+        },
+        {
+          "max_cols": 8,
+          "half_period_ps": 3200
+        },
+        {
+          "max_cols": 16,
+          "half_period_ps": 3200
+        },
+        {
+          "max_cols": 32,
+          "half_period_ps": 3600
+        },
+        {
+          "max_cols": 64,
+          "half_period_ps": 4000
+        },
+        {
+          "max_cols": 128,
+          "half_period_ps": 4800
+        },
+        {
+          "max_cols": 256,
+          "half_period_ps": 5600
+        }
+      ]
+    }
+  ],
+  "self_timed": {
+    "cell_type": "SRAM_6T_CELL",
+    "mux": true,
+    "compact_control": true,
+    "control_architecture": "v2.2.9-self-timed-completion-1",
+    "margin": 0.1,
+    "policy": "Round dimensions up, select explicit joint class; ceil each budget*(1+margin) to50ps. Legacy entries retain their original phase policy.",
+    "baseline": {
+      "sizing_lookup_sha256": "20932ef513619b8c68eab41aa2cc73fb78345cab1316d9a4557a4f6a4a17dae1",
+      "peripheral_key": "5447c9efce1e8adb5918624ff3704c7e81d425acaf33bb1204908ae3f1bf587d",
+      "pdk_key": "8a3b1a6de16a2f3855a0b8eb189c2892942d158b6c848dbf82cbbdb48b2af7b5",
+      "physical_keys": [
+        "0431ed4e9d16e9bb08dabfbdda628c0b7013a0617d882c6baa9a06583c9b9c82",
+        "0d3e813206d19f46af39a2a7f1b3b6e41375d4338180f233f7a5a927708f0ae2",
+        "150ce28ffa4e8110376b0ed3fb58757173562d2f4cabc8b8a8dda2d6813cfece",
+        "6e4d56d4c94f70f69546a9fbc9b9c204764ca140400ac3e33bcd445159eb05da",
+        "7a4d9ff3fd2250fb08d15bc3761ada54292b4f86e2f92584e30920b773b9f143",
+        "7d198d69973b499750671a32cedaa05d2bec39f2f918ae6d25a99ba2de7933d1",
+        "84742cf98b06f5a5fc3543236c6642e954a8416c9bb949616e8bbf47cb1fbfb8",
+        "cabb0bd9b10dd4cbcdaa1c9ebfbe5842392071b9cfd536696406317033cfde0c",
+        "cb6bf03d811c508ae8713585cf5f1170baa91902ff7e53eb368e83c9ce7c28a5",
+        "da162acce5e4572349b21ca5d0e28bfe20286d132ce18ac93056f08f7b7f906c"
+      ],
+      "sizing_policy_key": "d05341fdfcd40e94dadd37985981679eb61cd8ca62383394ec641435f8d4a5d0"
+    },
+    "physical_scope": "Stock illustrative distributed geometry/local stubs; equivalent1-4 share reference clocks but remain approximations. Compact post-layout claims refer to the recorded extracted macro only.",
+    "estimation_source": "outputs/area_speedup/final_retiming_model.json",
+    "estimation_sha256": "ccc7a067254fa5c4d10d0e32b69e636c0074ec74d686249d60963e148aa5ae93",
+    "joint_classes": [
+      {
+        "max_rows": 32,
+        "max_cols": 32,
+        "access_ps": 3693,
+        "cycle_ps": 6232,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 32,
+        "max_cols": 64,
+        "access_ps": 4957,
+        "cycle_ps": 9624,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_rows": 32,
+        "max_cols": 128,
+        "access_ps": 6718,
+        "cycle_ps": 14029,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_rows": 32,
+        "max_cols": 256,
+        "access_ps": 10991,
+        "cycle_ps": 23785,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_rows": 64,
+        "max_cols": 32,
+        "access_ps": 5011,
+        "cycle_ps": 8641,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_rows": 64,
+        "max_cols": 64,
+        "access_ps": 5454,
+        "cycle_ps": 9624,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_rows": 64,
+        "max_cols": 128,
+        "access_ps": 7066,
+        "cycle_ps": 14087,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_rows": 64,
+        "max_cols": 256,
+        "access_ps": 11338,
+        "cycle_ps": 23844,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_rows": 128,
+        "max_cols": 32,
+        "access_ps": 7107,
+        "cycle_ps": 11550,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_rows": 128,
+        "max_cols": 64,
+        "access_ps": 7369,
+        "cycle_ps": 11906,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_rows": 128,
+        "max_cols": 128,
+        "access_ps": 8459,
+        "cycle_ps": 14392,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_rows": 128,
+        "max_cols": 256,
+        "access_ps": 11920,
+        "cycle_ps": 23973,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_rows": 256,
+        "max_cols": 32,
+        "access_ps": 9549,
+        "cycle_ps": 15099,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_rows": 256,
+        "max_cols": 64,
+        "access_ps": 9811,
+        "cycle_ps": 15361,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_rows": 256,
+        "max_cols": 128,
+        "access_ps": 10611,
+        "cycle_ps": 17023,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_rows": 256,
+        "max_cols": 256,
+        "access_ps": 13437,
+        "cycle_ps": 24522,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_rows": 512,
+        "max_cols": 32,
+        "access_ps": 10017,
+        "cycle_ps": 15099,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 512,
+        "max_cols": 64,
+        "access_ps": 10490,
+        "cycle_ps": 15679,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 512,
+        "max_cols": 128,
+        "access_ps": 13695,
+        "cycle_ps": 22054,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 512,
+        "max_cols": 256,
+        "access_ps": 16095,
+        "cycle_ps": 32669,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "row_classes": [
+      {
+        "max_rows": 32,
+        "access_ps": 3693,
+        "cycle_ps": 6232,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 64,
+        "access_ps": 5011,
+        "cycle_ps": 8641,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_rows": 128,
+        "access_ps": 7107,
+        "cycle_ps": 11550,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_rows": 256,
+        "access_ps": 9549,
+        "cycle_ps": 15099,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_rows": 512,
+        "access_ps": 10017,
+        "cycle_ps": 15099,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "column_classes": [
+      {
+        "max_cols": 32,
+        "access_ps": 3693,
+        "cycle_ps": 6232,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_cols": 64,
+        "access_ps": 4957,
+        "cycle_ps": 9624,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_cols": 128,
+        "access_ps": 6718,
+        "cycle_ps": 14029,
+        "evidence_status": "extrapolated"
+      },
+      {
+        "max_cols": 256,
+        "access_ps": 10991,
+        "cycle_ps": 23785,
+        "evidence_status": "extrapolated"
+      }
+    ],
+    "measured_anchor_source": "outputs/area_speedup/physical32_v4_report.json",
+    "measured_anchor_sha256": "dc457e09b6ac91a00dc9e5ce92ee28cc08d6c73742907135acae60bf1a4f3da8",
+    "postlayout_512_rows": {
+      "note": "V2.2.9 controller with the read_held latch, the array VDD strap and the 512-row band rule: measured SS 0.9 V 125 C capture-to-full-recovery and capture-to-data; raised entries follow the monotonic grid rule.",
+      "measured": {
+        "512x32": {
+          "cycle_ps": 14764,
+          "access_ps": 10017,
+          "evidence": "runs/vl_c512x32_T35p95 SS ; vl_c512x32_T16p65 5/5 (SS, SF -40 C, FS/FF 125 C, FF -40 C seq)"
+        },
+        "512x64": {
+          "cycle_ps": 15679,
+          "access_ps": 10490,
+          "evidence": "runs/vl_c512x64_T35p95 SS ; vl_c512x64_T17p25 5/5 (SS, SF -40 C, FS/FF 125 C, FF -40 C seq)"
+        },
+        "512x128": {
+          "cycle_ps": 22054,
+          "access_ps": 13695,
+          "evidence": "runs/vl_c512x128_T35p95 SS ; vl_c512x128_T24p30 5/5 (SS, SF -40 C, FS/FF 125 C, FF -40 C seq)"
+        },
+        "512x256": {
+          "cycle_ps": 32669,
+          "access_ps": 16095,
+          "evidence": "runs/vm_c512x256_T35p5 (SS), vm_c512x256_T35p95 SS confirmation, vl_c512x256_T35p95 5 corners (read_held latch)"
+        }
+      },
+      "raised": {
+        "512x32": {
+          "cycle_ps": {
+            "measured": 14764,
+            "raised_to": 15099,
+            "from_class": "256x32"
+          }
+        }
+      }
+    }
+  },
+  "integration_evidence": {
+    "assumptions": [
+      "Setup26\u219228 and56\u219260 are charged before read admission; write setup costs can remain hidden behind unchanged longer WEN/ISO guards. Raised setup-reset floors are recomputed against recovery, never silently omitted.",
+      "The class-sized enable-off affine correction repairs an earlier short-default overhead assumption; it is reported separately from v4 changes.",
+      "Read/write completion margins use the prior explicit1.5,25%/40% uncertainty,1.10 timing mismatch and20% lower-delay assumptions; no lower-bound improvement is claimed from later setup.",
+      "All predecessor floors use unchanged rectangular classes and already-updated square predecessors. No unlisted budget is changed; upper-neighbor violations are reported, not silently repaired.",
+      "Peripheral conditional assumptions remain unchanged. The separately bounded PRE credit assumes the old additive PRE-tail model, not proven parallel PRE dominance. No independent metal strap gain is used.",
+      "The measured32 budget includes the final PRE-off6 circuit. Its finite-sample adjustment is separate from the larger-array1.10 mismatch reserve.",
+      "All thirteen final nominal32 traces and fourteen updated-bar scores bind the lower/upper completion transfer. Larger-array geometry, supply noise and actual data differential remain conditional; no direct large-array transient qualification."
+    ],
+    "family": "common_wen_and_separable_pre",
+    "measured32": {
+      "budget_ps": {
+        "access_ps": 3693,
+        "cycle_ps": 6232
+      },
+      "deadline_ps": 4100,
+      "finite_sample": "One physical 5% per-device SS seed 20261106; ratios are observed finite-sample factors, not statistical yield bounds.",
+      "margin": "A single 10% clock/deadline margin and upward 50ps rounding; larger-array 1.10 mismatch reserve is separate.",
+      "matched_mc_ratios": {
+        "access_ps": 1.017274528986872,
+        "cycle_ps": 1.017642401583597
+      },
+      "nominal_maxima_ps": {
+        "access_ps": 3629.882251081512,
+        "cycle_ps": 6123.1681828843575
+      },
+      "period_ps": 6900,
+      "vsys_v": 0.057213321617768584
+    },
+    "model_sha256": "ccc7a067254fa5c4d10d0e32b69e636c0074ec74d686249d60963e148aa5ae93"
+  },
+  "overlapped_recovery": {
+    "cell_type": "SRAM_6T_CELL",
+    "mux": true,
+    "compact_control": true,
+    "control_architecture": "v2.2.9-overlapped-recovery-1",
+    "margin": 0.1,
+    "policy": "Use the confirmed anchor budget for an exact_shapes match. Otherwise round each dimension up to its covering joint class. Apply the margin once to each integer-ps cycle and access budget and round up to 50 ps.",
+    "baseline": {
+      "sizing_lookup_sha256": "20932ef513619b8c68eab41aa2cc73fb78345cab1316d9a4557a4f6a4a17dae1",
+      "peripheral_key": "5447c9efce1e8adb5918624ff3704c7e81d425acaf33bb1204908ae3f1bf587d",
+      "pdk_key": "8a3b1a6de16a2f3855a0b8eb189c2892942d158b6c848dbf82cbbdb48b2af7b5",
+      "physical_keys": [
+        "0431ed4e9d16e9bb08dabfbdda628c0b7013a0617d882c6baa9a06583c9b9c82",
+        "0d3e813206d19f46af39a2a7f1b3b6e41375d4338180f233f7a5a927708f0ae2",
+        "150ce28ffa4e8110376b0ed3fb58757173562d2f4cabc8b8a8dda2d6813cfece",
+        "6e4d56d4c94f70f69546a9fbc9b9c204764ca140400ac3e33bcd445159eb05da",
+        "7a4d9ff3fd2250fb08d15bc3761ada54292b4f86e2f92584e30920b773b9f143",
+        "7d198d69973b499750671a32cedaa05d2bec39f2f918ae6d25a99ba2de7933d1",
+        "84742cf98b06f5a5fc3543236c6642e954a8416c9bb949616e8bbf47cb1fbfb8",
+        "cabb0bd9b10dd4cbcdaa1c9ebfbe5842392071b9cfd536696406317033cfde0c",
+        "cb6bf03d811c508ae8713585cf5f1170baa91902ff7e53eb368e83c9ce7c28a5",
+        "da162acce5e4572349b21ca5d0e28bfe20286d132ce18ac93056f08f7b7f906c"
+      ],
+      "sizing_policy_key": "121e0c366181c1ec68189eef8af4bb2f88854649768924184456aaff4a0be889"
+    },
+    "row_classes": [
+      {
+        "max_rows": 32,
+        "access_ps": 3766,
+        "cycle_ps": 5837,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 64,
+        "access_ps": 4151,
+        "cycle_ps": 6111,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 128,
+        "access_ps": 5062,
+        "cycle_ps": 7246,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 256,
+        "access_ps": 7118,
+        "cycle_ps": 10107,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 512,
+        "access_ps": 10108,
+        "cycle_ps": 13343,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "column_classes": [
+      {
+        "max_cols": 32,
+        "access_ps": 3766,
+        "cycle_ps": 5837,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_cols": 64,
+        "access_ps": 3968,
+        "cycle_ps": 6136,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_cols": 128,
+        "access_ps": 4658,
+        "cycle_ps": 7090,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_cols": 256,
+        "access_ps": 9017,
+        "cycle_ps": 13364,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "joint_classes": [
+      {
+        "max_rows": 32,
+        "max_cols": 32,
+        "access_ps": 3766,
+        "cycle_ps": 5837,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 32,
+        "max_cols": 64,
+        "access_ps": 3968,
+        "cycle_ps": 6136,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 32,
+        "max_cols": 128,
+        "access_ps": 4658,
+        "cycle_ps": 7090,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 32,
+        "max_cols": 256,
+        "access_ps": 9017,
+        "cycle_ps": 13364,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 64,
+        "max_cols": 32,
+        "access_ps": 4151,
+        "cycle_ps": 6111,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 64,
+        "max_cols": 64,
+        "access_ps": 4324,
+        "cycle_ps": 6537,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 64,
+        "max_cols": 128,
+        "access_ps": 6007,
+        "cycle_ps": 8799,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 64,
+        "max_cols": 256,
+        "access_ps": 9017,
+        "cycle_ps": 13364,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 128,
+        "max_cols": 32,
+        "access_ps": 5062,
+        "cycle_ps": 7246,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 128,
+        "max_cols": 64,
+        "access_ps": 5198,
+        "cycle_ps": 7518,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 128,
+        "max_cols": 128,
+        "access_ps": 6007,
+        "cycle_ps": 8799,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 128,
+        "max_cols": 256,
+        "access_ps": 9321,
+        "cycle_ps": 13364,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 256,
+        "max_cols": 32,
+        "access_ps": 7118,
+        "cycle_ps": 10107,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 256,
+        "max_cols": 64,
+        "access_ps": 7438,
+        "cycle_ps": 10705,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 256,
+        "max_cols": 128,
+        "access_ps": 8326,
+        "cycle_ps": 11811,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 256,
+        "max_cols": 256,
+        "access_ps": 11019,
+        "cycle_ps": 15336,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 512,
+        "max_cols": 32,
+        "access_ps": 10108,
+        "cycle_ps": 13343,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 512,
+        "max_cols": 64,
+        "access_ps": 10613,
+        "cycle_ps": 14584,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 512,
+        "max_cols": 128,
+        "access_ps": 12198,
+        "cycle_ps": 17690,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 512,
+        "max_cols": 256,
+        "access_ps": 14693,
+        "cycle_ps": 22909,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "anchors": {
+      "128x128": {
+        "cycle_ps": 8078,
+        "access_ps": 5532,
+        "clock_ns": 8.9,
+        "deadline_ns": 6.1,
+        "occupancy_read_ps": 7883.4,
+        "occupancy_write_ps": 6267.5,
+        "stalled_admit_ps": 194.5,
+        "restore_limit_ps": 7522.129,
+        "capture_to_recovered_ps": 8759.8,
+        "binding": "recovered",
+        "evidence": "docs/data/GUARD_TRIM_V2_3_0.json; runs s6b128_C8p90 (confirmation), s6b128_S7p40 (stalled)",
+        "stream_cycle_ps": 8077.9
+      },
+      "128x256": {
+        "cycle_ps": 12686,
+        "access_ps": 9321,
+        "clock_ns": 14.0,
+        "deadline_ns": 10.3,
+        "occupancy_read_ps": 12441,
+        "stalled_admit_ps": 245,
+        "restore_limit_ps": 12143,
+        "binding": "recovered",
+        "evidence": "macro_x10o_c128x256 (lookup_c10 sizing); round 1, runs/x10o_c128x256_S12p45 (stalled), runs/x10o_c128x256_C14p00 5/5; table clock 14.75 (monotonic raise): runs/x10o_c128x256_C14p75 5/5"
+      },
+      "128x32": {
+        "cycle_ps": 7246,
+        "access_ps": 5062,
+        "clock_ns": 8.0,
+        "deadline_ns": 5.6,
+        "occupancy_read_ps": 6962.2,
+        "occupancy_write_ps": 5584.6,
+        "stalled_admit_ps": 283.3,
+        "restore_limit_ps": 6225.305,
+        "capture_to_recovered_ps": 7833.8,
+        "binding": "recovered",
+        "evidence": "docs/data/GUARD_TRIM_V2_3_0.json; runs s6d12832_C8p00 (confirmation), s6d12832_S6p90 (stalled)",
+        "stream_cycle_ps": 7245.5
+      },
+      "128x64": {
+        "cycle_ps": 7518,
+        "access_ps": 5198,
+        "clock_ns": 8.3,
+        "deadline_ns": 5.75,
+        "occupancy_read_ps": 7254.6,
+        "occupancy_write_ps": 5929.4,
+        "stalled_admit_ps": 263.3,
+        "restore_limit_ps": 6636.645,
+        "capture_to_recovered_ps": 8123.9,
+        "binding": "recovered",
+        "evidence": "docs/data/GUARD_TRIM_V2_3_0.json; runs s6d12864_C8p30 (confirmation), s6d12864_S7p20 (stalled)",
+        "stream_cycle_ps": 7517.9
+      },
+      "16x4": {
+        "cycle_ps": 4866,
+        "access_ps": 3190,
+        "clock_ns": 5.4,
+        "deadline_ns": 3.55,
+        "occupancy_read_ps": 4621.1,
+        "occupancy_write_ps": 4395.5,
+        "stalled_admit_ps": 244.1,
+        "restore_limit_ps": 4008.391,
+        "capture_to_recovered_ps": 5238.6,
+        "binding": "recovered",
+        "evidence": "docs/data/GUARD_TRIM_V2_3_0.json; runs s6c164_C5p40 (confirmation), s6c164_S4p85 (stalled)",
+        "stream_cycle_ps": 4865.2,
+        "margin_waivers": {
+          "decoder_setup_1_5_margin_ps": {
+            "measured_ps": 8.9,
+            "floor_ps": 40.0,
+            "reason": "untrimmed PRE-off guard; the shipped 16x4 controller measured 10.7 ps (EXACT_6T_CLOCKS_V2_3_0.json)"
+          },
+          "min_isolation_before_enable_ps": {
+            "measured_ps": 92.4,
+            "floor_ps": 100.0,
+            "reason": "untrimmed ISO guard; shipped 16x4 measured 96.3 ps at FF -40 C"
+          },
+          "min_enable_off_before_precharge_ps": {
+            "measured_ps": 94.6,
+            "floor_ps": 100.0,
+            "reason": "untrimmed enable-off guard; shipped 16x4 measured 98.7 ps at FF -40 C"
+          }
+        }
+      },
+      "256x128": {
+        "cycle_ps": 11811,
+        "access_ps": 8326,
+        "clock_ns": 13.0,
+        "deadline_ns": 9.2,
+        "occupancy_read_ps": 11539,
+        "stalled_admit_ps": 272,
+        "restore_limit_ps": 11134,
+        "binding": "recovered",
+        "evidence": "macro_swo_c256x128; runs/swo_c256x128_T* (round 1), runs/swo_c256x128_S11p65 (stalled), runs/swo_c256x128_C13p00 5/5"
+      },
+      "256x256": {
+        "cycle_ps": 15336,
+        "access_ps": 11019,
+        "clock_ns": 16.9,
+        "deadline_ns": 12.15,
+        "occupancy_read_ps": 14891,
+        "stalled_admit_ps": 274,
+        "restore_limit_ps": 15336,
+        "binding": "restore",
+        "evidence": "runs/ov12_c256_S15p05 (stalled), runs/ov12_c256_T16p90 14/14 at 16.90/12.20 (deadline sets measurement times only; read-output margin >= 1181 ps)"
+      },
+      "256x32": {
+        "cycle_ps": 10107,
+        "access_ps": 7118,
+        "clock_ns": 11.15,
+        "deadline_ns": 7.85,
+        "occupancy_read_ps": 9841,
+        "stalled_admit_ps": 266,
+        "restore_limit_ps": 8900,
+        "binding": "recovered",
+        "evidence": "macro_swo_c256x32; runs/swo_c256x32_T* (round 1), runs/swo_c256x32_S9p90 (stalled), runs/swo_c256x32_C11p15 5/5"
+      },
+      "256x64": {
+        "cycle_ps": 10705,
+        "access_ps": 7438,
+        "clock_ns": 11.8,
+        "deadline_ns": 8.2,
+        "occupancy_read_ps": 10399,
+        "stalled_admit_ps": 306,
+        "restore_limit_ps": 9661,
+        "binding": "recovered",
+        "evidence": "macro_swo_c256x64; runs/swo_c256x64_T* (round 1), runs/swo_c256x64_S10p50 (stalled), runs/swo_c256x64_C11p8 5/5"
+      },
+      "32x128": {
+        "cycle_ps": 7090,
+        "access_ps": 4658,
+        "clock_ns": 7.8,
+        "deadline_ns": 5.15,
+        "occupancy_read_ps": 6716.9,
+        "occupancy_write_ps": 6392.8,
+        "stalled_admit_ps": 242.0,
+        "restore_limit_ps": 6162.592,
+        "capture_to_recovered_ps": 7662.2,
+        "binding": "idle",
+        "evidence": "docs/data/GUARD_TRIM_V2_3_0.json; runs s6b32128_C7p80 (confirmation), s6b32128_S6p70 (stalled)",
+        "stream_cycle_ps": 6958.9,
+        "measured_cycle_ps": 6959
+      },
+      "32x256": {
+        "cycle_ps": 13364,
+        "access_ps": 9017,
+        "clock_ns": 14.75,
+        "deadline_ns": 9.95,
+        "occupancy_read_ps": 13038,
+        "stalled_admit_ps": 326,
+        "restore_limit_ps": 12286,
+        "binding": "recovered",
+        "evidence": "macro_swo_c32x256; runs/swo_c32x256_T26p20 (round 1), runs/swo_c32x256_S13p05 (stalled), runs/swo_c32x256_C14p70 5/5, runs/swo_c32x256_C14p75 5/5"
+      },
+      "32x32": {
+        "cycle_ps": 5837,
+        "access_ps": 3766,
+        "clock_ns": 6.45,
+        "deadline_ns": 4.15,
+        "occupancy_read_ps": 5604.4,
+        "occupancy_write_ps": 4894.7,
+        "stalled_admit_ps": 232.4,
+        "restore_limit_ps": 4858.084,
+        "capture_to_recovered_ps": 6316.8,
+        "binding": "recovered",
+        "evidence": "docs/data/GUARD_TRIM_V2_3_0.json; runs s6c32_C6p45 (confirmation), s6c32_S5p75 (stalled)",
+        "stream_cycle_ps": 5836.8
+      },
+      "32x64": {
+        "cycle_ps": 6136,
+        "access_ps": 3968,
+        "clock_ns": 6.75,
+        "deadline_ns": 4.4,
+        "occupancy_read_ps": 5798.1,
+        "occupancy_write_ps": 5409.8,
+        "stalled_admit_ps": 229.4,
+        "restore_limit_ps": 5147.095,
+        "capture_to_recovered_ps": 6625.9,
+        "binding": "idle",
+        "evidence": "docs/data/GUARD_TRIM_V2_3_0.json; runs s6b3264_C6p75 (confirmation), s6b3264_S5p80 (stalled)",
+        "stream_cycle_ps": 6027.5,
+        "measured_cycle_ps": 6028
+      },
+      "512x128": {
+        "cycle_ps": 17690,
+        "access_ps": 12198,
+        "clock_ns": 19.5,
+        "deadline_ns": 13.45,
+        "occupancy_read_ps": 16957,
+        "stalled_admit_ps": null,
+        "restore_limit_ps": 17672,
+        "restore_limit_fsh_ps": 16466,
+        "binding": "restore",
+        "evidence": "runs/ov12_c512x128_T35p95 4/4, T35p95h FSh 1/1, T19p45 5/5, T19p50 5/5"
+      },
+      "512x256": {
+        "cycle_ps": 22909,
+        "access_ps": 14693,
+        "clock_ns": 25.2,
+        "deadline_ns": 16.2,
+        "occupancy_read_ps": 20661,
+        "stalled_admit_ps": null,
+        "restore_limit_ps": 22766,
+        "restore_limit_fsh_ps": 22909,
+        "binding": "restore (FS 125 C)",
+        "evidence": "macro_ov13_c512x256 (lookup_c9); runs/ov13_c512x256_T35p95 5/5, runs/ov13_c512x256_T25p20 14/14"
+      },
+      "512x32": {
+        "cycle_ps": 13343,
+        "access_ps": 10108,
+        "clock_ns": 14.7,
+        "deadline_ns": 11.15,
+        "occupancy_read_ps": 13055,
+        "stalled_admit_ps": 288,
+        "restore_limit_ps": 12627,
+        "binding": "recovered",
+        "evidence": "runs/ov12_c512x32_T35p95 4/4, runs/ov12_c512x32_S13p10 (stalled), runs/ov12_c512x32_T14p70 5/5"
+      },
+      "512x64": {
+        "cycle_ps": 14584,
+        "access_ps": 10613,
+        "clock_ns": 16.05,
+        "deadline_ns": 11.7,
+        "occupancy_read_ps": 14259,
+        "stalled_admit_ps": 325,
+        "restore_limit_ps": 14070,
+        "binding": "recovered",
+        "evidence": "runs/ov12_c512x64_T35p95 4/4, runs/ov12_c512x64_S14p35 (stalled), runs/ov12_c512x64_T16p05 5/5 (rescored, edge hysteresis)"
+      },
+      "64x128": {
+        "cycle_ps": 8799,
+        "access_ps": 6007,
+        "clock_ns": 9.7,
+        "deadline_ns": 6.65,
+        "occupancy_read_ps": 8557,
+        "stalled_admit_ps": 242,
+        "restore_limit_ps": 7734,
+        "binding": "recovered",
+        "evidence": "macro_swo_c64x128; round 1, runs/swo_c64x128_S8p60 (stalled), runs/swo_c64x128_C9p70 5/5"
+      },
+      "64x256": {
+        "cycle_ps": 11837,
+        "access_ps": 8716,
+        "clock_ns": 13.05,
+        "deadline_ns": 9.6,
+        "occupancy_read_ps": 11492,
+        "stalled_admit_ps": 345,
+        "restore_limit_ps": 10886,
+        "binding": "recovered",
+        "evidence": "macro_w10o_c64x256 (lookup_c10 sizing); round 1, runs/w10o_c64x256_S11p55 (stalled), runs/w10o_c64x256_C13p05 5/5; table clock 14.75 (monotonic raise): runs/w10o_c64x256_C14p75 5/5"
+      },
+      "64x32": {
+        "cycle_ps": 6111,
+        "access_ps": 4151,
+        "clock_ns": 6.75,
+        "deadline_ns": 4.6,
+        "occupancy_read_ps": 5834.6,
+        "occupancy_write_ps": 5224.3,
+        "stalled_admit_ps": 276.4,
+        "restore_limit_ps": 5228.63,
+        "capture_to_recovered_ps": 6623.5,
+        "binding": "recovered",
+        "evidence": "docs/data/GUARD_TRIM_V2_3_0.json; runs s6b6432_C6p75 (confirmation), s6b6432_S6p00 (stalled)",
+        "stream_cycle_ps": 6111.0
+      },
+      "64x64": {
+        "cycle_ps": 6537,
+        "access_ps": 4324,
+        "clock_ns": 7.2,
+        "deadline_ns": 4.8,
+        "occupancy_read_ps": 6283.6,
+        "occupancy_write_ps": 5276.7,
+        "stalled_admit_ps": 252.4,
+        "restore_limit_ps": 5773.964,
+        "capture_to_recovered_ps": 7069.1,
+        "binding": "recovered",
+        "evidence": "docs/data/GUARD_TRIM_V2_3_0.json; runs s6c64_C7p20 (confirmation), s6c64_S6p20 (stalled)",
+        "stream_cycle_ps": 6536.0
+      }
+    },
+    "raised": {
+      "64x256": {
+        "access_ps": {
+          "measured": 8716,
+          "raised_to": 9017,
+          "from_class": "32x256"
+        },
+        "cycle_ps": {
+          "measured": 11837,
+          "raised_to": 13364,
+          "from_class": "32x256"
+        }
+      },
+      "128x128": {
+        "access_ps": {
+          "measured": 5532,
+          "raised_to": 6007,
+          "from_class": "64x128"
+        },
+        "cycle_ps": {
+          "measured": 8078,
+          "raised_to": 8799,
+          "from_class": "64x128"
+        }
+      },
+      "128x256": {
+        "cycle_ps": {
+          "measured": 12686,
+          "raised_to": 13364,
+          "from_class": "64x256"
+        }
+      }
+    },
+    "estimation": "Every joint class is measured post-layout.",
+    "exact_shapes": [
+      "16x4",
+      "128x128",
+      "128x256"
+    ],
+    "restore_profiles": {}
+  },
+  "overlapped_recovery_10t": {
+    "cell_type": "SRAM_10T_CELL",
+    "mux": true,
+    "compact_control": true,
+    "control_architecture": "v2.2.9-overlapped-recovery-1",
+    "margin": 0.1,
+    "policy": "Use the confirmed anchor budget for an exact_shapes match. Otherwise round each dimension up to its covering joint class. Apply the margin once to each integer-ps cycle and access budget and round up to 50 ps.",
+    "baseline": {
+      "sizing_lookup_sha256": "20932ef513619b8c68eab41aa2cc73fb78345cab1316d9a4557a4f6a4a17dae1",
+      "peripheral_key": "5447c9efce1e8adb5918624ff3704c7e81d425acaf33bb1204908ae3f1bf587d",
+      "pdk_key": "8a3b1a6de16a2f3855a0b8eb189c2892942d158b6c848dbf82cbbdb48b2af7b5",
+      "physical_keys": [
+        "0431ed4e9d16e9bb08dabfbdda628c0b7013a0617d882c6baa9a06583c9b9c82",
+        "0d3e813206d19f46af39a2a7f1b3b6e41375d4338180f233f7a5a927708f0ae2",
+        "150ce28ffa4e8110376b0ed3fb58757173562d2f4cabc8b8a8dda2d6813cfece",
+        "6e4d56d4c94f70f69546a9fbc9b9c204764ca140400ac3e33bcd445159eb05da",
+        "7a4d9ff3fd2250fb08d15bc3761ada54292b4f86e2f92584e30920b773b9f143",
+        "7d198d69973b499750671a32cedaa05d2bec39f2f918ae6d25a99ba2de7933d1",
+        "84742cf98b06f5a5fc3543236c6642e954a8416c9bb949616e8bbf47cb1fbfb8",
+        "cabb0bd9b10dd4cbcdaa1c9ebfbe5842392071b9cfd536696406317033cfde0c",
+        "cb6bf03d811c508ae8713585cf5f1170baa91902ff7e53eb368e83c9ce7c28a5",
+        "da162acce5e4572349b21ca5d0e28bfe20286d132ce18ac93056f08f7b7f906c"
+      ],
+      "sizing_policy_key": "121e0c366181c1ec68189eef8af4bb2f88854649768924184456aaff4a0be889",
+      "cell": {
+        "widths": {
+          "nmos_width": [
+            287.5,
+            135.0,
+            135.0
+          ],
+          "pmos_width": [
+            90.0
+          ],
+          "length": [
+            50.0
+          ]
+        },
+        "replica_cell_type": "SRAM_6T_CELL"
+      }
+    },
+    "row_classes": [
+      {
+        "max_rows": 32,
+        "access_ps": 3909,
+        "cycle_ps": 5909,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 64,
+        "access_ps": 4545,
+        "cycle_ps": 6499,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 128,
+        "access_ps": 5195,
+        "cycle_ps": 7325,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "column_classes": [
+      {
+        "max_cols": 32,
+        "access_ps": 3909,
+        "cycle_ps": 5909,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_cols": 64,
+        "access_ps": 4055,
+        "cycle_ps": 6090,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_cols": 128,
+        "access_ps": 4830,
+        "cycle_ps": 7272,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "joint_classes": [
+      {
+        "max_rows": 32,
+        "max_cols": 32,
+        "access_ps": 3909,
+        "cycle_ps": 5909,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 32,
+        "max_cols": 64,
+        "access_ps": 4055,
+        "cycle_ps": 6090,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 32,
+        "max_cols": 128,
+        "access_ps": 4830,
+        "cycle_ps": 7272,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 64,
+        "max_cols": 32,
+        "access_ps": 4545,
+        "cycle_ps": 6499,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 64,
+        "max_cols": 64,
+        "access_ps": 4704,
+        "cycle_ps": 6741,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 64,
+        "max_cols": 128,
+        "access_ps": 5538,
+        "cycle_ps": 8240,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 128,
+        "max_cols": 32,
+        "access_ps": 5195,
+        "cycle_ps": 7325,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 128,
+        "max_cols": 64,
+        "access_ps": 5386,
+        "cycle_ps": 7676,
+        "evidence_status": "postlayout"
+      },
+      {
+        "max_rows": 128,
+        "max_cols": 128,
+        "access_ps": 5857,
+        "cycle_ps": 8409,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "anchors": {
+      "128x128": {
+        "cycle_ps": 8409,
+        "access_ps": 5857,
+        "clock_ns": 9.25,
+        "deadline_ns": 6.45,
+        "occupancy_read_ps": 8159.6,
+        "occupancy_write_ps": 6432.3,
+        "stalled_admit_ps": 194.0,
+        "restore_limit_ps": 7547.263,
+        "capture_to_recovered_ps": 9011.4,
+        "binding": "confirmed_clock",
+        "evidence": "docs/data/GUARD_TRIM_V2_3_0.json; runs s10e128q_C9p25_D6p45 (confirmation), s10e128q_S8p10 (stalled)",
+        "stream_cycle_ps": 8353.6,
+        "measured_cycle_ps": 8354
+      },
+      "128x32": {
+        "cycle_ps": 7325,
+        "access_ps": 5195,
+        "clock_ns": 8.1,
+        "deadline_ns": 5.75,
+        "occupancy_read_ps": 7054.2,
+        "occupancy_write_ps": 5798.8,
+        "stalled_admit_ps": 270.2,
+        "restore_limit_ps": 6463.876,
+        "capture_to_recovered_ps": 7924.0,
+        "binding": "recovered",
+        "evidence": "docs/data/GUARD_TRIM_V2_3_0.json; runs s10d12832_C8p10 (confirmation), s10d12832_S6p95 (stalled)",
+        "stream_cycle_ps": 7324.4
+      },
+      "128x64": {
+        "cycle_ps": 7676,
+        "access_ps": 5386,
+        "clock_ns": 8.45,
+        "deadline_ns": 5.95,
+        "occupancy_read_ps": 7439.6,
+        "occupancy_write_ps": 6121.8,
+        "stalled_admit_ps": 235.5,
+        "restore_limit_ps": 7168.879,
+        "capture_to_recovered_ps": 8255.6,
+        "binding": "recovered",
+        "evidence": "docs/data/GUARD_TRIM_V2_3_0.json; runs s10d12864_C8p45 (confirmation), s10d12864_S7p30 (stalled)",
+        "stream_cycle_ps": 7675.1
+      },
+      "32x128": {
+        "cycle_ps": 7272,
+        "access_ps": 4830,
+        "clock_ns": 8.0,
+        "deadline_ns": 5.35,
+        "occupancy_read_ps": 6963.7,
+        "occupancy_write_ps": 6432.5,
+        "stalled_admit_ps": 207.1,
+        "restore_limit_ps": 6911.944,
+        "capture_to_recovered_ps": 7882.5,
+        "binding": "idle",
+        "evidence": "docs/data/GUARD_TRIM_V2_3_0.json; runs s10b32128q_C8p00 (confirmation), s10b32128q_S6p80 (stalled)",
+        "stream_cycle_ps": 7170.8,
+        "measured_cycle_ps": 7171
+      },
+      "32x32": {
+        "cycle_ps": 5909,
+        "access_ps": 3909,
+        "clock_ns": 6.5,
+        "deadline_ns": 4.3,
+        "occupancy_read_ps": 5582.5,
+        "occupancy_write_ps": 4916.1,
+        "stalled_admit_ps": 257.5,
+        "restore_limit_ps": 5004.894,
+        "capture_to_recovered_ps": 6336.2,
+        "binding": "confirmed_clock",
+        "evidence": "docs/data/GUARD_TRIM_V2_3_0.json; runs s10f32_C6p50 (confirmation), s10f32_S5p60 (stalled)",
+        "stream_cycle_ps": 5840.0,
+        "measured_cycle_ps": 5841,
+        "measured_access_ps": 3859
+      },
+      "32x64": {
+        "cycle_ps": 6090,
+        "access_ps": 4055,
+        "clock_ns": 6.7,
+        "deadline_ns": 4.5,
+        "occupancy_read_ps": 5786.7,
+        "occupancy_write_ps": 5661.4,
+        "stalled_admit_ps": 218.9,
+        "restore_limit_ps": 5305.281,
+        "capture_to_recovered_ps": 6583.9,
+        "binding": "idle",
+        "evidence": "docs/data/GUARD_TRIM_V2_3_0.json; runs s10b3264_C6p70 (confirmation), s10b3264_S5p80 (stalled)",
+        "stream_cycle_ps": 6005.6,
+        "measured_cycle_ps": 6006
+      },
+      "64x128": {
+        "cycle_ps": 8240,
+        "access_ps": 5538,
+        "clock_ns": 9.1,
+        "deadline_ns": 6.1,
+        "occupancy_read_ps": 7661.4,
+        "occupancy_write_ps": 7265.1,
+        "stalled_admit_ps": 267.2,
+        "restore_limit_ps": 8239.642,
+        "capture_to_recovered_ps": 8655.9,
+        "binding": "restore",
+        "evidence": "docs/data/GUARD_TRIM_V2_3_0.json; runs s10c64128q_C9p10 (confirmation), s10c64128q_S7p80 (stalled)",
+        "stream_cycle_ps": 8239.6
+      },
+      "64x32": {
+        "cycle_ps": 6499,
+        "access_ps": 4545,
+        "clock_ns": 7.15,
+        "deadline_ns": 5.0,
+        "occupancy_read_ps": 6199.8,
+        "occupancy_write_ps": 5397.5,
+        "stalled_admit_ps": 230.1,
+        "restore_limit_ps": 5655.868,
+        "capture_to_recovered_ps": 6967.7,
+        "binding": "confirmed_clock",
+        "evidence": "docs/data/GUARD_TRIM_V2_3_0.json; runs s10f6432_C7p15 (confirmation), s10f6432_S6p15 (stalled)",
+        "stream_cycle_ps": 6429.9,
+        "measured_cycle_ps": 6430,
+        "measured_access_ps": 4466
+      },
+      "64x64": {
+        "cycle_ps": 6741,
+        "access_ps": 4704,
+        "clock_ns": 7.45,
+        "deadline_ns": 5.2,
+        "occupancy_read_ps": 6540.4,
+        "occupancy_write_ps": 5455.6,
+        "stalled_admit_ps": 199.8,
+        "restore_limit_ps": 6280.564,
+        "capture_to_recovered_ps": 7265.6,
+        "binding": "recovered",
+        "evidence": "docs/data/GUARD_TRIM_V2_3_0.json; runs s10f64_T7p45 (confirmation), s10f64_S6p45 (stalled)",
+        "stream_cycle_ps": 6740.2
+      }
+    },
+    "raised": {},
+    "estimation": "Every joint class is measured post-layout.",
+    "exact_shapes": [],
+    "restore_profiles": {}
+  }
+}
