@@ -27,7 +27,9 @@ constrains the controller router:
   the half's vertical M8 VDD strap and stacked onto the bitcells' VDD M2
   lines every fourth column (V2.2.9 512x256 fix, `array_vdd_straps`);
 * on measured 10T macros, M8/M9 peripheral buses with distributed taps
-  to the DIN, write-driver, sense and precharge supply rails.
+  to the DIN, write-driver, sense and precharge supply rails;
+* on 512-column FakeRAM macros, an M2-M5 VSS shunt over every decoder band
+  VSS rail across the decoder's left pad onto the left core VSS trunk.
 
 Every via, pad and strap is checked against all existing metal and cut
 shapes with the larger of the rule spacing and a margin; a blocked site is
@@ -761,6 +763,9 @@ def add_grid(b, bm: dict, left_trunks: dict, root: dict, macro_box: tuple, frame
         # FakeRAM macros only (write_vss_feeds): legacy 256-column macros keep
         # their V2.3.0 layouts.
         report['control_bar_straps'] = control_bar_straps(g, bm)
+    if bm.get('write_vss_feeds') and bm['cols'] >= DECODER_SHUNT['min_cols'] and rail_ys:
+        # FakeRAM macros only, after every other grid element.
+        report['decoder_vss_shunt'] = decoder_vss_shunt(g, bm, xs, rail_ys, core_trunks['left'])
     return report
 
 
@@ -1194,4 +1199,182 @@ def array_vdd_straps(g: Grid, bm: dict, core_y0: float, left_vdd: tuple, right_v
                 out['stacks'] += 1
             else:
                 skip(f'{side} stack')
+    return out
+
+
+# V2.3.1: stacked VSS shunt over the decoder band VSS rails across a wide decoder pad.
+DECODER_SHUNT = dict(min_cols=512, width=800., height=270., cut_pitch=150., wide_space=270.,
+                     chunk=200., min_fraction=.75)
+
+
+def _shunt_run(g: Grid, layer: str, x0: float, x_pad: float, x1: float, y0: float, y1: float,
+               space: float, contiguous: bool = False) -> list[tuple[float, float]]:
+    """VSS metal over y0..y1 from x0: the whole run if it clears, else chunks.
+
+    Chunks left of `x_pad` that do not clear are skipped (with `contiguous` the
+    run ends there instead); at or past `x_pad` the run ends at the first
+    blocked chunk. Returns the drawn x intervals.
+    """
+    if x_pad - x0 > DECODER_SHUNT['chunk'] and g.clear(layer, g.box(x0, y0, x_pad, y1), 'VSS', space=space):
+        g.draw(layer, g.box(x0, y0, x_pad, y1), 'VSS')
+        runs, x = [[x0, x_pad]], x_pad
+    else:
+        runs, x = [], x0
+    step = DECODER_SHUNT['chunk']
+    while x < x1:
+        xe = min(x + step, x1)
+        chunk = g.box(x, y0, xe, y1)
+        if xe - x >= MIN_FILL and g.clear(layer, chunk, 'VSS', space=space):
+            g.draw(layer, chunk, 'VSS')
+            if runs and abs(runs[-1][1] - x) < 1.:
+                runs[-1][1] = xe
+            else:
+                runs.append([x, xe])
+        elif x >= x_pad or contiguous:
+            break
+        x = xe
+    return [tuple(r) for r in runs]
+
+
+def _shunt_cuts(g: Grid, k: int, x0: float, x1: float, y: float, pitch: float, lower: pya.Region,
+                upper: pya.Region) -> int:
+    """v{k} cuts at y every `pitch` along x0..x1 that lie inside both given VSS regions.
+
+    The 270 nm lines enclose a 70 nm cut by 25 nm across, so via1-via3 cuts
+    keep 35 nm of both metals along the line (end-of-line enclosure); a
+    140 nm via4 may fill a 140 nm M4 trunk (as `Grid.stack` lands them).
+    """
+    c = CUT[k]
+    ext = 35. if k <= 3 else 0.
+    y = round(y / 2.5) * 2.5
+    window = g.box(x0 - c - 100., y - c, x1 + c + 100., y + c)
+    lower, upper = lower & window, upper & window
+    added, x = 0, round(x0 / 2.5) * 2.5
+    while x <= x1:
+        cut = g.box(x - c / 2, y - c / 2, x + c / 2, y + c / 2)
+        reach = g.box(x - c / 2 - ext, y - c / 2, x + c / 2 + ext, y + c / 2)
+        if (reach - lower).is_empty() and (reach - upper).is_empty() and g.clear(f'v{k}', cut, 'VSS'):
+            g.draw(f'v{k}', cut)
+            added += 1
+        x += pitch
+    return added
+
+
+def decoder_vss_shunt(g: Grid, bm: dict, xs: float, rail_ys: list[float], trunks: dict) -> list[dict]:
+    """M2-M5 VSS shunt over every decoder band VSS rail across the decoder's left pad.
+
+    The band VSS rails are M1 from the wordline drivers at the decoder's
+    right end to the VSS spine at its left edge. A 512-column controller
+    channel pads the decoder by about 60 um, and a falling 512-column
+    wordline lifts its band rail through that run: 6T 32x512 FF -40 C held
+    the unselected decoder outputs next to the selected row at 0.118 V
+    after WL_EN (first-read limit 0.1 VDD). The extracted transfer
+    resistance from the driver to its band's gates was 55 ohm on the edge
+    rails (270 nm M1 plus an M2 bus) and 111 ohm on the merged 270 nm M1
+    rails between bands, nearly all of it across the pad and the spine's
+    single-via2 ties. M2 (on merged rails), M3, M4 and M5 are free over the
+    pad: each rail gets an M2 bus (the edge rails have theirs), M3 on it and
+    800 nm M4 and M5 straps, stitched by rows of via1/via2 (88 ohm per cut
+    in the kit deck) and via3/via4. Each M5 strap continues over the left
+    core VDD trunk onto the left core M4 VSS trunk. A rail whose M5 strap
+    does not reach the trunk, or covers less than `min_fraction` of the
+    pad, is an error. (Inside the gate region the kit's extraction joins
+    the rail through the NMOS bulk pins, so its rail resistance there is
+    understated; the pad has no devices.)
+    """
+    p = DECODER_SHUNT
+    dx, dy0, dx1, dy1 = bm['decoder_bbox_nm']
+    x_pad = dx + 300. + bm.get('decoder_pad_nm', 0.)      # compact_decoder: first level region
+    x0, x_end = xs + 300., dx1 - 100.
+    w, h, pitch = p['width'], p['height'], p['cut_pitch']
+    rail_ys = sorted(rail_ys)
+    # (kind, rail centre, M2 bus centre): the edge rails' buses lie outside the decoder.
+    groups = [('bottom', rail_ys[0], rail_ys[0] - 265.), ('top', rail_ys[-1], rail_ys[-1] + 255.)]
+    inner = rail_ys[1:-1]
+    for lo, hi in zip(inner[::2], inner[1::2]):
+        if abs(hi - lo - 200.) >= 1.:
+            raise ValueError(f'Decoder VSS rails at {lo} and {hi} are not a merged band-boundary pair')
+        groups.append(('merged', (lo + hi) / 2, (lo + hi) / 2))
+    if len(inner) % 2:
+        raise ValueError('Unpaired inner decoder VSS rail')
+    out = []
+    for kind, rail, c in sorted(groups, key=lambda t: t[1]):
+        rec = dict(kind=kind, rail_y_nm=rail, bus_y_nm=c)
+        m1 = g.local('m1', x0 - 500., rail - 500., x_end + 500., rail + 500.).interacting(
+            g.box(x0, rail - 2.5, x_end, rail + 2.5))
+        if kind == 'merged':
+            rec['m2'] = _shunt_run(g, 'm2', x0, x_pad, x_end, c - h / 2, c + h / 2, 90.)
+            m2 = g.own[('VSS', 'm2')]
+            rec['v1'] = sum(_shunt_cuts(g, 1, x0, x_end, c + dy, pitch, m1, m2) for dy in (-75., 75.))
+        else:
+            # The edge rail's existing via1 row (400 nm pitch) gets a cut half way between each pair.
+            sign = 1. if kind == 'top' else -1.
+            row = rail + sign * (177.5 if kind == 'top' else 182.5)
+            rec['v1'] = _shunt_cuts(g, 1, xs + 600., x_end - 100., row, 400., m1, g.own[('VSS', 'm2')])
+        m2 = g.own[('VSS', 'm2')]
+        rec['m3'] = _shunt_run(g, 'm3', x0, x_pad, x_end, c - h / 2, c + h / 2, 90.)
+        rec['v2'] = sum(_shunt_cuts(g, 2, x0, x_end, c + dy, pitch, m2, g.own[('VSS', 'm3')])
+                        for dy in (-75., 75.))
+        # M4 and M5 centre on the rail, inside the decoder (the M3 on an edge
+        # rail's bus overlaps their outer half).
+        x4, r = trunks['VDD'] + 70. + p['wide_space'], rail
+        rec['m4'] = _shunt_run(g, 'm4', x4, x_pad, x_end, r - w / 2, r + w / 2, p['wide_space'])
+        rec['v3'] = sum(_shunt_cuts(g, 3, x4, x_end, c + dy, pitch, g.own[('VSS', 'm3')], g.own[('VSS', 'm4')])
+                        for dy in (-75., 75.))
+        # M5: a stub from the core VSS trunk over the VDD trunk (rule spacing:
+        # its parallel run with the wordline drops beside it is one pad), then
+        # the strap in the wide-metal class. Narrower stubs move off the
+        # trunks' join stacks (inward first on an edge rail), keeping 140 nm
+        # of overlap with the strap.
+        # Where wordline drops and join stacks beside the trunks leave no
+        # height at the rail (10T), the stub crosses at a clear height up to
+        # 1.6 um away and an M5 connector right of them joins it to the strap.
+        xt = trunks['VSS']
+        inward = {'bottom': 1., 'top': -1.}.get(kind, 1.)
+        near_rail = [(w, 0.), (400., 200. * inward), (400., -200. * inward), (400., 0.), (145., 0.),
+                     (145., 200. * inward), (145., -200. * inward), (145., 330. * inward), (145., -330. * inward)]
+        away = [(sw, sign * 100. * k) for k in range(4, 17) for sign in (inward, -inward) for sw in (400., 145.)]
+        stub = None
+        for sw, dy in near_rail + away:
+            lo, hi = r + dy - sw / 2, r + dy + sw / 2
+            if min(hi, r + w / 2) - max(lo, r - w / 2) >= 140.:
+                shapes = [g.box(xt - 72.5, lo, x4 + 400., hi)]
+            else:
+                shapes = [g.box(xt - 72.5, lo, x4 + 800., hi),
+                          g.box(x4 + 400., min(lo, r - w / 2), x4 + 800., max(hi, r + w / 2))]
+            if not all(g.clear('m5', q, 'VSS', space=SPACE[5]) for q in shapes):
+                continue
+            # The stub must also take a via4 onto the trunk (join-stack cuts sit on it).
+            ys = r + dy
+            trunk = g.local('m4', xt - 200., ys - w, xt + 200., ys + w).interacting(
+                g.box(xt - 2.5, ys - 2.5, xt + 2.5, ys + 2.5))
+            cuts = [g.box(xt - 70., ys + d - 70., xt + 70., ys + d + 70.) for d in (-300., 0., 300.)
+                    if abs(d) + 70. <= sw / 2]
+            if not any((q - trunk).is_empty() and g.clear('v4', q, 'VSS') for q in cuts):
+                continue
+            for q in shapes:
+                g.draw('m5', q, 'VSS')
+            stub = (sw, dy)
+            break
+        rec['m5_stub_nm'] = stub
+        rec['m5'] = _shunt_run(g, 'm5', x4 + 400., x_pad, x_end, r - w / 2, r + w / 2, p['wide_space'],
+                               contiguous=True) if stub else []
+        m5 = g.own.get(('VSS', 'm5'), pya.Region())
+        rec['trunk_v4'] = 0
+        if stub:
+            ys = r + stub[1]
+            trunk = g.local('m4', xt - 200., ys - w, xt + 200., ys + w).interacting(
+                g.box(xt - 2.5, ys - 2.5, xt + 2.5, ys + 2.5))
+            rec['trunk_v4'] = sum(_shunt_cuts(g, 4, xt, xt, ys + d, 300., trunk, m5) for d in (-300., 0., 300.))
+        rec['v4'] = sum(_shunt_cuts(g, 4, x4, x_end, r + dy, 300., g.own[('VSS', 'm4')], m5) for dy in (-150., 150.))
+        span = max(1., x_pad - x0)
+        reach = (rec['m5'][0][1] - x0) / span if rec['m5'] and rec['m5'][0][0] <= x4 + 400. + 1. else 0.
+        rec['m5_pad_fraction'] = round(min(1., reach), 3)
+        for layer in ('m2', 'm3', 'm4', 'm5'):
+            if layer in rec:
+                rec[layer] = [[round(a, 1), round(b, 1)] for a, b in rec[layer]]
+        out.append(rec)
+        if not stub or not rec['trunk_v4'] or reach < p['min_fraction']:
+            raise ValueError(f'Decoder VSS shunt over the {kind} rail at {rail} nm: M5 stub {stub}, '
+                             f'{rec["trunk_v4"]} trunk via4, {reach:.0%} of the pad')
     return out

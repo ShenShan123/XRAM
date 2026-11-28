@@ -214,6 +214,23 @@ comb and took 6 ns to turn the precharge off. The PRE straps also apply from
 256 columns: the FakeRAM 32×256 FF −40 °C mixed case failed every left-half
 restore with the bare bar (the w_en-edge dip through the channel crossing)
 and passes with the straps; legacy macros are untouched.
+512-column FakeRAM macros also shunt every decoder band VSS rail across the
+decoder's left pad (`decoder_vss_shunt`): the rails are M1 from the wordline
+drivers at the decoder's right end to the spine at its left edge, and a
+falling 512-column wordline lifted its band's rail through the 60 µm pad
+(6T 32×512 FF −40 °C: unselected decoder outputs at 0.118 V after WL_EN,
+first-read limit 0.1 VDD; extracted driver-to-gate transfer 55 Ω on the edge
+rails, 111 Ω on the merged inner rails). M2 (inner rails; the edge rails keep
+their bus), M3 and 800 nm M4 and M5 straps run over each rail across the pad,
+stitched by rows of via1–via4, and each M5 strap crosses the left core VDD
+trunk onto the left core M4 VSS trunk. A rail whose M5 strap misses the trunk
+or covers less than three quarters of the pad is an error. With the shunt the
+transfer falls to 13.5/20.4 Ω (6T) and 10.5/19.1 Ω (10T 32×512) and the same
+6T first read holds the unselected outputs at 0.013 V. In the kit's
+extracted netlist an NMOS bulk pin joins the rail nodes of its p-well through
+sub-ohm resistors (57 µm apart in the decoder, up to 286 µm in the periphery
+bands), so rail resistance inside a well is understated; the pad holds no
+devices and extracts as metal.
 Rail and bus fills are drawn in 200 nm chunks; a remainder below 70 nm is drawn
 only to extend a filled chunk (a lone remainder was a 5–65 nm sliver at
 16×64–16×256).
