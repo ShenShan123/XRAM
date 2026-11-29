@@ -44,7 +44,8 @@ REG_GAP = 0.                       # register band abuts the write band on their
 REG_GAPS = (0.,) + tuple(300. + 100. * k for k in range(21))
 FRAME_X = 35.
 RETURN_SPACE = 800.
-SLICE_CAP_MIN_COLS = 512         # V2.3.1: slice the FakeRAM controller's widest gates (time_control.SLICE_CAP)
+SLICE_CAP_MIN_COLS = 257         # V2.3.1: slice the FakeRAM controller's widest gates (time_control.SLICE_CAP)
+                                 # in the 512-column class (257-512 columns share its controller drivers)
 LANE_SAVING = 1000.                # least width the decoder lanes must save to be used
 ROUTE_SLACK = 400.                 # band height a minimum-width frame keeps beyond its placement fit
 FRAME_ATTEMPTS = 4                 # frame candidates tried, by estimated area, before a routing failure is final

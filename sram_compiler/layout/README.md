@@ -213,7 +213,10 @@ single 108 µm PRE final stage fed its middle fingers' gates through its own
 comb and took 6 ns to turn the precharge off. The PRE straps also apply from
 256 columns: the FakeRAM 32×256 FF −40 °C mixed case failed every left-half
 restore with the bare bar (the w_en-edge dip through the channel crossing)
-and passes with the straps; legacy macros are untouched.
+and passes with the straps; legacy macros are untouched. The slicing and the
+decoder shunt below apply to the whole 512-column class (257–512 columns),
+whose members share its controller drivers: the unshunted 32×260 member
+already ran a 108 µm controller and 0.099 V on the unselected decoder outputs.
 512-column FakeRAM macros also shunt every decoder band VSS rail across the
 decoder's left pad (`decoder_vss_shunt`): the rails are M1 from the wordline
 drivers at the decoder's right end to the spine at its left edge, and a

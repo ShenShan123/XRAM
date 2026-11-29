@@ -28,7 +28,7 @@ constrains the controller router:
   lines every fourth column (V2.2.9 512x256 fix, `array_vdd_straps`);
 * on measured 10T macros, M8/M9 peripheral buses with distributed taps
   to the DIN, write-driver, sense and precharge supply rails;
-* on 512-column FakeRAM macros, an M2-M5 VSS shunt over every decoder band
+* on FakeRAM macros of the 512-column class, an M2-M5 VSS shunt over every decoder band
   VSS rail across the decoder's left pad onto the left core VSS trunk.
 
 Every via, pad and strap is checked against all existing metal and cut
@@ -1203,7 +1203,8 @@ def array_vdd_straps(g: Grid, bm: dict, core_y0: float, left_vdd: tuple, right_v
 
 
 # V2.3.1: stacked VSS shunt over the decoder band VSS rails across a wide decoder pad.
-DECODER_SHUNT = dict(min_cols=512, width=800., height=270., cut_pitch=150., wide_space=270.,
+# min_cols: the 512-column class (257-512 columns share its controller, channel and wordline drivers).
+DECODER_SHUNT = dict(min_cols=257, width=800., height=270., cut_pitch=150., wide_space=270.,
                      chunk=200., min_fraction=.75)
 
 
