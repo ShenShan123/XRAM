@@ -144,7 +144,7 @@ from typing import Optional, Sequence
 
 from PySpice.Unit import u_Ohm, u_pF
 
-from sram_compiler.interconnect import add_tapped_line, resolve_interconnect
+from sram_compiler.interconnect import add_split_line, resolve_interconnect
 from .base_subcircuit import BaseSubcircuit
 from .standard_cell import AND2, AND3, PNAND2, PNAND3, PNOR2, Pinv
 
@@ -576,7 +576,8 @@ class DataRegister(BaseSubcircuit):
         super().__init__(nmos_model, pmos_model, self.control_config.devices.flop.nmos_width_m, self.control_config.devices.flop.pmos_width_m, self.control_config.devices.gate_length_m, w_rc=False)
         flop = Dff(nmos_model, pmos_model, control_config=self.control_config)
         self.subcircuit(flop)
-        clocks = add_tapped_line(self, 'CLK_line', 'CLK', num_cols, self.interconnect.wire('data_register_clock'))
+        # The register band sits in the column slots of both halves, clocked from the centre.
+        clocks = add_split_line(self, 'CLK_line', 'CLK', num_cols, self.interconnect.wire('data_register_clock'))
         step = num_cols // registers
         for i in range(registers):
             self.X(f'dff_{i}', flop.NAME, 'VDD', 'VSS', f'DIN{i}', f'DIN_dff{i}', clocks[i * step])

@@ -15,7 +15,7 @@ from numbers import Integral
 from pathlib import Path
 from copy import copy
 from sram_compiler.variation.netlist import parse_spice_models as audit_spice_models
-from sram_compiler.interconnect import resolve_interconnect, add_tapped_line, cell_wire_nodes
+from sram_compiler.interconnect import resolve_interconnect, add_tapped_line, add_split_line, cell_wire_nodes
 from sram_compiler.equivalent_modeling import resolve_equivalent
 from sram_compiler.sizing import resolve_driver_sizes, resolve_timing
 from sram_compiler.sizing.driver_sizing import _mapping
@@ -369,7 +369,9 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         driver = self._wordline_driver()
         circuit.subcircuit(driver)
         circuit.X('RWL', driver.NAME, 'VDD', 'VSS', 'VDD', self.control_tap('wl_en'), 'RWL')
-        add_tapped_line(circuit, 'RWL', 'RWL', self.num_cols, self.interconnect.wire('replica_wordline'))
+        # Centre-driven over both halves' load rows; the active replica cells
+        # sit on the right half's last taps (the replica slot side).
+        add_split_line(circuit, 'RWL', 'RWL', self.num_cols, self.interconnect.wire('replica_wordline'))
         sizes = self.driver_sizes
         if self.num_cols > sizes.replica_k:
             dummy = Dummy_Cell(
@@ -444,10 +446,11 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         return circuit
     
     # Control lines that span the array.  Each runs the length of one array
-    # dimension in its periphery and drives one load per row or column, so with
-    # each is a tapped pi ladder. PRE, w_en, s_en and sa_iso run the
-    # array width along the column periphery on the wordline pitch; wl_en runs
-    # the array height along the wordline-driver column on the bitline pitch.
+    # dimension in its periphery and drives one load per row or column, so
+    # each is a tapped pi ladder. PRE, w_en, s_en and sa_iso run the array
+    # width along the column periphery, driven from the centre trunks into
+    # both column halves (column-split layout); wl_en runs the array height
+    # along the wordline-driver column from the controller below it.
     _COLUMN_CONTROLS = ('PRE', 'w_en', 's_en', 'sa_iso')
     _ROW_CONTROLS = ('wl_en',)
 
@@ -457,7 +460,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         skip = ()
         for name in self._COLUMN_CONTROLS:
             if name not in skip:
-                self._control_taps[name] = add_tapped_line(
+                self._control_taps[name] = add_split_line(
                     circuit, f'{name}_line', name, self.num_cols, self.interconnect.wire({
                         'PRE':'precharge_control', 'w_en':'write_enable_control',
                         's_en':'sense_enable_control', 'sa_iso':'isolation_control'}[name]))
@@ -466,7 +469,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                 circuit, f'{name}_line', name, self.num_rows, self.interconnect.wire('wordline_enable_control'))
 
     def control_tap(self, name, index=None):
-        """Control node at column/row `index`; the far end for the replica."""
+        """Control node at column/row `index`; the far end (right half, replica side) for None."""
         taps = self._control_taps[name]
         return f'{name}_line_far' if index is None else taps[index]
 
@@ -622,7 +625,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                       self.periphery_tap('BL', None, 'sense'), 'VDD',
                       self.periphery_tap('BLB', None, 'sense'), 'VDD')
             self.cmux_inst_prefix = f"X{cmux.name}"
-            selects = {f'SEL{i}': add_tapped_line(circuit, f'SEL{i}_line', f'SEL{i}',
+            selects = {f'SEL{i}': add_split_line(circuit, f'SEL{i}_line', f'SEL{i}',
                                                  self.num_cols, self.interconnect.wire('mux_select'))
                        for i in range(self.mux_in)}
             self.select_taps = selects

@@ -842,9 +842,11 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
         sizes = self.driver_sizes
         if not (sizes.precharge_off_guard and sizes.replica_precharge_guard):
             raise ValueError('The precharge safety measures need the replica and precharge-off guards')
+        # The centre-driven wordline has a far end on each half.
         probes = {'FAR': f'{self.arr_inst_prefix}:WL{self.target_row}_far',
+                  'FAR_LEFT': f'{self.arr_inst_prefix}:WL{self.target_row}_far_left',
                   'LOCAL': self.cell_probe('WL')}
-        peak = f'MAX(ABS(V({probes["FAR"]})),ABS(V({probes["LOCAL"]})))'
+        peak = 'MAX(MAX(ABS(V({FAR})),ABS(V({FAR_LEFT}))),ABS(V({LOCAL})))'.format(**probes)
         for cycle, kind, data, following, next_kind, next_data in access_cycles(
                 operation,self.select_every,self_timed=sizes.access_speedup):
             if following is None and not sizes.access_speedup:
@@ -872,7 +874,7 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
                  for cycle, kind, data, following, next_kind, next_data
                  in access_cycles(operation, select_every, cycles,self_timed)
                  if following is not None or self_timed
-                 for location in ('FAR', 'LOCAL', 'PEAK')]
+                 for location in ('FAR', 'FAR_LEFT', 'LOCAL', 'PEAK')]
         values = measurements.reindex(columns=names).to_numpy(dtype=float)
         valid = np.isfinite(values).all(axis=1) & (np.abs(values) <= .1 * vdd).all(axis=1)
         if measurements.empty or not valid.all():
@@ -884,7 +886,7 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
 
     def _add_interconnect_print(self, simulator):
         """Export physical wire endpoints and sense inputs for waveform scoring."""
-        probes = ['RWL', 'RWL_far', self.sense_input_probe('IN'), self.sense_input_probe('INB')]
+        probes = ['RWL', 'RWL_far', 'RWL_far_left', self.sense_input_probe('IN'), self.sense_input_probe('INB')]
         probes += ['XTIME_CONTROL:access_request', 'XTIME_CONTROL:pre_off_ready',
                    'XTIME_CONTROL:wordline_request', 'XTIME_CONTROL:access_settled',
                    *(() if getattr(self.driver_sizes, 'recovery_overlap', False) else ('XTIME_CONTROL:write_window',)),
@@ -907,10 +909,12 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
         probes += [f'{self.replica_inst_prefix}:RBL_far', f'{self.replica_inst_prefix}:RBLB_far']
         for name, taps in self._control_taps.items():
             probes += [name, taps[0], taps[-1], self.control_tap(name)]
+            if name in self._COLUMN_CONTROLS:
+                probes.append(f'{name}_line_far_left')
         for bit in range(max(1, ceil(log2(self.num_rows)))):
             probes += [f'A_dff{bit}', f'XDECODER:A{bit}_line_far']
         if self.operation in ('write', 'read&write'):
-            probes += ['CLK_BUF', 'XTIME_CONTROL:Xdff_buf_data:CLK_line_far']
+            probes += ['CLK_BUF', 'XTIME_CONTROL:Xdff_buf_data:CLK_line_far', 'XTIME_CONTROL:Xdff_buf_data:CLK_line_far_left']
             for col in sorted({0, self.target_col, self.num_cols - 1}):
                 probes += [f'XTIME_CONTROL:Xdff_buf_data:CLK_line_tap{col}',
                            f'DIN{col}', f'DIN_dff{col}', f'DIN_buf{col}']
@@ -919,7 +923,7 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
                 probes += [self.periphery_tap(pin, col, role)
                            for role in ('precharge', 'write', 'sense')]
         for row in range(self.num_rows):
-            probes += [f'WL{row}', f'{self.arr_inst_prefix}:WL{row}_far']
+            probes += [f'WL{row}', f'{self.arr_inst_prefix}:WL{row}_far', f'{self.arr_inst_prefix}:WL{row}_far_left']
         for col in range(self.num_cols):
             for pin in ('BL', 'BLB'):
                 probes += [f'{pin}{col}', f'{self.arr_inst_prefix}:{pin}{col}_far']

@@ -224,6 +224,35 @@ def load_interconnect(path):
     return dict(values)
 
 
+def _ladder(circuit, prefix, start, taps, far, wire, ground, tag=''):
+    """Pi ladder from `start` through the named taps to `far` (one tap per pitch).
+
+    Refining sections changes discretization while conserving total R and C.
+    `tag` keeps element and intermediate-node names of a second ladder on the
+    same prefix distinct.
+    """
+    steps = 2 * wire.sections_per_half_pitch
+    resistance = wire.resistance_per_pitch / steps
+    capacitance = wire.capacitance_per_pitch / steps
+    caps = {}
+    previous = start
+    count = len(taps)
+    for index in range(count * steps):
+        pitch, position = divmod(index + 1, steps)
+        if index + 1 == count * steps:
+            node = far
+        elif position == wire.sections_per_half_pitch:
+            node = taps[pitch]
+        else:
+            node = f'{prefix}_wire{tag}{index}'
+        circuit.R(f'wire_{prefix}_{tag}{index}', previous, node, resistance @ u_Ohm)
+        caps[previous] = caps.get(previous, 0.) + capacitance / 2
+        caps[node] = caps.get(node, 0.) + capacitance / 2
+        previous = node
+    for index, (node, value) in enumerate(caps.items()):
+        circuit.C(f'wire_{prefix}_{tag}{index}', node, ground, value)
+
+
 def add_tapped_line(circuit, prefix, start, count, wire, ground='VSS'):
     """Add count pitches, each with a centered cell tap and symmetric pi RC.
 
@@ -231,26 +260,27 @@ def add_tapped_line(circuit, prefix, start, count, wire, ground='VSS'):
     The far endpoint includes the last half pitch beyond the final cell tap.
     """
     _count('tap count', count)
-    steps = 2 * wire.sections_per_half_pitch
-    resistance = wire.resistance_per_pitch / steps
-    capacitance = wire.capacitance_per_pitch / steps
-    caps = {}
     taps = tuple(f'{prefix}_tap{i}' for i in range(count))
-    previous = start
-    for index in range(count * steps):
-        pitch, position = divmod(index + 1, steps)
-        if index + 1 == count * steps:
-            node = f'{prefix}_far'
-        elif position == wire.sections_per_half_pitch:
-            node = taps[pitch]
-        else:
-            node = f'{prefix}_wire{index}'
-        circuit.R(f'wire_{prefix}_{index}', previous, node, resistance @ u_Ohm)
-        caps[previous] = caps.get(previous, 0.) + capacitance / 2
-        caps[node] = caps.get(node, 0.) + capacitance / 2
-        previous = node
-    for index, (node, value) in enumerate(caps.items()):
-        circuit.C(f'wire_{prefix}_{index}', node, ground, value)
+    _ladder(circuit, prefix, start, taps, f'{prefix}_far', wire, ground)
+    return taps
+
+
+def add_split_line(circuit, prefix, start, count, wire, ground='VSS'):
+    """A centre-driven line over `count` pitches, as the column-split layout draws it.
+
+    The driver at `start` sits between columns count/2 - 1 and count/2 and
+    feeds two ladders: the right one through taps count/2 .. count-1 to
+    `{prefix}_far` (the replica side), the left one through taps
+    count/2 - 1 .. 0 to `{prefix}_far_left`. Taps keep their column index,
+    so `taps[col]` is column col's connection on either half.
+    """
+    _count('tap count', count)
+    if count % 2:
+        raise ValueError('A centre-split line needs an even tap count')
+    half = count // 2
+    taps = tuple(f'{prefix}_tap{i}' for i in range(count))
+    _ladder(circuit, prefix, start, taps[half:], f'{prefix}_far', wire, ground)
+    _ladder(circuit, prefix, start, taps[half - 1::-1], f'{prefix}_far_left', wire, ground, tag='L')
     return taps
 
 
@@ -259,9 +289,11 @@ def cell_wire_nodes(core, row, col):
 
 
 def add_array_wires(core):
+    """Wordlines are driven from the centre decoder (column-split layout);
+    bitlines from the periphery below the array."""
     config = core.interconnect
     for row in range(core.num_rows):
-        add_tapped_line(core, f'WL{row}', f'WL{row}', core.num_cols, config.wl)
+        add_split_line(core, f'WL{row}', f'WL{row}', core.num_cols, config.wl)
     for col in range(core.num_cols):
         for name in ('BL', 'BLB'):
             add_tapped_line(core, f'{name}{col}', f'{name}{col}', core.num_rows, config.bl)
