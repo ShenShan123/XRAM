@@ -1,7 +1,6 @@
 # Tracking row, tracking column and a simpler TIME_CONTROL — V2.3.2 proposal
 
-Status: **proposal, nothing implemented**. It needs the decisions in the last
-section before any netlist or layout work.
+Status: **proposal, nothing implemented yet**. The user decisions are recorded in the last section.
 
 ## Goal
 
@@ -132,13 +131,15 @@ checks fail. Both counts equal the V2.3.1 Xyce records.
 Every T1–T6 prototype is judged against this table: the same cases, clocks
 and solver, with margins that are no worse.
 
-## Decisions needed
+## Decisions (user, 2026-11-30)
 
-1. **Per-half tracking (T1, T3).** Track each half separately, or track one
-   half and trust symmetry? Recommendation: per half.
-2. **Which guard families to replace in V2.3.2.** Options: all of T1–T6, or
-   T1–T3 first with T4/T5 next. Recommendation: T1–T3 first. The decoder and
-   write tracking are new circuits with their own risk.
-3. **Number of tracking cells.** A fixed K per row class, or selectable
-   (reference-like) and frozen per class? Recommendation: fixed, recorded in
-   the lookup.
+1. **Per half.** Each half gets its own folded tracking wordline (T1) and its
+   own control-bar receivers (T3). The controller waits for the slower half.
+2. **T1–T3 first, then T4–T6.** The tracking wordline, tracking bitline
+   column and control-bar receivers are built and qualified first, replacing
+   the guard-stage tables and the right-edge replica. The tracking decoder,
+   write tracking and restore detection follow in V2.3.2, each gated on its
+   own hazard case.
+3. **K fixed per row class.** The schematic screen chooses the number of
+   active tracking-bitline cells per row class, and the lookup freezes it.
+   There are no programming straps.
