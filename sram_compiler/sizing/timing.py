@@ -403,10 +403,9 @@ def _validate_completion_baseline(block: dict, config: Any, sizes: Any) -> dict 
 
 
 def _envelope_table(table: dict, driver_sizes: Any) -> dict:
-    """V2.3.1: FakeRAM-interface clocks carry their own measured envelope;
+    """V2.3.1: FakeRAM macro clocks carry their own measured envelope;
     every other request keeps the table's supported envelope."""
-    if (getattr(driver_sizes, 'interface', 'legacy') != 'fakeram'
-            or not getattr(driver_sizes, 'recovery_overlap', False)):
+    if not getattr(driver_sizes, 'recovery_overlap', False):
         return table
     name = next(k for k, cell in _FAKERAM_BLOCKS.items() if cell == driver_sizes.cell_type)
     envelope = table.get(name, {}).get('envelope')
@@ -470,9 +469,7 @@ def resolve_timing(config, driver_sizes, context=None):
         return timing
     completion = table.get('self_timed') if driver_sizes.access_speedup and table['schema'] == 2 else None
     if getattr(driver_sizes, 'recovery_overlap', False):
-        fakeram = getattr(driver_sizes, 'interface', 'legacy') == 'fakeram'
-        blocks = _FAKERAM_BLOCKS if fakeram else _OVERLAP_BLOCKS
-        name = next(k for k, cell in blocks.items() if cell == driver_sizes.cell_type)
+        name = next(k for k, cell in _FAKERAM_BLOCKS.items() if cell == driver_sizes.cell_type)
         completion = table.get(name) if table['schema'] == 2 else None
         if completion is None:
             raise ValueError(f'Overlapped-recovery clocks need an {name} budget table; use fixed diagnostic timing')

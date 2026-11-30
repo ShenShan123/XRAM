@@ -27,7 +27,6 @@ choose_columnmux: true              # 2:1 column mux (required by the FakeRAM ma
 sizing:
   mode: lookup
   compact_control: true
-  interface: fakeram
   lookup: sram_compiler/sizing/fakeram_sizing_lookup.json
 # Frozen array-class clock; SI seconds for a manual diagnostic override:
 # timing: {mode: fixed, t_period: 1.0e-8}

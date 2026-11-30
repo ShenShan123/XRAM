@@ -13,30 +13,26 @@ from .cell_flow import leaves
 from .components import Component, Instance, CellView, read_component
 from .compact_array import active_replica_rows
 from .compact_decoder import make_decoder
-from .compact_slots import WIDTH as SLOT_W, make_sense_slot, make_write_slot, make_precharge_slot, make_gated_write_slot
+from .compact_slots import WIDTH as SLOT_W, make_sense_slot, make_precharge_slot, make_gated_write_slot
 from .dense_views import write_view
 from .full_source import FullSource, flatten
 from .lib import Builder, new_layout
 
 CONTROLS = ('PRE', 'w_en', 's_en', 'sa_iso', 'SEL0', 'SEL1')
-EXCLUDED = ('XTIME_CONTROL', 'XRWL', 'XD_LATCH')
-
-
-def fakeram_deck(inst) -> bool:
-    """V2.3.1 FakeRAM interface: select-gated write drivers and one output latch per word bit."""
-    return 'XWRITEDRIVER_SEL_0' in inst
 
 
 def write_driver_prefix(inst) -> str:
-    return 'XWRITEDRIVER_SEL' if fakeram_deck(inst) else 'XWRITEDRIVER'
+    """The FakeRAM macro's select-gated write drivers."""
+    if 'XWRITEDRIVER_SEL_0' not in inst:
+        raise ValueError('The bank needs a FakeRAM source (select-gated write drivers XWRITEDRIVER_SEL_k)')
+    return 'XWRITEDRIVER_SEL'
 
 
 def excluded_instances(inst) -> tuple:
-    """Instances the centre integration places (FakeRAM: per-bit latches XD_LATCH_k)."""
-    if fakeram_deck(inst):
-        bits = sorted((n for n in inst if n.startswith('XD_LATCH_') and '/' not in n), key=lambda n: int(n.rsplit('_', 1)[1]))
-        return ('XTIME_CONTROL', 'XRWL') + tuple(bits) + tuple(f'XRD_BUF_{n.rsplit("_", 1)[1]}' for n in bits)
-    return EXCLUDED
+    """Instances the centre integration places: TIME_CONTROL, the RWL driver
+    and the per-bit output latches XD_LATCH_k with their buffers XRD_BUF_k."""
+    bits = sorted((n for n in inst if n.startswith('XD_LATCH_') and '/' not in n), key=lambda n: int(n.rsplit('_', 1)[1]))
+    return ('XTIME_CONTROL', 'XRWL') + tuple(bits) + tuple(f'XRD_BUF_{n.rsplit("_", 1)[1]}' for n in bits)
 DECODER_GAP = 225.             # FreePDK45 opposite-well spacing at array edges
 
 
@@ -169,7 +165,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
     core = make_core(ly, source, specs, core_name, column_span=(cols // 2, cols))
     core_left = make_core(ly, source, specs, core_name, column_span=(0, cols // 2))
     wd = write_driver_prefix(inst)
-    write_slot = make_gated_write_slot if fakeram_deck(inst) else make_write_slot
+    write_slot = make_gated_write_slot
     wslot = write_slot(ly, 'CMP_WRITE_SLOT', {'L': specs[f'{wd}_0'], 'U': specs[f'{wd}_1']},
                        {'L': specs['XDIN_BUF_0'], 'U': specs['XDIN_BUF_1']})
     wrep = write_slot(ly, 'CMP_WRITE_SLOT_RBL', {'U': specs['XREPLICA_WDRV_LOAD']},
@@ -291,10 +287,8 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
             s = place_slot(sslot, x, sa_y, {'M': f'XCOLUMNMUX2_{p}', 'A': f'XSENSEAMP_{p}'})
             q = place_slot(pslot, x, pc_y, {'L': f'XPRECHARGE_{c}', 'U': f'XPRECHARGE_{c + 1}'})
             views = ((wslot, 0.), (sslot, sa_y), (pslot, pc_y))
-            for role, col in (('L', c), ('U', c + 1)):
-                if fakeram_deck(inst) and role == 'U':
-                    continue    # one word bit: the U input is jumpered to the L input in the slot
-                pins[inst[f'XDIN_BUF_{col}']['pins']['A']] = w[role + 'B.A'][0]
+            # One word bit: the U input is jumpered to the L input in the slot.
+            pins[inst[f'XDIN_BUF_{c}']['pins']['A']] = w['LB.A'][0]
             pins[inst[f'XSENSEAMP_{p}']['pins']['Q']] = s['A.Q'][0]
             pins[inst[f'XSENSEAMP_{p}']['pins']['QB']] = s['A.QB'][0]
             for net in ('SEL0', 'SEL1'):

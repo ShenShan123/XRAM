@@ -314,133 +314,6 @@ def _tie(s, net, x):
     s.rect('m2', x - 35, rail - 70, x + 35, rail + 70)
 
 
-EN_TRACK = _L['EN']       # the write slot's shared EN track
-
-
-def _write_front_row(layout: pya.Layout, name: str, devs: dict, buffers: dict[str, Component],
-                     nets: dict, replica: bool) -> RowView:
-    """Buffers and input inverters in four isolated, co-planar islands.
-
-    Single fingers preserve the frozen widths; reversing the left buffer
-    lets strip buses use three levels. The replica retains only its input
-    inverters, with the same wells and rail positions as a full pair.
-    """
-    gate_levels = {'LB.X': 0, 'L.DIN': 1, 'LB.A': 2, 'EN': 0,
-                   'U.DIN': 1, 'UB.A': 2, 'UB.X': 0}
-    strip_levels = {'L.DIN': 0, 'LB.X': 1, 'L.DINB': 2, 'L.ENB': 0,
-                    'U.DINB': 1, 'U.ENB': 0, 'UB.X': 2, 'U.DIN': 0}
-    reach = {'EN': [EN_TRACK]}
-    for role in ('L', 'U'):
-        reach.update({role + 'B.A': [BUFFER['A_' + role]], role + 'B.X': [BUFFER['X_' + role]]})
-        reach.update({role + '.' + n: [TRACKS[role][n]] for n in ('DIN', 'DINB', 'ENB')})
-    # All islands share the largest source width and bar-region height.
-    bd = {r: {n: _named(d, r + 'B.', n) for n, d in _devices(buffers[r]).items()} for r in ('L', 'U')}
-    region = {kind: max(355., max(d.width_m * 1e9 for r in ('L', 'U')
-                                for d in (*bd[r].values(), *(devs[r][f'M{i}'] for i in range(1, 5)))
-                                if d.model == model))
-              for kind, model in (('p', 'PMOS_VTG'), ('n', 'NMOS_VTG'))}
-    rows = []
-    for index, (role, kind) in enumerate((('L', 'buf'), ('L', 'inv'), ('U', 'inv'), ('U', 'buf'))):
-        if replica and (role == 'L' or kind == 'buf'):
-            continue
-        if kind == 'buf':
-            cols = []
-            for stage in ((1, 0) if role == 'L' else (0, 1)):
-                inp = role + ('B.A' if stage == 0 else 'B.X')
-                out = role + ('B.X' if stage == 0 else '.DIN')
-                mapping = dict(A=inp, Z=out, VDD='VDD', VSS='VSS')
-                cols.append(tuple(Gate(bd[role][f'Xinv{stage}/Mpinv_{k}'], 0,
-                                       bd[role][f'Xinv{stage}/Mpinv_{k}'].width_m * 1e9, mapping)
-                                  for k in ('pmos', 'nmos')))
-            sd = [role + '.DIN', 'VDD', role + 'B.X'] if role == 'L' else [role + 'B.X', 'VDD', role + '.DIN']
-        else:
-            cols = [tuple(Gate(devs[role][f'M{i}'], 0, devs[role][f'M{i}'].width_m * 1e9, nets[role])
-                          for i in pair) for pair in ((1, 2), (3, 4))]
-            sd = [role + '.DINB', 'VDD', role + '.ENB']
-        levels = {('g', 'VSS' if replica and n == 'U.DIN' else n): lv for n, lv in gate_levels.items()}
-        levels.update({(k, n): lv for n, lv in strip_levels.items() for k in ('p', 'n')})
-        n_sd = ['VSS' if n == 'VDD' else n for n in sd]
-        if replica:
-            reach['VSS'] = [TRACKS['U']['DIN']]
-        rows.append(make_row(layout, f'{name}_{role}_{kind.upper()}', cols, sd, n_sd, levels, reach,
-                             width=WIDTH, x0=100. + 535. * index, min_region=region, min_gate_level=2))
-    return _merge_rows(layout, name + '_FRONT', rows)
-
-
-def make_write_slot(layout: pya.Layout, name: str, writes: dict[str, Component],
-                    buffers: dict[str, Component], replica: bool = False) -> SlotView:
-    """writes/buffers: role ('L' column c, 'U' column c+1) -> source component.
-
-    Rows, bottom to top: combined data buffers/input inverters, then
-    isolated L/U islands containing both BL and BLB tristates. Gate and strip
-    levels are fixed so the replica slot (U only, DIN at VSS) keeps every row
-    height. Its upper VSS rail abuts the sense slot's lower VSS rail.
-    """
-    s = _Slot(layout, name)
-    roles = ('U',) if replica else ('L', 'U')
-    ref = writes['U']
-    devs = {r: {n: _named(d, r + '.', n) for n, d in _devices(writes.get(r, ref)).items()} for r in ('L', 'U')}
-
-    def nets(r: str) -> dict[str, str]:
-        n = {k: r + '.' + k for k in ('DIN', 'DINB', 'ENB', 'BL', 'BLB', 'int1', 'int2', 'int3', 'int4')}
-        n.update(VDD='VDD', VSS='VSS', EN='EN')
-        if replica:
-            n['DIN'] = 'VSS'
-        return n
-    nm = {r: nets(r) for r in ('L', 'U')}
-    # A single full-width finger per device lets BL and BLB share the
-    # central supply contact in each column island. The two columns remain
-    # isolated, with identical rail geometry in the replica's U island.
-    rows = []
-    for index, r in enumerate(('L', 'U')):
-        if r not in roles:
-            continue
-        n, t = nm[r], TRACKS[r]
-        pairs = ((6, 7), (5, 8), (9, 12), (10, 11))
-        cols = [tuple(Gate(devs[r][f'M{i}'], 0, devs[r][f'M{i}'].width_m * 1e9, n)
-                      for i in pair) for pair in pairs]
-        p_sd = [n['BL'], n['int1'], 'VDD', n['int3'], n['BLB']]
-        n_sd = [n['BL'], n['int2'], 'VSS', n['int4'], n['BLB']]
-        levels = {('g', 'EN'): 0, ('g', n['DINB']): 1,
-                  ('g', n['DIN']): 2, ('g', n['ENB']): 3}
-        for kind, sd in (('p', p_sd), ('n', n_sd)):
-            levels.update({(kind, net): 1 if net == n['BL'] else 2 if net == n['BLB'] else 0
-                           for net in sd if net not in ('VDD', 'VSS')})
-        reach = {n[key]: [t[key]] for key in ('BL', 'BLB', 'DIN', 'DINB', 'ENB')}
-        reach['EN'] = [EN_TRACK]
-        rows.append(make_row(layout, f'{name}_{r}_TRI', cols, p_sd, n_sd, levels, reach,
-                             width=WIDTH, x0=X0 + 1125. * index))
-    tristates = _merge_rows(layout, name + '_TRI', rows)
-    front = _write_front_row(layout, name, devs, buffers if not replica else {'U': buffers['U'], 'L': buffers['U']}, nm, replica)
-    for i, row in enumerate([front, tristates]):
-        s.add(row, i % 2 == 1, None)
-    pins = defaultdict(list)
-    for r in roles:
-        t, n = TRACKS[r], nm[r]
-        for out in ('BL', 'BLB'):
-            ys = s.stack(n[out], t[out])
-            pins[r + '.' + out].append((t[out], min(ys), 'm5'))
-        for key in ('DINB', 'ENB'):
-            s.track(n[key], t[key])
-        if replica:
-            _tie(s, 'VSS', t['DIN'])
-        else:
-            s.track(n['DIN'], t['DIN'])
-    s.track('EN', EN_TRACK)
-    en_y = min(y for y, x0, x1 in s.bars['EN'])
-    s.b.via(3, EN_TRACK, en_y); s.b.sq('m4', EN_TRACK, en_y, 140)
-    pins['EN'].append((EN_TRACK, en_y, 'm4'))
-    if not replica:
-        for r in ('L', 'U'):
-            s.track(r + 'B.X', BUFFER['X_' + r])
-            s.track(r + 'B.A', BUFFER['A_' + r], extra=(-300.,))
-            pins[r + 'B.A'].append((BUFFER['A_' + r], -300., 'm3'))
-    supplies = s.supplies(0.)
-    s.audit()
-    s.b.rect('bnd', 0, 0, WIDTH, s.y)
-    return SlotView(s.b, WIDTH, s.y, s.terminals, s.fingers, dict(pins), supplies, s.m3, s.rows)
-
-
 # ---------------------------------------------------------------------------
 # V2.3.1 FakeRAM interface: select-gated write drivers (WRITEDRIVER_SEL).
 # ---------------------------------------------------------------------------
@@ -515,7 +388,7 @@ def _gated_nets(r: str, replica: bool) -> dict[str, str]:
 
 def _gated_front_row(layout: pya.Layout, name: str, devs: dict, buffers: dict[str, Component],
                      nets: dict, replica: bool) -> RowView:
-    """As _write_front_row; each inverter island holds the DIN inverter and
+    """The write front row: each inverter island holds the DIN inverter and
     the local enable inverter (ENB -> EN_loc) instead of the EN inverter."""
     gate_levels = {'LB.X': 0, 'L.DIN': 1, 'LB.A': 2, 'L.ENB': 0,
                    'U.DIN': 1, 'UB.A': 2, 'UB.X': 0, 'U.ENB': 0}

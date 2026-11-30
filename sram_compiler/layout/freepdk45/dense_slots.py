@@ -224,45 +224,6 @@ def _register_rows(layout: pya.Layout, name: str, role: str, dff: Component,
     return tuple(rows)
 
 
-def make_register_slot(layout: pya.Layout, name: str, dff: Component,
-                       roles: tuple[str, ...] = ('L', 'U'), *, geometry: dict) -> SlotView:
-    """Two compact data registers; Q tracks meet their own write buffers."""
-    geo = geometry
-    s = _Slot(layout, name)
-    table = geo['register']
-    rows = {r: _register_rows(layout, name, r, dff, table, geo['width']) for r in ('L', 'U')}
-    plan = [(r, row) for r in ('L', 'U') for row in rows[r]]
-    for i, (role, row) in enumerate(plan):
-        if role in roles:
-            s.add(row, i % 2 == 1, None)
-        else:
-            s.y += row.height
-    top = s.y
-    pins = defaultdict(list)
-    ys = [y for net in s.bars if net == 'CLK' for y, x0, x1 in s.bars[net]]
-    clk = table['CLK']
-    s.track('CLK', clk)
-    clock_y = min(ys)
-    s.b.via(3, clk, clock_y); s.b.sq('m4', clk, clock_y, 140)
-    pins['CLK'].append((clk, clock_y, 'm4'))
-    for role in roles:
-        pre = role + '.'
-        t = table[role]
-        for key in ('CLKB', 'z2', 'D_b', 'z1', 'z3', 'z4', 'z5', 'QB'):
-            s.track(pre + key, t[key])
-        # D reaches just below the band: its landing defines the macro's
-        # bottom edge, so the data inputs stay accessible from outside.
-        s.track(pre + 'D', t['D'], extra=(-70.,))
-        pins[pre + 'D'].append((t['D'], -70., 'm3'))
-        # Q climbs past the band top to overlap the write slot's input track.
-        s.track(pre + 'Q', t['Q'], extra=(top + 370.,))
-        pins[pre + 'Q'].append((t['Q'], top + 370., 'm3'))
-    supplies = s.supplies(geo['supply_x'])
-    s.audit()
-    s.b.rect('bnd', 0, 0, geo['width'], top)
-    return SlotView(s.b, geo['width'], top, s.terminals, s.fingers, dict(pins), supplies, s.m3, s.rows)
-
-
 # ---------------------------------------------------------------------------
 # V2.3.1 FakeRAM interface: one data register and one output latch per pair.
 # ---------------------------------------------------------------------------

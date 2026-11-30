@@ -25,7 +25,7 @@ recovery, including local mismatch (`sram_compiler/sizing/timing_lookup.json`).
 
 Ports and internal nodes (the same names are probed by the waveform checks):
 
-  clk, csb, web, A{i}, DIN{i}   external inputs, captured on the rising edge
+  clk, ce_in, we_in, addr_in[], wd_in[]   external inputs (FakeRAM), captured on the rising edge
   cs, we, A_dff{i}, DIN_dff{i}  registered copies (cs = !csb, we = !web)
   gated_clk_buf                 cs & clk_buf: the raw clock-high request
   pre_far, rwl, iso_far,        physical feedback: far replica PRE gate, far
@@ -1094,7 +1094,6 @@ class TIME_CONTROL(BaseSubcircuit):
                  delay_loads_per_stage: Optional[int] = None,
                  recovery_overlap: bool = False,
                  restore_stages: Optional[int] = None,
-                 interface: str = 'legacy',
                  sel_load: Optional[float] = None) -> None:
         """
         recovery_overlap: with access_speedup, a capture may follow access
@@ -1245,15 +1244,12 @@ class TIME_CONTROL(BaseSubcircuit):
         self.num_rows = num_rows
         self.num_cols = num_cols
         self.n_bits = address_bits(num_rows)
-        if interface not in ('legacy', 'fakeram'):
-            raise ValueError("interface must be 'legacy' or 'fakeram'")
-        if interface == 'fakeram' and (num_cols % 2 or not access_speedup):
-            raise ValueError('The FakeRAM interface needs a 2:1 mux and the self-timed controller')
+        if num_cols % 2 or not access_speedup:
+            raise ValueError('The FakeRAM macro needs a 2:1 mux and the self-timed controller')
         # V2.3.1 FakeRAM interface: active-high ce_in/we_in (inverted to the
         # internal csb/web), addr_in[0] selects the mux input, addr_in[i+1]
         # is row bit i, and one write-data register per cols/2-bit word.
-        self.fakeram = interface == 'fakeram'
-        self.data_bits = num_cols // 2 if self.fakeram else num_cols
+        self.data_bits = num_cols // 2
         self.sel_load = float(num_cols) if sel_load is None else float(sel_load)
         sizing = resolve_control_sizing(num_rows, num_cols, operation, effort_buffers,
                                         precharge_off_guard, num_sa, wl_load, pre_load, wen_load,
@@ -1304,7 +1300,7 @@ class TIME_CONTROL(BaseSubcircuit):
 
     # -- ports ---------------------------------------------------------------
     def _ports(self) -> list:
-        nodes = ['VDD', 'VSS', 'clk', *(('ce_in', 'we_in') if self.fakeram else ('csb', 'web')), 'clk_buf', 'clk_bar',
+        nodes = ['VDD', 'VSS', 'clk', 'ce_in', 'we_in', 'clk_buf', 'clk_bar',
                  'cs_bar', 'cs', 'we_bar', 'we', 'gated_clk_bar', 'gated_clk_buf', 'wl_en']
         nodes.extend(self.address_inputs())
         nodes.extend([f'A_dff{i}' for i in range(self.n_bits)])
@@ -1317,21 +1313,16 @@ class TIME_CONTROL(BaseSubcircuit):
         if self.precharge_off_guard:
             nodes.append('pre_far')
         nodes.extend(('iso_far', 'sen_far', 'wen_far'))
-        if self.fakeram:
-            nodes.extend(('SEL0', 'SEL1'))
+        nodes.extend(('SEL0', 'SEL1'))
         return nodes
 
     def address_inputs(self) -> list:
-        """External address pins: A{i}, or addr_in[0] (column) and addr_in[i+1] (row bit i)."""
-        if self.fakeram:
-            return [f'addr_in[{i}]' for i in range(self.n_bits + 1)]
-        return [f'A{i}' for i in range(self.n_bits)]
+        """External address pins: addr_in[0] (column) and addr_in[i+1] (row bit i)."""
+        return [f'addr_in[{i}]' for i in range(self.n_bits + 1)]
 
     def data_inputs(self) -> list:
-        """External write-data pins: DIN{col}, or wd_in[k] for the cols/2-bit word."""
-        if self.fakeram:
-            return [f'wd_in[{k}]' for k in range(self.data_bits)]
-        return [f'DIN{i}' for i in range(self.num_cols)]
+        """External write-data pins: wd_in[k] for the cols/2-bit word."""
+        return [f'wd_in[{k}]' for k in range(self.data_bits)]
 
     # -- gate helpers -----------------------------------------------------------
     def _unit_inverter(self, num: str = '', scale: float = 1.0) -> Pinv:
@@ -1373,7 +1364,7 @@ class TIME_CONTROL(BaseSubcircuit):
         """
         register = AddressRegister(self.nmos_model, self.pmos_model, num_rows=self.num_rows, control_config=self.control_config)
         self.subcircuit(register)
-        rows_in = self.address_inputs()[1:] if self.fakeram else self.address_inputs()
+        rows_in = self.address_inputs()[1:]
         self.X('dff_buf_addr', register.NAME, 'VDD', 'VSS', 'clk_buf',
                *rows_in, *[f'A_reg{i}' for i in range(self.n_bits)])
         buffer = TaperedBuffer('ADDRESS_BUFFER', drive_scale=self.sizing.addr_scale,
@@ -1383,8 +1374,7 @@ class TIME_CONTROL(BaseSubcircuit):
         for i in range(self.n_bits):
             self.X(f'addr_buf_{i}', buffer.NAME,
                    'VDD', 'VSS', f'A_reg{i}', f'A_dff{i}')
-        if self.fakeram:
-            self._add_column_select()
+        self._add_column_select()
 
     def _add_column_select(self) -> None:
         """addr_in[0] -> column register -> SEL1 = col, SEL0 = !col (FakeRAM).
@@ -1406,7 +1396,7 @@ class TIME_CONTROL(BaseSubcircuit):
         self.X('sel_buf_0', buffer.NAME, 'VDD', 'VSS', 'col_reg_bar', 'SEL0')
 
     def _add_data_register(self) -> None:
-        """DIN{i} -> DIN_dff{i} on clk_buf (write operations only)."""
+        """wd_in[k] -> DIN_dff{k} on clk_buf (write operations only)."""
         if not self.writes:
             return
         register = DataRegister(self.nmos_model, self.pmos_model, num_cols=self.num_cols,
@@ -1432,11 +1422,10 @@ class TIME_CONTROL(BaseSubcircuit):
         The FakeRAM interface inverts its active-high ce_in / we_in to the
         internal csb / web, so everything after the inputs is unchanged.
         """
-        if self.fakeram:
-            inverter = self._unit_inverter('_in')
-            self.subcircuit(inverter)
-            self.X('inv_ce_in', inverter.NAME, 'VDD', 'VSS', 'ce_in', 'csb')
-            self.X('inv_we_in', inverter.NAME, 'VDD', 'VSS', 'we_in', 'web')
+        inverter = self._unit_inverter('_in')
+        self.subcircuit(inverter)
+        self.X('inv_ce_in', inverter.NAME, 'VDD', 'VSS', 'ce_in', 'csb')
+        self.X('inv_we_in', inverter.NAME, 'VDD', 'VSS', 'we_in', 'web')
         select = DffBuffer(self.nmos_model, self.pmos_model, control_config=self.control_config)
         self.subcircuit(select)
         self.X('dff_buf', select.NAME, 'VDD', 'VSS', 'csb', 'cs_bar', 'cs', 'clk_buf')
@@ -1900,16 +1889,13 @@ class TIME_CONTROL(BaseSubcircuit):
         self.X('read_end_reset', end.NAME, 'VDD', 'VSS', 'read_done_n', 'read_end_bar', 'read_end')
         self.X('write_hit', hit.NAME, 'VDD', 'VSS', 'write_resolved', 'we', self.access_request, 'write_hit')
         self.X('write_done_set', fast.NAME, 'VDD', 'VSS', 'write_hit', 'write_done', 'write_done_bar')
-        write_reset = 'access_admit_bar'
-        if self.fakeram:
-            # V2.3.1: clear only once the admission AND the request have
-            # dropped (WriteClearNor); the legacy reset left a w_en re-pulse
-            # race at the phase end.
-            clear = nor(WriteClearNor)
-            self.subcircuit(clear)
-            self.X('write_clear', clear.NAME, 'VDD', 'VSS', 'access_admit', self.access_request, 'write_clear')
-            write_reset = 'write_clear'
-        self.X('write_done_reset', done.NAME, 'VDD', 'VSS', write_reset, 'write_done_bar', 'write_done')
+        # V2.3.1: clear only once the admission AND the request have dropped
+        # (WriteClearNor); resetting from access_admit_bar alone left a w_en
+        # re-pulse race at the phase end.
+        clear = nor(WriteClearNor)
+        self.subcircuit(clear)
+        self.X('write_clear', clear.NAME, 'VDD', 'VSS', 'access_admit', self.access_request, 'write_clear')
+        self.X('write_done_reset', done.NAME, 'VDD', 'VSS', 'write_clear', 'write_done_bar', 'write_done')
         # A read completes once far s_en has fired (ISO asserted) and its WL is
         # physically off; read_done/read_end carry sensing past the phase clear.
         # The fired state is latched until the admission ends: the WL-off guard

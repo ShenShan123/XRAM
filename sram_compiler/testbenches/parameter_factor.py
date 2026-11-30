@@ -923,11 +923,9 @@ class TimeControlFactory:
                  delay_loads_per_stage: Optional[int] = None,
                  recovery_overlap: bool = False,
                  restore_stages: Optional[int] = None,
-                 interface: str = 'legacy',
                  sel_load: Optional[float] = None,
                  ):
 
-        self.interface = interface
         self.sel_load = sel_load
         self.interconnect = interconnect
         self.nmos_model = nmos_model
@@ -1014,7 +1012,6 @@ class TimeControlFactory:
             delay_loads_per_stage=self.delay_loads_per_stage,
             recovery_overlap=self.recovery_overlap,
             restore_stages=self.restore_stages,
-            interface=self.interface,
             sel_load=self.sel_load,
         )
     

@@ -308,8 +308,9 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
 
     def add_meas_and_print(self, simulator, init_cond, operation):
         self._add_native_meas_and_print(simulator, init_cond, operation)
-        if self.fakeram:
-            self._rename_fakeram_probes(simulator)
+        # The native measures name the pre-FakeRAM pins (OUT, A{i}, DIN{col});
+        # point them at the macro's pins.
+        self._rename_fakeram_probes(simulator)
         path = self.interconnect.calibrated_profile
         automatic = path is None
         if automatic:
@@ -900,8 +901,7 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
                 'restore_ready', 'pre_on_settled', 'recovered_bar', 'write_hit', 'sense_released',
                 'access_admit_bar', 'read_hit', 'read_done_n', 'read_fired', 'read_fired_held_bar',
                 'recovery_ready', 'precharge_gate', 'write_live', 'write_prepare_bar', 'write_tail')]
-            if self.fakeram:
-                probes.append('XTIME_CONTROL:write_clear')
+            probes.append('XTIME_CONTROL:write_clear')
         if not self.driver_sizes.compact_control:
             probes.append('XTIME_CONTROL:s_en_bar')
         probes += [f'{self.replica_inst_prefix}:RBL_far', f'{self.replica_inst_prefix}:RBLB_far']
@@ -986,19 +986,17 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
                                ('read_done', False), ('read_done_n', True), ('read_end', False),
                                ('read_end_bar', True), ('read_fired_held', False), ('read_fired_held_bar', True)):
                 init_cond[f'XTIME_CONTROL:{node}'] = (self.vdd if high else 0) @ u_V
-            if self.fakeram:
-                init_cond['XTIME_CONTROL:write_clear'] = self.vdd @ u_V
+            init_cond['XTIME_CONTROL:write_clear'] = self.vdd @ u_V
         for bit in range(n_bits):
             # address register output (inside TIME_CONTROL) and the held / buffered copy
             init_cond[f'XTIME_CONTROL:A_reg{bit}'] = 0 @ u_V
             init_cond[f'A_dff{bit}'] = 0 @ u_V
-        if self.fakeram:
-            # Column register holds the target's mux input from the start.
-            odd = self.target_col % self.mux_in
-            init_cond['XTIME_CONTROL:col_reg'] = (self.vdd if odd else 0) @ u_V
-            init_cond['XTIME_CONTROL:col_reg_bar'] = (0 if odd else self.vdd) @ u_V
-            init_cond['SEL1'] = (self.vdd if odd else 0) @ u_V
-            init_cond['SEL0'] = (0 if odd else self.vdd) @ u_V
+        # Column register holds the target's mux input from the start.
+        odd = self.target_col % self.mux_in
+        init_cond['XTIME_CONTROL:col_reg'] = (self.vdd if odd else 0) @ u_V
+        init_cond['XTIME_CONTROL:col_reg_bar'] = (0 if odd else self.vdd) @ u_V
+        init_cond['SEL1'] = (self.vdd if odd else 0) @ u_V
+        init_cond['SEL0'] = (0 if odd else self.vdd) @ u_V
         init_cond['cs_bar'] = self.vdd @ u_V   # cs_bar初始化为高电平
         # Slave node of the CS flip-flop (cs = ~qint).  Without this the slave latch
         # powers up in a random state; when it comes up "selected" the start-up clamp
@@ -1018,7 +1016,7 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
             # consistently instead of letting DC Newton choose their state.
             for col in range(self.num_cols):
                 init_cond[f'DIN_buf{col}'] = 0 @ u_V
-            for col in range(self.num_cols // 2 if self.fakeram else self.num_cols):
+            for col in range(self.num_cols // 2):
                 # At clk=0 the master is transparent with DIN=0; the slave
                 # holds zero. Initialize every feedback node consistently.
                 prefix = f'XTIME_CONTROL:Xdff_buf_data:Xdff_{col}'
