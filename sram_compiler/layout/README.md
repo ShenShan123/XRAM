@@ -2,8 +2,7 @@
 
 `layout bank` defaults to the compact **1125 nm column / 395 nm row** 6T
 cell, with two full-row column halves beside one shared decoder and a 2:1
-column mux. `--compact-cell --split-columns` remain accepted compatibility
-flags. This is the only bank floorplan. The validated sizing, timing and simulation
+column mux. This is the only bank floorplan. The validated sizing, timing and simulation
 RC profiles remain fixed across comparisons; physical checks do not establish waveform
 correctness or release qualification.
 

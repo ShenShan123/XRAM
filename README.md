@@ -8,8 +8,7 @@ The [layout flow](sram_compiler/layout/README.md) defaults to a
 1125 × 395 nm point-symmetric 6T cell, two column halves around one shared
 decoder, and pitch-aligned periphery with a 2:1 column mux. Use
 `layout bank --with-controller` for TIME_CONTROL, data registers, the RWL
-driver and output latch. The explicit `--compact-cell --split-columns` flags
-remain accepted. The [compact design record](docs/design/layout/COMPACT_CELL_V2_2_8.md)
+driver and output latch. The [compact design record](docs/design/layout/COMPACT_CELL_V2_2_8.md)
 contains current geometry, physical evidence and limits; its
 [annotated bitcell](docs/design/layout/COMPACT_CELL_V2_2_8.png) identifies all
 six MOS instances. Component and standalone controller tools remain available.
@@ -181,7 +180,7 @@ Circuit defaults live in `sram_compiler/config_yaml/`. `global.yaml` sets supply
 
 ## Sizing optimization and yield estimation
 
-The circuit-backed and offline sizing optimizers (`size_optimization/`) and the legacy importance-sampling yield estimators (`yield_estimation/`) remain in [OpenYield](https://github.com/ShenShan123/OpenYield). The `optimize`, `compare`, `experiment`, `circuit-optimize` and `circuit-experiment` commands of `main_sram.py` run only where that package is importable. Use `MC_RUNS` in `main_sram.py` for current sampling, and read the [open items](docs/README.md#open-items) before reporting a yield estimate.
+The circuit-backed and offline sizing optimizers (`size_optimization/`) and the legacy importance-sampling yield estimators (`yield_estimation/`) remain in [OpenYield](https://github.com/ShenShan123/OpenYield). `main_sram.py` no longer carries their commands. Use `MC_RUNS` in `main_sram.py` for current sampling, and read the [open items](docs/README.md#open-items) before reporting a yield estimate.
 
 ## Validate changes
 

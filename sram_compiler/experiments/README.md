@@ -74,11 +74,6 @@ A generated deck, passing measures, or one Monte Carlo draw does not establish r
 | `simulate` (also direct flags or no command) | 6T/10T read, write, read/write, and SNM; per-device mismatch by default |
 | `equivalent` | Modes 0–4 accuracy and runtime comparison; nominal is its diagnostic comparison default |
 | `layout ACTION` | FreePDK45 component, bank and TIME_CONTROL generation, verification, extraction and RC comparisons |
-| `circuit-optimize` | Circuit-backed SA, PSO, CMA-ES, random, SMAC, CBO, RoSEOpt, CPN, TSSBO, MOBO, MOEA/D or NSGA-II |
-| `circuit-experiment` | Interactive joint architecture/sizing or fixed-configuration experiment |
-| `optimize --family FAMILY` | Offline evolutionary, Bayesian or proposed optimizer |
-| `compare -- ARGS` | Offline algorithm comparison |
-| `experiment` | Configured offline comparison campaign; supports `--dry-run` and `--resume-dir` |
 
 ```bash
 python main_sram.py --help
@@ -87,15 +82,8 @@ python main_sram.py simulate --cell-type SRAM_10T_CELL --rows 2 --cols 2 --no-ru
 python main_sram.py simulate --variation-mode nominal --operation hold_snm --no-run-xyce
 python main_sram.py equivalent --sizes 16x16 --modes 0,1,4 --operations read,write --plot
 python main_sram.py layout bank --help
-python main_sram.py circuit-optimize --algorithm sa --max-iter 10
-python main_sram.py circuit-experiment
-python main_sram.py optimize --family evolutionary -- --help
-python main_sram.py compare -- --help
-python main_sram.py experiment --dry-run
 ```
 
-The optimizer commands need OpenYield's `size_optimization/` package and its optional
-dependencies; XRAM does not include it and stops with a message.
 Layout generation/extraction needs the tools described in the
 [layout guide](../layout/README.md). These packages are loaded only for their
 selected workflow. Simulation defaults remain 16×16, TT, a fixed seed, and

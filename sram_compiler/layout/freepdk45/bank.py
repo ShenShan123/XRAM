@@ -10,10 +10,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--deck', required=True, type=Path)
     parser.add_argument('--output-dir', required=True, type=Path)
-    parser.add_argument('--compact-cell', action='store_true', default=True,
-                        help='use source-selected compact 6T or 10T cells (always enabled)')
-    parser.add_argument('--split-columns', action='store_true', default=True,
-                        help='place column halves beside one shared decoder (always enabled)')
     parser.add_argument('--with-controller', action='store_true',
                         help='include TIME_CONTROL, data registers, RWL driver and output latch (>=16 rows)')
     args = parser.parse_args(argv)

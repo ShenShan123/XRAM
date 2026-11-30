@@ -35,8 +35,8 @@ TIME_CONTROL and physical verification tools.
 | `interconnect.py`, `per_net_rc.py`, `calibrated_rc.py`, `parasitics.py` | Distributed wiring, scoped calibration and DSPF parsing |
 
 [`main_sram.py`](../main_sram.py) dispatches every supported workflow. See the
-[experiment guide](experiments/README.md) for simulation, layout, circuit sizing
-and offline optimization commands. Python callers load configuration through
+[experiment guide](experiments/README.md) for simulation, equivalent and layout
+commands. Python callers load configuration through
 `from sram_compiler.config_yaml.loader import load_config`; mismatch is integrated
 into the normal testbench and needs no separate runner package.
 
