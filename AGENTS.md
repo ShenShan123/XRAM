@@ -22,12 +22,12 @@ The supported timing envelope is 512 rows by 512 columns; `timing_lookup.json` a
 - Preserve supplied evidence, including `docs/data/*.csv` and `docs/qualification/*.json`. Record solver, model, seed, RC, and equivalent-mode provenance with results.
 - Keep ad hoc scripts under ignored `dev/`; regression and waveform Python scripts under ignored `tests/` stay local. The `tests/spice/*.json` case manifests remain tracked. A fresh clone does not include the local Python test runner.
 - Commit with Conventional Commits, run `git diff --check`, and review the final diff.
-- Designing SRAM layout starts from bitcell first, then readout/write peripherals, next row decoder/WL drivers, the last timing controller. We prefer a column split, decoder/WL driver centered, squared controller right next to decoder and readout/write peripheral, far-edge replica column/row strategy, where the reference floorplan is available at `/proj/workarea/user5/LP_SRAM/sram_6t/layout/ts1n28hpcplvtb512x32m4s_120a.gds`.
+- Designing SRAM layout starts from bitcell first, then readout/write peripherals, next row decoder/WL drivers, the last timing controller. We prefer a column split, decoder/WL driver centered, squared controller right next to decoder and readout/write peripheral, pessimistic replica row/column strategy to track the critical path, where the reference floorplan is available at `/proj/workarea/user5/LP_SRAM/sram_6t/layout/ts1n28hpcplvtb512x32m4s_120a.gds`.
 
 ## Environment
 
-`environment.yml` defines the Python 3.9, PySpice 1.5, Xyce 7.4 environment. To speedup the simulation, it's better use FineSim on this machine. 
+`environment.yml` defines the Python 3.9, PySpice 1.5, Xyce 7.4 environment. To speedup the simulation, it's better use FineSim on this machine.
 
-Xyce reports failed measures as `FAILED` (`MEASFAIL=1`); the runner has one tighter-step retry for "Time step too small". 
+Xyce reports failed measures as `FAILED` (`MEASFAIL=1`); the runner has one tighter-step retry for "Time step too small".
 
 The local development tools and validation history are indexed in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
