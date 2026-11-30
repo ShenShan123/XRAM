@@ -67,8 +67,8 @@ The script reads YAML in memory and writes `deck.sp` and `summary.json` under `o
 | [`config_yaml/global.yaml`](config_yaml/global.yaml) | Default array, supply, temperature, cell type, timing, sizing, interconnect, and equivalent mode |
 | `config_yaml/sram_6t_cell.yaml`, `sram_10t_cell.yaml` | Cell dimensions and model names |
 | `config_yaml/{precharge,write_driver,wordline_driver,decoder,mux,sa}.yaml` | Peripheral dimensions |
-| [`sizing/sizing_lookup.json`](sizing/sizing_lookup.json) | Critical driver size classes |
-| [`sizing/timing_lookup.json`](sizing/timing_lookup.json) | Array clock classes and supported envelope |
+| [`sizing/fakeram_sizing_lookup.json`](sizing/fakeram_sizing_lookup.json) | Critical driver size classes and controller stage counts |
+| [`sizing/layout_timing_lookup.json`](sizing/layout_timing_lookup.json) | Array clock classes and supported envelope |
 
 YAML widths and lengths are in **metres**. The supported array envelope is at most 512 rows and 256 columns. An unseen size inside it rounds up to the next row and column class. A changed cell candidate or PVT point must retain the baseline driver and clock resolution; changed physical RC or periphery requires fresh evidence. See [sizing and timing](sizing/README.md).
 

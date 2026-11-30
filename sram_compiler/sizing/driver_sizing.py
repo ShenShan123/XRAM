@@ -2,7 +2,7 @@
 
 Resolve once from the baseline, then pass the same result to each cell candidate.
 This module does not run Xyce. The default ``lookup`` mode reads integer size
-classes from ``sizing_lookup.json`` and extrapolates the class ladder for arrays
+classes from ``fakeram_sizing_lookup.json`` and extrapolates the class ladder for arrays
 beyond the table; ``rules_only`` keeps the V2.0.5 continuous rules the classes
 were derived from, and ``auto`` consults the qualified table before falling back
 to those rules. The legacy ``fixed`` array rules were removed in V2.0.9.
@@ -24,7 +24,7 @@ COMPACT_CONTROL_ARCHITECTURE = 'v2.2.8-compact-digital-guards-high-access'
 SELF_TIMED_CONTROL_ARCHITECTURE = 'v2.2.9-self-timed-completion-1'
 # Self-timed access whose bitline recovery overlaps the next capture/decode.
 OVERLAP_CONTROL_ARCHITECTURE = 'v2.2.9-overlapped-recovery-1'
-DEFAULT_LOOKUP = Path(__file__).with_name('sizing_lookup.json')
+DEFAULT_LOOKUP = Path(__file__).with_name('fakeram_sizing_lookup.json')
 _MODES = ("lookup", "rules_only", "auto", "postlayout")
 _PERIPHERALS = (
     "precharge", "write_driver", "wordline_driver", "decoder", "column_mux", "senseamp",
@@ -656,7 +656,7 @@ def _stage_policy(options: dict, rows: int, cols: int, access_speedup: bool = Fa
 def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, physical_context=None):
     """Return immutable scales/loads without mutating configuration or simulating.
 
-    ``lookup`` (default) takes integer size classes from ``sizing_lookup.json``,
+    ``lookup`` (default) takes integer size classes from ``fakeram_sizing_lookup.json``,
     selected by row and column class only, so every array configuration maps to
     one of a small set of fixed driver sizes; arrays beyond the table continue
     the class ladder and are marked extrapolated. ``rules_only`` evaluates the

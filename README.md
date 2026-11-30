@@ -164,7 +164,7 @@ python main_sram.py layout --help
 
 `simulate` is optional when passing simulation flags directly. CLI options override
 the script settings. Per-device mismatch is the default; `--seed random` requests
-fresh draws. `--version` reports V2.3.0.
+fresh draws. `--version` reports V2.3.2.dev0 (development marker until the V2.3.2 release).
 
 ## Configure an array
 

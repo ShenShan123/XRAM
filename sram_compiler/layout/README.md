@@ -61,7 +61,8 @@ python main_sram.py layout verify-full --layout-dir outputs/layout/compact/macro
 python main_sram.py layout preview --layout-dir outputs/layout/compact/macro_128x128
 ```
 
-To reproduce the 32×32 10T column-mux experiment from a fresh checkout,
+To reproduce the V2.2.9 32×32 10T column-mux experiment, check out commit
+4393cfa (V2.3.2 removed its `layout_sizing_lookup.json` and legacy interface),
 generate its source with the compiler API. This example selects the 270 nm
 mux and the recovery-before-capture controller at the 8 ns comparison clock.
 It reproduced all 13,736 MOS device records in the extracted layout source.

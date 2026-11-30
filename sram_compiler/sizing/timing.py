@@ -89,7 +89,7 @@ class ArrayTiming(TimingConfig):
             raise ValueError('Frozen timing requires the baseline timing options')
 
 
-DEFAULT_TIMING_LOOKUP = Path(__file__).with_name('timing_lookup.json')
+DEFAULT_TIMING_LOOKUP = Path(__file__).with_name('layout_timing_lookup.json')
 
 
 def _timing_options(config):

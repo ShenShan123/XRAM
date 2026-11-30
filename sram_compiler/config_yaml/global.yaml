@@ -20,10 +20,8 @@ choose_columnmux: true              # 2:1 column mux (required by the FakeRAM ma
 # sram_compiler/sizing/fakeram_sizing_lookup.json by row and column class, the same
 # sizes for every cell candidate, PVT sample and RC configuration; unseen
 # sizes round up to the next class and sizes beyond the table extrapolate the
-# ladder (flagged, no evidence). Other modes: rules_only (the V2.0.5 continuous
-# rules the classes derive from; options parasitic_factor/wd_floor_margin/k_w/
-# pre_min) and auto (exact qualified-table match, otherwise rules_only). The
-# legacy fixed mode was removed in V2.0.9.
+# ladder (flagged, no evidence). The macro needs this lookup mode: rules_only
+# and auto sizing select no compact self-timed controller and are rejected.
 sizing:
   mode: lookup
   compact_control: true

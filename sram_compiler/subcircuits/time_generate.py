@@ -21,7 +21,7 @@ release, enable release, isolation release, precharge) finishes before the
 next capture edge, so no secondary address, request or write-data hold
 latches exist. The replica bitline times read sensing only; it is not a
 write-completion detector. A clock period must cover BOTH access and
-recovery, including local mismatch (`sram_compiler/sizing/timing_lookup.json`).
+recovery, including local mismatch (`sram_compiler/sizing/layout_timing_lookup.json`).
 
 Ports and internal nodes (the same names are probed by the waveform checks):
 

@@ -82,7 +82,7 @@ python main_sram.py --help
 python main_sram.py simulate --help
 python main_sram.py simulate --cell-type SRAM_10T_CELL --rows 2 --cols 2 --period 1e-8 --no-run-xyce
 python main_sram.py simulate --variation-mode nominal --operation hold_snm --no-run-xyce
-python main_sram.py equivalent --sizes 16x16 --modes 0,1,4 --operations read,write --plot
+python main_sram.py equivalent --sizes 16x16 --modes 0,1,4 --operations read,write --period 1e-8 --plot
 python main_sram.py layout bank --help
 ```
 

@@ -4,7 +4,7 @@ The compiler resolves critical driver widths and the clock **before** a cell can
 
 ## Driver classes
 
-`global.yaml` defaults to `sizing.mode: lookup`. [`sizing_lookup.json`](sizing_lookup.json) maps row and column counts to fixed integer multipliers on the peripheral YAML transistor widths. The row ladder sets precharge and write-driver scales; the column ladder sets the wordline and decoder output scales. A 48x20 array uses the `rows ≤ 64` and `cols ≤ 32` classes. TIME_CONTROL buffer widths use the actual resolved loads.
+`global.yaml` defaults to `sizing.mode: lookup` with [`fakeram_sizing_lookup.json`](fakeram_sizing_lookup.json) (V2.3.2: the schematic `sizing_lookup.json` and the V2.2.8 `layout_sizing_lookup.json` were removed with the non-compact paths; the table below describes their shared class ladder). The table maps row and column counts to fixed integer multipliers on the peripheral YAML transistor widths. The row ladder sets precharge and write-driver scales; the column ladder sets the wordline and decoder output scales. A 48x20 array uses the `rows ≤ 64` and `cols ≤ 32` classes. TIME_CONTROL buffer widths use the actual resolved loads.
 
 | Rows up to | Precharge | Write input | Write output |
 |---:|---:|---:|---:|
@@ -38,8 +38,8 @@ shared overlapped-recovery controller (below). With `recovery_overlap: false`,
 `access_speedup: true` selects the recovery-before-capture controller, which
 needs `timing.mode: fixed`.
 
-A class table may carry four optional fields (V2.2.8 layout candidate 3,
-[`layout_sizing_lookup.json`](layout_sizing_lookup.json)): a row class may set
+A class table may carry four optional fields (introduced by the V2.2.8 layout
+candidate 3 table): a row class may set
 `setup_stages`, the even length of TIME_CONTROL's wordline setup chain; a column
 class may set `guard_stages`, the even length of its precharge-off, isolation,
 enables-off and replica-wordline-off settling guards, and `pre_cap` / `wd_cap`,
@@ -55,7 +55,7 @@ chain fires it 220 ps earlier at 64×64 SS. The extracted 64-row SS read still
 missed the shared 10.5 ns clock class by 153 ps, so the layout timing table
 below gives that class 12 ns (see the
 [post-layout record](../../docs/design/layout/POST_LAYOUT_V2_2_8.md)). The
-legacy path of `sizing_lookup.json` keeps `N = 9`.
+removed schematic `sizing_lookup.json` kept `N = 9`.
 
 ## Self-timed references and clocks
 
@@ -211,8 +211,8 @@ waveform qualification. Larger classes are explicitly marked extrapolated.
 The [V2.2.9 area/timing record](../../docs/design/timing/ACCESS_SPEEDUP_AREA_V2_2_9.md) separates
 the measured compact macro, schematic reference and larger-array estimates.
 
-`layout_timing_lookup.json` belongs to the compact physical driver profile;
-`timing_lookup.json` belongs to the schematic driver profile. Published budgets
+`layout_timing_lookup.json` belongs to the compact physical driver profile
+(the schematic `timing_lookup.json` was removed in V2.3.2). Published budgets
 check the frozen object's sizing lookup and policy identities, periphery,
 PDK and reference RC identities and the
 replica/timer references. Custom sizing or RC cannot silently reuse them;
@@ -247,7 +247,7 @@ For a compact source in Python, set both matching lookups before resolving:
 ```python
 config.global_config.sizing = {
     "mode": "lookup", "compact_control": True,
-    "lookup": "sram_compiler/sizing/layout_sizing_lookup.json",
+    "lookup": "sram_compiler/sizing/fakeram_sizing_lookup.json",
 }
 config.global_config.timing = {
     "lookup": "sram_compiler/sizing/layout_timing_lookup.json",

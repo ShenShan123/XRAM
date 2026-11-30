@@ -19,6 +19,7 @@ array simulation both call it):
 from __future__ import annotations
 
 import argparse
+import math
 import contextlib
 import io
 import json
@@ -89,6 +90,8 @@ def run_case(args: argparse.Namespace, rows: int, cols: int, mode: int,
     config.global_config.vdd = args.vdd
     config.global_config.temperature = args.temperature
     config.global_config.choose_columnmux = True
+    if args.period is not None:
+        config.global_config.timing = {'mode': 'fixed', 't_period': args.period}
     cell_type = config.global_config.sram_cell_type
     target_row = rows - 1 if args.target_row is None else args.target_row
     target_col = cols - 1 if args.target_col is None else args.target_col
@@ -100,7 +103,7 @@ def run_case(args: argparse.Namespace, rows: int, cols: int, mode: int,
         "num_rows": rows, "num_cols": cols, "real_cell_mode": mode,
         "target_row": target_row, "target_col": target_col,
         "corner": args.corner, "vdd": args.vdd, "temperature": args.temperature,
-        "mux": True, "variation": args.variation, "seed": args.seed,
+        "mux": True, "variation": args.variation, "seed": args.seed, "period": args.period,
         "mc_runs": args.mc_runs,
     }
     started = time.monotonic()
@@ -183,6 +186,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--operations", type=parse_operations,
                         default=parse_operations("read,write"))
     parser.add_argument("--corner", choices=("TT", "FF", "SS", "FS", "SF"), default="TT")
+    parser.add_argument("--period", type=float,
+                        help="fixed diagnostic clock period in seconds (FakeRAM class clocks are not published yet)")
     parser.add_argument("--vdd", type=float, default=1.0)
     parser.add_argument("--temperature", type=float, default=25.0)
     parser.add_argument("--variation", choices=("nominal", "per-device"), default="nominal",
@@ -205,6 +210,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         parser.error("--mc-runs must be positive")
     if args.variation == "nominal" and args.mc_runs != 1:
         parser.error("nominal variation uses exactly one run")
+    if args.period is not None and not (math.isfinite(args.period) and args.period > 0):
+        parser.error("--period must be finite and positive")
     return args
 
 
