@@ -6,7 +6,7 @@ The [FreePDK45 workflow](sram_compiler/layout/README.md) covers component layout
 
 ## Architecture
 
-YAML under `sram_compiler/config_yaml/` loads through `SRAM_CONFIG` in `config.py`. Factories in `sram_compiler/testbenches/parameter_factor.py` build subcircuits, then `Sram6TCoreTestbench` assembles the array, replica column, decoder, TIME_CONTROL, wires, and periphery. `Sram6TCoreMcTestbench` adds variation, stimuli, measurements, Xyce execution, and result parsing. `main_sram.py` is the unified experiment entrance. `config_yaml/loader.py` loads experiment configurations, `variation/` specializes independent local model cards, and `experiments/` dispatches simulation, layout, equivalent comparisons and sizing workflows. 
+YAML under `sram_compiler/config_yaml/` loads through `SRAM_CONFIG` in `config.py`. Factories in `sram_compiler/testbenches/parameter_factor.py` build subcircuits, then `Sram6TCoreTestbench` assembles the array, replica column, decoder, TIME_CONTROL, wires, and periphery. `Sram6TCoreMcTestbench` adds variation, stimuli, measurements, Xyce execution, and result parsing. `main_sram.py` is the unified experiment entrance. `config_yaml/loader.py` loads experiment configurations, `variation/` specializes independent local model cards, and `experiments/` dispatches simulation, layout, equivalent comparisons and sizing workflows.
 
 The supported timing envelope is 512 rows by 512 columns; `timing_lookup.json` and `sizing_lookup.json` set frozen clock and critical driver classes.
 
@@ -22,8 +22,12 @@ The supported timing envelope is 512 rows by 512 columns; `timing_lookup.json` a
 - Preserve supplied evidence, including `docs/data/*.csv` and `docs/qualification/*.json`. Record solver, model, seed, RC, and equivalent-mode provenance with results.
 - Keep ad hoc scripts under ignored `dev/`; regression and waveform Python scripts under ignored `tests/` stay local. The `tests/spice/*.json` case manifests remain tracked. A fresh clone does not include the local Python test runner.
 - Commit with Conventional Commits, run `git diff --check`, and review the final diff.
-- Designing SRAM layout starts from bitcell first, then readout/write peripherals, next row decoder/WL drivers, the last timing controller. We prefer a column split, decoder/WL driver centered, squared controller right next to decoder and readout/write peripheral, a far-end replica column/row strategy, where the reference floorplan is available at `/proj/workarea/user5/LP_SRAM/sram_6t/layout/ts1n28hpcplvtb512x32m4s_120a.gds`.
+- Designing SRAM layout starts from bitcell first, then readout/write peripherals, next row decoder/WL drivers, the last timing controller. We prefer a column split, decoder/WL driver centered, squared controller right next to decoder and readout/write peripheral, far-edge replica column/row strategy, where the reference floorplan is available at `/proj/workarea/user5/LP_SRAM/sram_6t/layout/ts1n28hpcplvtb512x32m4s_120a.gds`.
 
 ## Environment
 
-`environment.yml` defines the Python 3.9, PySpice 1.5, Xyce 7.4 environment. Check `command -v Xyce` before simulation. Full mode 0 netlist generation needs no simulator; equivalent modes may invoke Xyce during extraction. Xyce reports failed measures as `FAILED` (`MEASFAIL=1`); the runner has one tighter-step retry for "Time step too small". The local development tools and validation history are indexed in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+`environment.yml` defines the Python 3.9, PySpice 1.5, Xyce 7.4 environment. To speedup the simulation, it's better use FineSim on this machine. 
+
+Xyce reports failed measures as `FAILED` (`MEASFAIL=1`); the runner has one tighter-step retry for "Time step too small". 
+
+The local development tools and validation history are indexed in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
