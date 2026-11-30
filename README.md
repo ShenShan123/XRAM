@@ -131,14 +131,17 @@ Run commands from the repository root after completing the environment setup:
 
 ```bash
 conda activate openyield
-python main_sram.py simulate --rows 2 --cols 2 --operation read --variation-mode nominal --real-cell-mode 0 --no-run-xyce
+python main_sram.py simulate --rows 2 --cols 2 --operation read --variation-mode nominal --real-cell-mode 0 --period 1e-8 --no-run-xyce
 ```
 
 This smoke check generates a deterministic full-transistor deck under
 `outputs/main_sram/`. It checks environment and netlist construction only;
-it does not simulate or validate waveforms.
+it does not simulate or validate waveforms. Every deck is the compact 2:1-mux
+FakeRAM macro. Its class clocks are not published yet (the V2.3.2 clock
+campaign), so transient decks need a diagnostic `--period` (or `PERIOD` in
+`main_sram.py`); SNM decks do not use the clock.
 
-Edit the settings at the top of [`main_sram.py`](main_sram.py). Set `ARRAY = [8, 4, True]`, `OPERATION = "read"`, and `RUN_XYCE = False` to generate a full-transistor deck without a simulator:
+Edit the settings at the top of [`main_sram.py`](main_sram.py). Set `ARRAY = [8, 4]`, `OPERATION = "read"`, `PERIOD = 1e-8`, and `RUN_XYCE = False` to generate a full-transistor deck without a simulator:
 
 ```bash
 python main_sram.py
@@ -154,8 +157,8 @@ The [unified experiment guide](sram_compiler/experiments/README.md) covers comma
 
 ```bash
 python main_sram.py --help
-python main_sram.py simulate --rows 8 --cols 4 --operation read --mc-runs 10 --no-run-xyce
-python main_sram.py simulate --variation-mode nominal --operation read --run-xyce
+python main_sram.py simulate --rows 8 --cols 4 --operation read --mc-runs 10 --period 1e-8 --no-run-xyce
+python main_sram.py simulate --variation-mode nominal --operation read --period 1e-8 --run-xyce
 python main_sram.py layout --help
 ```
 
@@ -186,7 +189,7 @@ The circuit-backed and offline sizing optimizers (`size_optimization/`) and the 
 
 ```bash
 python -m compileall -q sram_compiler utils
-python main_sram.py simulate --rows 2 --cols 2 --no-run-xyce
+python main_sram.py simulate --rows 2 --cols 2 --period 1e-8 --no-run-xyce
 ```
 
 The regression and waveform Python scripts are retained only in local, ignored `tests/` workspaces. If you have them, run `python -m pytest -q tests`; some equivalent-model checks need Xyce. The tracked [V2.2.9 protocol](tests/spice/v229_access_speedup_cases.json) describes the access-speedup screen, and the [earlier manifests](tests/spice/README.md) retain their original scope. Passing software tests or `.MEASURE` cards alone does not establish read, write, retention, sense, and recovery correctness.

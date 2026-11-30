@@ -46,14 +46,12 @@ transients omit MOS and package dynamics and do not qualify SRAM operation.
 ## Compact column-split bank
 
 Use the project's `openyield` Conda environment. Generate a nominal mode-0
-source deck with the column mux enabled, then set `DECK` to its `deck.sp`:
+source deck, then set `DECK` to its `deck.sp`:
 
 ```bash
 python main_sram.py simulate --rows 128 --cols 128 --operation 'read&write' \
   --variation-mode nominal --real-cell-mode 0 --period 30e-9 --no-run-xyce \
-  --compact-control --no-w-rc --column-mux \
-  --sizing-lookup sram_compiler/sizing/layout_sizing_lookup.json \
-  --output-dir outputs/layout/compact/source_128x128
+  --no-w-rc --output-dir outputs/layout/compact/source_128x128
 python main_sram.py layout bank --deck "$DECK" \
   --output-dir outputs/layout/compact/bank_128x128
 python main_sram.py layout bank --with-controller --deck "$DECK" \
@@ -322,11 +320,9 @@ for current bank geometry and verification limits.
 ## Standalone TIME_CONTROL and analysis tools
 
 `layout time-control` generates the standalone source controller.
-`simulate --compact-control` selects compact control and, for standard 2:1-mux
-6T sources, the matching layout sizing/timing lookups. Explicit lookup and
-fixed-period arguments take precedence. Direct component factories retain
-their legacy defaults; compiler-generated 6T decks select the versioned
-self-timed controller through the sizing lookup.
+Every compiler-generated deck uses the compact FakeRAM controller and its
+sizing lookup; explicit lookup and fixed-period arguments take precedence.
+Direct component factories retain their legacy defaults.
 
 `layout preview --layout-dir PATH` renders actual GDS routing, placement and
 TIME_CONTROL views. `--region=X0,Y0,X1,Y1` (µm) and `--name FILE.png` select a

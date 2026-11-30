@@ -88,7 +88,7 @@ def run_case(args: argparse.Namespace, rows: int, cols: int, mode: int,
     config = load_config(rows, cols, args.corner)
     config.global_config.vdd = args.vdd
     config.global_config.temperature = args.temperature
-    config.global_config.choose_columnmux = args.mux
+    config.global_config.choose_columnmux = True
     cell_type = config.global_config.sram_cell_type
     target_row = rows - 1 if args.target_row is None else args.target_row
     target_col = cols - 1 if args.target_col is None else args.target_col
@@ -100,7 +100,7 @@ def run_case(args: argparse.Namespace, rows: int, cols: int, mode: int,
         "num_rows": rows, "num_cols": cols, "real_cell_mode": mode,
         "target_row": target_row, "target_col": target_col,
         "corner": args.corner, "vdd": args.vdd, "temperature": args.temperature,
-        "mux": args.mux, "variation": args.variation, "seed": args.seed,
+        "mux": True, "variation": args.variation, "seed": args.seed,
         "mc_runs": args.mc_runs,
     }
     started = time.monotonic()
@@ -110,7 +110,7 @@ def run_case(args: argparse.Namespace, rows: int, cols: int, mode: int,
             config, sram_cell_type=cell_type,
             w_rc=args.w_rc, pi_res=args.pi_res_ohm @ u_Ohm, pi_cap=args.pi_cap_pf @ u_pF,
             vth_std=0.05, variation_mode=args.variation, mc_seed=args.seed,
-            corner=args.corner, choose_columnmux=args.mux, temperature=args.temperature,
+            corner=args.corner, choose_columnmux=True, temperature=args.temperature,
             real_cell_mode=mode, q_init_val=0, sim_path=str(sim_path),
         )
         record["t_period"] = float(testbench.t_period)
@@ -185,7 +185,6 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--corner", choices=("TT", "FF", "SS", "FS", "SF"), default="TT")
     parser.add_argument("--vdd", type=float, default=1.0)
     parser.add_argument("--temperature", type=float, default=25.0)
-    parser.add_argument("--mux", action="store_true", help="insert the 2:1 column mux")
     parser.add_argument("--variation", choices=("nominal", "per-device"), default="nominal",
                         help="nominal keeps every mode on the same deterministic models; "
                              "per-device mismatch only covers the cells a mode keeps real")

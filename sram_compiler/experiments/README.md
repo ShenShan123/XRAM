@@ -37,10 +37,12 @@ On the CLI, `--seed random` (or in the Python API, `mc_seed=None`) makes even a 
 
 The runner supports `read`, `write`, `read&write`, `hold_snm`, `read_snm`, and `write_snm`. `--target-row` and `--target-col` select the accessed cell. An omitted target defaults to the last row and column. Per-device mode cannot be combined with legacy `.STEP` geometry sweeps.
 
-Standard 2:1-mux 6T sources use self-timed access/recovery and a separate
-absolute read deadline. `--compact-control` selects the matching compact
-sizing and clock lookups; explicit `--sizing-lookup`, `--timing-lookup` and
-`--period` requests take precedence. The default schematic 10T profile retains its earlier controller. The physical 10T experiments select the shared controller in the source configuration and use explicit fixed clocks. See the [V2.3.0 timing study](../../docs/design/timing/OVERLAPPED_RECOVERY_V2_3_0.md).
+Every 6T and 10T deck is the compact 2:1-mux FakeRAM macro with the
+overlapped-recovery controller; `global.yaml` selects its sizing
+(`fakeram_sizing_lookup.json`) and clock lookups. Explicit `--sizing-lookup`,
+`--timing-lookup` and `--period` requests take precedence. FakeRAM class clocks
+are not published yet, so transient decks need `--period`; SNM decks do not use
+the clock. See the [V2.3.0 timing study](../../docs/design/timing/OVERLAPPED_RECOVERY_V2_3_0.md).
 The [timing record](../../docs/design/timing/ACCESS_SPEEDUP_V2_2_9.md) states
 which clocks have measured anchors and which use larger-array estimates.
 
@@ -78,7 +80,7 @@ A generated deck, passing measures, or one Monte Carlo draw does not establish r
 ```bash
 python main_sram.py --help
 python main_sram.py simulate --help
-python main_sram.py simulate --cell-type SRAM_10T_CELL --rows 2 --cols 2 --no-run-xyce
+python main_sram.py simulate --cell-type SRAM_10T_CELL --rows 2 --cols 2 --period 1e-8 --no-run-xyce
 python main_sram.py simulate --variation-mode nominal --operation hold_snm --no-run-xyce
 python main_sram.py equivalent --sizes 16x16 --modes 0,1,4 --operations read,write --plot
 python main_sram.py layout bank --help
@@ -90,8 +92,7 @@ selected workflow. Simulation defaults remain 16×16, TT, a fixed seed, and
 `MC_RUNS=None` using `global.yaml` for sampled modes; nominal always uses one run,
 and custom mode uses its process-table row count.
 
-`--column-mux` / `--no-column-mux` and `--w-rc` / `--no-w-rc` override mux and
-local-stub settings. `--cell-6t PD_W PG_W PU_W L PD_MODEL PG_MODEL PU_MODEL`
+`--w-rc` / `--no-w-rc` override the local-stub setting. `--cell-6t PD_W PG_W PU_W L PD_MODEL PG_MODEL PU_MODEL`
 applies 6T dimensions in metres without changing YAML. Run identity includes
 cell geometry, model content, mux, RC, controller, PVT, timing and variation.
 Identical reruns get a separate attempt directory. Summaries preserve failed

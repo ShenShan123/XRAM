@@ -28,8 +28,8 @@ from sram_compiler.version import VERSION
 _PROJECT_ROOT = str(Path(__file__).resolve().parent)
 
 # ============================ Settings ============================
-# Array architecture: [num_rows, num_cols, choose_columnmux]
-ARRAY: List[Any] = [16, 16, True]
+# Array architecture: [num_rows, num_cols] of the compact 2:1-mux FakeRAM macro
+ARRAY: List[int] = [16, 16]
 CORNER = "TT"                   # PDK corner: TT / FF / SS / FS / SF
 # 6T cell, applied when global.yaml selects SRAM_6T_CELL (widths/length in metres):
 # [pd_width, pg_width, pu_width, length, pd_model, pg_model, pu_model]
@@ -39,6 +39,9 @@ VARIATION_MODE = "per-device"   # per-device (default) | nominal | shared | cust
 MC_RUNS: Optional[int] = None   # None: YAML count for sampled modes; custom: table rows
 MC_SEED: Optional[int] = 20260711  # Xyce seed; None draws a new seed every run
 RUN_XYCE = True                 # False: generate the deck without simulating it
+# Clock period in seconds; None takes the published class clock. FakeRAM class
+# clocks are not published yet (V2.3.2 campaign), so transient decks need a value.
+PERIOD: Optional[float] = None
 # Equivalent array model; None keeps the `equivalent` block of global.yaml
 # (0: full transistor array, complete local coverage; 1-4: equivalent cells for
 # the unused array, an approximation). See sram_compiler/equivalent_modeling/.
@@ -55,13 +58,13 @@ TARGET: Optional[Sequence[int]] = None  # (row, col); None: last row, last colum
 
 def main(argv: Sequence[str] = ()) -> int:
     """Apply script settings as defaults; explicit CLI options take precedence."""
-    rows, cols, column_mux = ARRAY
+    rows, cols = ARRAY
     target_row, target_col = (None, None) if TARGET is None else TARGET
     return dispatch.main(argv, simulation_defaults={
-        'rows': rows, 'cols': cols, 'column_mux': column_mux,
+        'rows': rows, 'cols': cols,
         'corner': CORNER, 'cell_6t': CELL_6T, 'operation': OPERATION,
         'variation_mode': VARIATION_MODE, 'mc_runs': MC_RUNS, 'seed': MC_SEED,
-        'run_xyce': RUN_XYCE, 'real_cell_mode': REAL_CELL_MODE, 'w_rc': W_RC,
+        'run_xyce': RUN_XYCE, 'real_cell_mode': REAL_CELL_MODE, 'w_rc': W_RC, 'period': PERIOD,
         'interconnect_config': INTERCONNECT_CONFIG,
         'target_row': target_row, 'target_col': target_col,
         'output_dir': Path(_PROJECT_ROOT) / 'outputs/main_sram',

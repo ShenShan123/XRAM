@@ -271,9 +271,7 @@ def generate_deck(args: argparse.Namespace) -> tuple[Path, dict[str, Any]]:
     config = load_config(args.rows, args.cols, args.corner)
     if getattr(args, 'cell_type', None) is not None:
         config.global_config.sram_cell_type = args.cell_type
-    mux = getattr(args, 'column_mux', None)
-    config = configure(args.rows, args.cols,
-                       config.global_config.choose_columnmux if mux is None else mux,
+    config = configure(args.rows, args.cols, True,
                        args.corner, getattr(args, 'cell_6t', None),
                        getattr(args, 'interconnect_config', None), config=config)
     if getattr(args, 'vdd', None) is not None:
@@ -282,6 +280,11 @@ def generate_deck(args: argparse.Namespace) -> tuple[Path, dict[str, Any]]:
         config.global_config.temperature = args.temperature
     if getattr(args, 'period', None) is not None:
         config.global_config.timing = {'mode': 'fixed', 't_period': args.period}
+    elif args.operation in SNM_OPERATIONS and getattr(args, 'timing_lookup', None) is None:
+        # SNM decks hold one cell and never use the clock (the deck is identical
+        # for any period); skip the macro clock lookup, which has no FakeRAM
+        # class clock until the V2.3.2 clocks are published.
+        config.global_config.timing = {'mode': 'fixed', 't_period': 1e-8}
     if getattr(args, 'timing_lookup', None) is not None:
         config.global_config.timing = {'mode': 'lookup', 'lookup': str(args.timing_lookup)}
     if getattr(args, 'sizing_lookup', None) is not None:
@@ -289,30 +292,6 @@ def generate_deck(args: argparse.Namespace) -> tuple[Path, dict[str, Any]]:
                                           mode='lookup', lookup=str(args.sizing_lookup))
     if getattr(args, 'restore_stages', None) is not None:
         config.global_config.sizing = dict(config.global_config.sizing, restore_stages=args.restore_stages)
-    if getattr(args, 'compact_control', False):
-        config.global_config.sizing = dict(config.global_config.sizing, compact_control=True)
-        sizing = config.global_config.sizing
-        # V2.3.1: compact 2:1-mux macros default to the FakeRAM interface
-        # (6T and 10T) and its own sizing lookup; --interface legacy keeps
-        # the V2.3.0 interface, lookups and decks.
-        lookup_mode = sizing.get('mode', 'lookup') == 'lookup'
-        interface = getattr(args, 'interface', None) or sizing.get('interface') or (
-            'fakeram' if config.global_config.choose_columnmux and lookup_mode else 'legacy')
-        fakeram = interface == 'fakeram'
-        if fakeram:
-            sizing['interface'] = 'fakeram'
-            if lookup_mode:
-                sizing.setdefault('lookup', 'sram_compiler/sizing/fakeram_sizing_lookup.json')
-        elif sizing.get('interface') == 'fakeram':
-            del sizing['interface']
-        if fakeram or (config.global_config.sram_cell_type == 'SRAM_6T_CELL'
-                       and config.global_config.choose_columnmux
-                       and sizing.get('mode', 'lookup') == 'lookup'):
-            sizing.setdefault('lookup', 'sram_compiler/sizing/layout_sizing_lookup.json')
-            if config.global_config.timing.get('mode', 'lookup') == 'lookup':
-                config.global_config.timing = dict(config.global_config.timing)
-                config.global_config.timing.setdefault(
-                    'lookup', 'sram_compiler/sizing/layout_timing_lookup.json')
     interconnect = resolve_interconnect(config.global_config.interconnect)
     # None keeps the global.yaml `equivalent` block; the option overrides it.
     equivalent = resolve_equivalent(config.global_config.equivalent
@@ -448,10 +427,6 @@ def parse_args(argv: Optional[Sequence[str]] = None, *, defaults=None) -> argpar
                         help="positive integer for repeatable draws, or random")
     parser.add_argument('--sizing-lookup', type=Path, help='explicit diagnostic driver class JSON')
     parser.add_argument('--restore-stages', type=int, help='overlapped-recovery restore delay; automatic clocks require a matching reference')
-    parser.add_argument('--compact-control', action='store_true',
-                        help='use compact control and its reference lookups unless explicitly overridden')
-    parser.add_argument('--interface', choices=('fakeram', 'legacy'),
-                        help='macro interface with --compact-control (default: fakeram with the 2:1 mux)')
     timing = parser.add_mutually_exclusive_group()
     timing.add_argument("--period", type=float, help="fixed diagnostic clock period in seconds")
     timing.add_argument("--timing-lookup", type=Path, help="alternative timing class JSON table")
@@ -463,8 +438,6 @@ def parse_args(argv: Optional[Sequence[str]] = None, *, defaults=None) -> argpar
     parser.add_argument('--cell-6t', nargs=7, metavar=('PD_W', 'PG_W', 'PU_W', 'L',
                                                    'PD_MODEL', 'PG_MODEL', 'PU_MODEL'),
                         help='6T widths/length in SI metres and model names')
-    parser.add_argument('--column-mux', action=argparse.BooleanOptionalAction, default=None,
-                        help='override the global.yaml column-mux setting')
     parser.add_argument('--w-rc', action=argparse.BooleanOptionalAction, default=True,
                         help='local device stubs, separate from distributed interconnect')
     if defaults:
