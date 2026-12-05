@@ -927,12 +927,14 @@ class TimeControlFactory:
                  mux: int = 2,
                  tracking: bool = False,
                  tracking_wordline: bool = False,
+                 tracking_write: bool = False,
                  ):
 
         self.sel_load = sel_load
         self.mux = mux
         self.tracking = tracking
         self.tracking_wordline = tracking_wordline
+        self.tracking_write = tracking_write
         self.interconnect = interconnect
         self.nmos_model = nmos_model
         self.pmos_model = pmos_model
@@ -1022,6 +1024,7 @@ class TimeControlFactory:
             mux=self.mux,
             tracking=self.tracking,
             tracking_wordline=self.tracking_wordline,
+            tracking_write=self.tracking_write,
         )
     
 class Sram10TCellFactory:

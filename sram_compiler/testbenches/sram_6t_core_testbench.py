@@ -36,6 +36,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                  mux_ratio: int = 2,
                  tracking: bool = False,
                  tracking_wordline: bool = False,
+                 tracking_write: bool = False,
                  ):
         # 保存配置对象引用
         self.sram_config = sram_config  #包含所有子电路参数
@@ -85,6 +86,11 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         if type(tracking_wordline) is not bool:
             raise ValueError('tracking_wordline must be boolean')
         self.tracking_wordline = tracking_wordline
+        # V2.3.2 T5 (decision 16): a write-tracking column whose top cell flips
+        # on every write; write completion follows the flip (create_write_tracking).
+        if type(tracking_write) is not bool:
+            raise ValueError('tracking_write must be boolean')
+        self.tracking_write = tracking_write
         # V2.3.2 floorplan: only arrays with 64 <= rows <= cols split their
         # columns around a centre decoder; the others are driven from the left edge.
         # T1 and T3 track each half, so they need the split.
@@ -218,6 +224,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             mux=self.mux_ratio,
             tracking=self.tracking,
             tracking_wordline=self.tracking_wordline,
+            tracking_write=self.tracking_write,
         ).create()
         circuit.subcircuit(time_control)   # Add to main circuit
         
@@ -274,6 +281,8 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             control_connections.extend(f'{name}_retL_far' for name in ('PRE', 'sa_iso', 's_en', 'w_en'))
         if self.tracking_wordline:
             control_connections.extend(('RWL_return_far', 'RWL_returnL_far'))
+        if self.tracking_write:
+            control_connections.append('WTRACK_Q_far')
 
         # Instantiate the TIME_CONTROL block (instance XTIME_CONTROL)
         circuit.X(
@@ -448,6 +457,51 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             for col in range(self.num_cols - sizes.replica_k):
                 node = f'RWL_tap{col}'
                 circuit.X(f'RWL_LOAD_{col}', dummy.NAME, 'VDD', 'VSS', 'VDD', 'VDD', node)
+        return circuit
+
+    WT_SLOT = 1   # T5: the write-tracking column takes the tracking pair's second slot (lead 1)
+
+    def wt_tap(self, name):
+        """Control node of the write-tracking column's periphery (T5)."""
+        return f'{name}_line_lead{self.WT_SLOT}'
+
+    def create_write_tracking(self, circuit: Circuit, tracker_row=None):
+        """T5 write-tracking column beside the replica column (decision 16).
+
+        A data-column bitline pair (WTBL/WTBLB) with passive load cells and one
+        functional, self-resetting tracker cell, by default in the top row, whose
+        wordline is AND(that row's wl_en tap, tracking riser), set from the periphery below by a replica write driver
+        on every write (create_write_periphery). Its observed !Q returns down the column
+        on a bare track, the riser's wire, to TIME_CONTROL (WTRACK_Q_far).
+        """
+        from sram_compiler.subcircuits.write_tracking import WriteTrackingColumn
+        # The array's own cell and sizes (a 10T array's tracking column holds 6T
+        # replicas, but its writes go through the Schmitt-trigger cell).
+        ten = self.sram_cell_type == 'SRAM_10T_CELL'
+        cfg = self.sram_config.sram_10t_cell if ten else self.sram_config.sram_6t_cell
+        column = WriteTrackingColumn(
+            self.num_rows, cfg.nmos_model.value[0], cfg.pmos_model.value, cfg.nmos_model.value[1],
+            cfg.nmos_model.value[2] if ten else None,
+            pd_width=cfg.nmos_width.value[0], pu_width=cfg.pmos_width.value, pg_width=cfg.nmos_width.value[1],
+            length=cfg.length.value, fd_width=cfg.nmos_width.value[2] if ten else None,
+            w_rc=self.w_rc, sram_cell_type=self.sram_cell_type, pi_res=self.pi_res, pi_cap=self.pi_cap,
+            interconnect=self.interconnect, tracker_row=tracker_row)
+        circuit.subcircuit(column)
+        row = column.tracker_row
+        # The tracker's wordline is a row driver at its row taking that row's wl_en tap
+        # and the tracking riser: it rises after both the wl_en spine to the tracker's
+        # row and the folded tracking row (the riser alone misses the spine, so a top-row
+        # data cell flipped 12-22 ps after the tracker at SFc/FFc 512x32, outputs/v232/t5).
+        driver = self._wordline_driver()
+        circuit.subcircuit(driver)
+        circuit.X('WTRACK_WLGATE', driver.NAME, 'VDD', 'VSS', self.control_tap('wl_en', row), f'RWL_riser_tap{row}',
+                  'WTRACK_WL')
+        circuit.X('WTRACK_COLUMN', column.NAME, 'VDD', 'VSS', 'WTBL', 'WTBLB', 'WTRACK_WL', 'WTRACK_QT')
+        # The tracker's buffered Q runs from its row down to the periphery on a bare track.
+        add_tapped_line(circuit, 'WTRACK_Q', 'WTRACK_QT', row + 1, self.interconnect.wire('replica_wordline_return'))
+        for pin in ('WTBL', 'WTBLB'):
+            add_tapped_line(circuit, f'{pin}_periph', pin, 3, self.interconnect.wire(
+                'peripheral_bitline' if pin == 'WTBL' else 'peripheral_bitline_bar'))
         return circuit
 
     def create_decoder(self, circuit: Circuit):
@@ -684,6 +738,9 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             self.power_node, self.replica_tap('PRE'),
             self.periphery_tap('BL', None, 'precharge'), self.periphery_tap('BLB', None, 'precharge')
         )
+        if self.tracking_write:
+            circuit.X(f'{prch.name}_WTBL', prch.name, self.power_node, self.wt_tap('PRE'),
+                      'WTBL_periph_tap0', 'WTBLB_periph_tap0')
 
         if self.choose_columnmux:
             self.mux_in = self.mux_ratio
@@ -718,6 +775,12 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                       *(['VSS'] + ['VDD'] * others if use_external_selb else []),
                       self.periphery_tap('BL', None, 'sense'), *(['VDD'] * others),
                       self.periphery_tap('BLB', None, 'sense'), *(['VDD'] * others))
+            if self.tracking_write:
+                # The write-tracking pair sees a data column's mux load, input 0 selected.
+                circuit.X('WTRACK_MUX', cmux.name, self.power_node, self.gnd_node,
+                          'WTBL_MUX', 'WTBLB_MUX', 'VDD', *(['VSS'] * others),
+                          *(['VSS'] + ['VDD'] * others if use_external_selb else []),
+                          'WTBL_periph_tap2', *(['VDD'] * others), 'WTBLB_periph_tap2', *(['VDD'] * others))
             self.cmux_inst_prefix = f"X{cmux.name}"
             selects = {f'SEL{i}': add_split_line(circuit, f'SEL{i}_line', f'SEL{i}',
                                                  self.num_cols, self.interconnect.wire('mux_select'),
@@ -834,6 +897,10 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             circuit.X('REPLICA_WDRV_LOAD', write_drv.name,
                       self.power_node, self.gnd_node, self.replica_tap('w_en'), *select(), self.gnd_node,
                       self.periphery_tap('BL', None, 'write'), self.periphery_tap('BLB', None, 'write'))
+        if self.tracking_write:
+            # T5 replica write driver: writes 1 into the self-resetting tracker on every write.
+            circuit.X('WTRACK_WDRV', write_drv.name, self.power_node, self.gnd_node, self.wt_tap('w_en'),
+                      *select(), self.power_node, 'WTBL_periph_tap1', 'WTBLB_periph_tap1')
 
         if operation == 'read':
             # Keep disabled output stacks on both bitlines during read accesses.
@@ -1303,6 +1370,8 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         # Create Replica Column 
         self.create_replica_column(circuit)
         self.create_replica_wordline(circuit)
+        if self.tracking_write:
+            self.create_write_tracking(circuit)
         # Create the TIME_CONTROL block for timing control
         self.create_time_control_circuit(circuit, operation)
         self.add_cs_startup_clamp(circuit)

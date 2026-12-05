@@ -6,8 +6,9 @@ right of a left-edge decoder with the plain controller (2.1). Tracking
 placement, T1 (folded tracking wordline) and T3 (per-half control-bar
 observation) are implemented in netlist and layout, opt-in (`tracking`,
 `tracking_wordline`) and only on split arrays. T2 is done: one replica K per
-row class, frozen in the lookup (2.6). T4–T6 are decided (decisions 15–17) and
-start after this round. The T1+T3 post-layout evidence (section 4) was taken on
+row class, frozen in the lookup (2.6). T5 (write tracking) is an opt-in netlist
+prototype with schematic evidence only (2.9). T6 is measured, and its 512-row
+result conflicts with decision 12 (2.10, open). The T1+T3 post-layout evidence (section 4) was taken on
 32×32, 512×32 and 32×512, which are now unsplit: it stays as the record of
 T1/T3, not of a shipped floorplan. Split shapes keep their decks and layouts
 except where K changed; unsplit shapes keep their clock entries, and section
@@ -220,6 +221,100 @@ removed; the placement rule and `FOLD_TAP_X` stay for split arrays.
 `TRACKING_MIN_FRAME` was removed for lack of evidence. Macro area: 6T 2 597.7 µm² against 2 516.3 placement-only
 (+3.2 %), 10T 5 699.2 against 5 555.3 (+2.6 %).
 
+### 2.9 T5: write tracking column (`tracking_write=True`, decision 16; netlist only)
+
+- **Tracking column**: a data-column bitline pair (WTBL/WTBLB) in the tracking
+  pair's second slot. It holds passive loads and one functional tracker cell of
+  the array's cell type in the top row, the far end from the periphery.
+- **Reset**: while its wordline is low, a minimum inverter turns on a reset NMOS
+  (pull-down width) that holds Q at 0. A replica write driver (the data
+  column's, with the same precharge and mux loads) writes 1 on every write, so
+  every write sets Q. Q rising is the slower edge: Q carries the observer and
+  reset loads.
+- **Wordline**: a row driver gives the tracker AND(`wl_en` at its row's tap,
+  tracking riser). With the riser alone, a row-511 data cell flipped 12 ps (SF
+  −40 °C) and 22 ps (FF −40 °C) after the tracker on the 6T 512×32 schematic,
+  because the riser misses the `wl_en` spine.
+- **Return**: a minimum inverter observes Q, and a line driver returns Q down the
+  column. The driver is the observer widths × ceil(rows / 32): sizing policy
+  kept in `write_tracking.py` for this prototype. With the minimum observer
+  alone, the 512-row return took 358–695 ps at SS.
+- **Completion**: `write_resolved` = the tracking wordline (arming) AND the
+  returned Q, settled for `TRACKING_WRITE_STAGES` (2). It replaces
+  `write_completion_stages`.
+
+A first version without a reset toggled the tracker through a target register
+and an XOR. Its lead depended on the flip direction (9 against 29 ps at SS
+32×32), it needed three more gates, and decision 16 names a reset. Flag-off
+decks are identical (6T 16×4, 32×32, 64×132, 512×32; 10T 32×32, 128×256).
+Flag-on decks build on 6T 32×32, 64×132 (split), 512×32 and 10T 32×32. The
+layout contract rejects a flag-on deck (`XWTRACK_*` instances): **no layout,
+no post-layout run.**
+
+Schematic results (FineSim, unchanged scorer, `XRAM-snap-t5c`,
+`outputs/v232/t5c`; lead = tracker Q at mid-rail minus the last data cell's
+flip; `dev/v232/wtrack_lead.py`, `t45_table.py`):
+
+| Shape (clock, ns) | Cases | Tracker after every data cell (min lead, ps) | Latest `write_resolved` from CLK, fixed chain → T5 (ps) | Write-check margin, fixed → T5 (ps) |
+| --- | --- | --- | --- | --- |
+| 6T 32×32 (6.45) | 19/19 | yes (19.6 FF −40 °C … 75.6 SS) | SS 1 519 → 1 715, SF 511 → 578, FF 399 → 449 | SS 411 → 602, FF 111 → 159 |
+| 10T 32×32 (6.50) | 5/5 mixed corners | yes (19.9 FF … 76.3 SS) | SS 1 701 → 1 929, SF 576 → 652, FF 449 → 506 | SS 337 → 563, FF 92 → 150 |
+| 6T 512×32 (14.70) | SS, SF −40 °C, FF −40 °C mixed: 3/3 | SS yes (107); **SF −40 °C no (−4.1), FF −40 °C no (−7.3)**, both on row-511 writes | SS 3 550 → 3 414; SF 1 210, FF 952 (no flag-off run) | SS 1 086 → 948; SF 337, FF 274 |
+| 6T 32×32, replica driver writes 0 (`wtrack_stuck`) | SS, FF mixed: **fail** | the tracker never sets | none: the write wordline stays on into the next cycle; the next write lands in two rows | — |
+| 6T 512×32, tracker in row 0 (`--wtrack-near`, negative control) | FF −40 °C mixed: scorer pass | **no (−38.1 on row-511 writes)**, as required | FF 891 | FF 212 |
+
+What these runs show:
+
+- **Cost.** At 32 rows T5 completes writes later than the fixed chain: by
+  50–196 ps on 6T (SS worst) and 57–228 ps on 10T. The fixed chain was sized
+  per class for these shapes; the tracker flip plus its return and two settle
+  stages take longer. At 512 rows T5 is 136 ps earlier at SS (3 550 → 3 414 ps, the only
+  512-row corner with a flag-off run), with a smaller write-check margin
+  (1 086 → 948 ps).
+- **What protects the data.** At 32 rows the data margin comes from the fixed
+  return-and-guard path after the tracker, not from the tracker lead (20–76 ps).
+- **512 rows.** The far tracker sets 4 ps (SF −40 °C) and 7 ps (FF −40 °C)
+  before the last row-511 data cell; on row-0 writes it is 72 ps later (FF).
+  Its wordline has the far `wl_en` but not the data row's own RC out to its far
+  column, so "the tracker is later than every data cell" fails at 512 rows.
+  Moved to row 0, the tracker sets 38 ps early (FF −40 °C): the far position
+  recovers 31 of those 38 ps. The scorer passes even then, because the return
+  and settle stages after the tracker cover the gap, so the scorer alone cannot
+  see a misplaced tracker.
+- **No fallback.** A tracker that never sets holds the write wordline into the
+  next cycle (the stuck control). T5 is safe only while its tracker always
+  flips.
+- **Coverage.** Lead is measured only on 32-column shapes.
+
+### 2.10 T6: restore tail per class at FF −40 °C (decision 17)
+
+No circuit change and no lookup change this round. Restore margin (`recovered`
+rising minus the last far bitline or RBL reaching 0.96 VDD after far PRE turns
+on; `dev/v232/restore_stage.py`) on the unsplit post-layout traces at FF
+−40 °C (`outputs/v232/pl6`, `XRAM-snap-u2`, table clocks, FFc mixed):
+
+| Class (trace) | `restore_stages` | Margin (ps) | Tail it asks for | Cost at SS 125 °C |
+| --- | --- | --- | --- | --- |
+| 6T 32-row (6T 32×32, 6.45 ns) | 2 | +83 … +153 | none | — |
+| 10T 32-row (10T 32×32, 6.50 ns) | 2 | −30 … +37 (write cycles −20 … −30, BLB0/1) | +3 stages | ≈ +0.1 ns |
+| 6T 512-row (6T 512×32, 14.70 ns) | 16 | −635 … −674 | +57 stages | ≈ +2.0 ns |
+| every other class | — | no FF −40 °C post-layout trace | not measured | — |
+
+The stage costs come from the guard on the same traces: about 12 ps per stage
+at FF −40 °C and 36 ps at SS 125 °C. At 512×32 every bitline, the RBL
+included, crawls from 0.83 to 0.96 VDD together for about 1.1 ns at FF
+(1.5 ns at SS): the tail is supply- and RC-limited and barely moves with the
+corner, so a fixed gate chain has to cover it where gates are fastest.
+
+**Conflict, open for a user decision:** 57 more stages cost about 2.0 ns at SS,
+where 6T 512×32 already reaches `recovered` at 13.98 ns of its 14.70 ns entry.
+Sizing the 512-row tail (decision 17) therefore changes the 512-row clock,
+which decision 12 holds this round. The lookup stays unchanged and the
+512-row shortfall is recorded beside the 512-column supply sag (6). The 10T
+32-row step (+3 stages) is small, but it changes the controller netlist and
+so its layout, and its shape already needs 7.00 ns against the 6.50 ns entry
+(4.1): it waits for the 10T clock round, which verifies both post-layout.
+
 ## 3. Decisions (user)
 
 1. Per half: each half gets its own folded tracking wordline and its own
@@ -424,9 +519,15 @@ control has not failed at the widths tested.
 
 ## 6. Open items
 
-- T4 (decision 15), T5 (decision 16) and T6 (decision 17), each with its
-  hazard case; T5's negative control must make completion fire early (a
-  weakened replica driver only delays it, so it cannot fail the write check).
+- T5 (2.9): layout of the write-tracking column (its own separation slot, the
+  reset and observer devices plus the line driver at the top edge, the Q return
+  track, the wordline gate on the top band's `wl_en`) and post-layout runs. Give
+  the tracker's wordline the data row's RC (on the 512×32 schematic it sets
+  4 ps early at SF −40 °C and 7 ps early at FF −40 °C). Decide whether a write
+  timeout is needed (none today). Move the line-driver sizing out of the
+  topology file.
+- T4 (decision 15): not built this round. T6 (decision 17): the open conflict
+  in 2.10.
 - 10T 32×32 unsplit needs 7.00 ns against its 6.50 ns entry; the other unsplit
   10T classes and most unsplit 6T classes are unverified (4.1). Clock tables
   unchanged until the V2.3.2 clock round.
@@ -434,8 +535,11 @@ control has not failed at the widths tested.
   routed frame for the unsplit bank in the density pass.
 - Parasitic calibration round: junction geometry, controller wire C, top-level
   nets, supply drop; then the calibrated profile becomes evidence.
-- Restore tail per class at FF −40 °C from post-layout; the 512-column supply
-  sag (straps/shunts); `wl_en` return for a published 512-row clock.
+- Restore tail (2.10): the 512-row class needs about 57 more stages at FF
+  −40 °C, about +2.0 ns at SS, against decision 12; the 10T 32-row class +3
+  stages with its clock round; the classes without an FF −40 °C post-layout
+  trace are unmeasured. The 512-column supply sag (straps/shunts); `wl_en`
+  return for a published 512-row clock.
 - Tracking-variant cycle cost at SS 125 °C post-layout: 6T 32×32 +0.2–0.3 ns,
   10T 32×32 +0.5–0.6 ns (mostly the write path: write `access_done` +0.6 ns).
   Clock tables unchanged (decision 12); the guard-table removal of T4–T6 should
@@ -462,4 +566,8 @@ sequential queue), `pl_table.py` (before/after margins), `restore_cov.py` (resto
 margin from a trace), `tap_check.py` (which end each observation taps),
 `frame_dump.py` (controller frame pins and obstacles without routing),
 `edges_compare.py` / `calibrate_profile.py` (RC profile fit), `schematic_fs.py`
-(FineSim on the schematic deck with patches).
+(FineSim on the schematic deck with patches; `--tracking-write`, `--wtrack-near`,
+`--patch wtrack_stuck`), `wtrack_lead.py` (T5 tracker lead per write),
+`restore_stage.py` (restore guard and margin per cycle), `t45_table.py` (T4/T5
+result rows), `decoder_reserve.py` / `setup_path.py` (decoder settle against
+`wl_en`, setup-path edges).
