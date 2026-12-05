@@ -924,9 +924,15 @@ class TimeControlFactory:
                  recovery_overlap: bool = False,
                  restore_stages: Optional[int] = None,
                  sel_load: Optional[float] = None,
+                 mux: int = 2,
+                 tracking: bool = False,
+                 tracking_wordline: bool = False,
                  ):
 
         self.sel_load = sel_load
+        self.mux = mux
+        self.tracking = tracking
+        self.tracking_wordline = tracking_wordline
         self.interconnect = interconnect
         self.nmos_model = nmos_model
         self.pmos_model = pmos_model
@@ -1013,6 +1019,9 @@ class TimeControlFactory:
             recovery_overlap=self.recovery_overlap,
             restore_stages=self.restore_stages,
             sel_load=self.sel_load,
+            mux=self.mux,
+            tracking=self.tracking,
+            tracking_wordline=self.tracking_wordline,
         )
     
 class Sram10TCellFactory:

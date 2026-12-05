@@ -246,6 +246,8 @@ def _uses_native_delays(component: Component) -> bool:
     return any(rows==cols==64 and identity==component.identity for rows,cols,identity in _AREA_FRAMES)
 
 
+FAR_PORTS={'pre_far','pre_far_left','iso_far','iso_far_left','sen_far','sen_far_left','wen_far','wen_far_left',
+           'rwl_fold','rwl_fold_left','rwl','rbl'}  # frame edge pins observing the bank's far ends (V2.3.2)
 HISTORY_COST=10      # centre routing: per-step cost for other nets on a blocked net's path
 ESCAPE_REACH=3000    # macro input escape stacks slide at most this far from their access
 ESCAPE_RADIUS=8000   # ... or stand alone, routed to the access, at most this far away
@@ -437,6 +439,19 @@ def _place_centre(layout,inventory,sources,width,band_span,lanes,x0,local_logic:
     decoder=({p.split('/')[0] for p in order if entries[p][0][1].get('Z','').startswith('A_dff')
               or entries[p][0][1].get('Z')=='wl_en'})
     first=[p for p in order if p.split('/')[0] in decoder and entries[p][0][0].standard_family not in ('DFF','TG')]
+    # V2.3.2 per-half tracking: the gates fed by the frame's far-end pins go
+    # last, into the top rows under those pins. In source order they sat in
+    # rows 4-7 and pulled every far net down through the band: the 32x32
+    # frame then took 400 rip-ups per attempt with T1 or T3 alone (reference
+    # 128), and neither width nor a taller band helped. Chain members keep
+    # their rows, and these gates never back-fill lower chain-break holes.
+    # Controllers without per-half ports place as before.
+    def far_fed(path):
+        return any(m[k] in FAR_PORTS for _,m in entries[path] for k in m if k not in ('VDD','VSS','Z'))
+    tracking=any(m.get(k) in ('pre_far_left','rwl_fold_left') for p in entries for _,m in entries[p] for k in m)
+    late=set(p for p in entries if tracking and far_fed(p) and ENABLE_CHAINS.get(p.split('/')[0]) is None)
+    def late_last(order):
+        return [p for p in order if p not in late]+[p for p in order if p in late]
     def fill(order):
         prepared=[];rows=[];state=dict(cursor=x0,y=y0,height=0.,vdd=0.,row=0,chains=frozenset())
         done=0;budget=BAND_FILL*width*(y1-y0);used=0.
@@ -447,7 +462,7 @@ def _place_centre(layout,inventory,sources,width,band_span,lanes,x0,local_logic:
             if path not in fixed and used+area>budget:break
             chain=ENABLE_CHAINS.get(path.split('/')[0])
             if share_completion and chain in ('read_completion','write_completion'):chain='completion'
-            if chain is None and holes and len(entries[path])==1 and entries[path][0][0].standard_family!='DFF':
+            if chain is None and holes and len(entries[path])==1 and entries[path][0][0].standard_family!='DFF' and path not in late:
                 # A later single-row logic cell back-fills the end of a row that a
                 # chain break left open, so the separation costs no band rows.
                 v,m=entries[path][0];tap=500. if _antenna(path,m) else 0.
@@ -491,11 +506,11 @@ def _place_centre(layout,inventory,sources,width,band_span,lanes,x0,local_logic:
     def fill_band():
         rest=[p for p in entries if p not in fixed and p not in first]
         try:
-            order=first+[p for p in fixed if p not in first]+rest;prepared,rows,done=fill(order)
+            order=late_last(first+[p for p in fixed if p not in first]+rest);prepared,rows,done=fill(order)
         except ValueError:
             # Large decoder drivers leave the fixed cells no room: place
             # those first and the drivers while space remains.
-            order=fixed+[p for p in first if p not in fixed]+rest;prepared,rows,done=fill(order)
+            order=late_last(fixed+[p for p in first if p not in fixed]+rest);prepared,rows,done=fill(order)
         return order,prepared,rows,done
     order,prepared,rows,done=fill_band()
     if local_logic and done<len(order):

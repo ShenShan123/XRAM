@@ -15,7 +15,8 @@ from numbers import Integral
 from pathlib import Path
 from copy import copy
 from sram_compiler.variation.netlist import parse_spice_models as audit_spice_models
-from sram_compiler.interconnect import resolve_interconnect, add_tapped_line, add_split_line, cell_wire_nodes
+from sram_compiler.interconnect import (resolve_interconnect, add_tapped_line, add_split_line, cell_wire_nodes, column_split,
+                                        TRACKING_LEAD)
 from sram_compiler.equivalent_modeling import resolve_equivalent
 from sram_compiler.sizing import resolve_driver_sizes, resolve_timing
 from sram_compiler.sizing.driver_sizing import _mapping
@@ -32,6 +33,9 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                  driver_sizes=None, timing_config=None, temperature=None, interconnect=None,
                  select_every: int = 1,
                  clock_duty: float = 0.5,
+                 mux_ratio: int = 2,
+                 tracking: bool = False,
+                 tracking_wordline: bool = False,
                  ):
         # 保存配置对象引用
         self.sram_config = sram_config  #包含所有子电路参数
@@ -40,8 +44,10 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         self.clock_duty = clock_duty
         global_cfg = sram_config.global_config
         self.temperature = global_cfg.temperature if temperature is None else temperature
+        # A calibrated profile's routes scale with this cell's pitch.
         self.interconnect = resolve_interconnect(
-            getattr(global_cfg, 'interconnect', None) if interconnect is None else interconnect)
+            getattr(global_cfg, 'interconnect', None) if interconnect is None else interconnect).for_cell(
+                sram_cell_type, global_cfg.num_rows, global_cfg.num_cols)
         # Equivalent cells are a simulation input: global.yaml carries the
         # default, an explicit real_cell_mode overrides it (as for interconnect).
         self.equivalent = resolve_equivalent(
@@ -65,14 +71,38 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         self.heir_delimiter = ':'
         # User defined MC simulation
         self.choose_columnmux=choose_columnmux
+        # V2.3.2: columns per sense amplifier, selected by the low log2(ratio) address bits.
+        if isinstance(mux_ratio, bool) or mux_ratio not in (2, 4, 8):
+            raise ValueError('mux_ratio must be 2, 4 or 8')
+        self.mux_ratio = mux_ratio
+        # V2.3.2 T3 prototype: both halves' PRE/ISO/s_en/w_en far ends return
+        # to the controller over fold-back tracks (see _add_control_wires).
+        if type(tracking) is not bool:
+            raise ValueError('tracking must be boolean')
+        self.tracking = tracking
+        # V2.3.2 T1 prototype: both halves' tracking wordlines fold back; the
+        # tracking cells fire on the later fold (see create_replica_wordline).
+        if type(tracking_wordline) is not bool:
+            raise ValueError('tracking_wordline must be boolean')
+        self.tracking_wordline = tracking_wordline
+        # V2.3.2 floorplan: only arrays with 64 <= rows <= cols split their
+        # columns around a centre decoder; the others are driven from the left edge.
+        # T1 and T3 track each half, so they need the split.
+        self.split = column_split(global_cfg.num_rows, global_cfg.num_cols)
+        if (tracking or tracking_wordline) and not self.split:
+            raise ValueError('Per-half tracking (T1/T3) needs a column-split array (64 <= rows <= cols); '
+                             f'{global_cfg.num_rows}x{global_cfg.num_cols} keeps its decoder at the left edge')
+        self.col_bits = mux_ratio.bit_length() - 1
         # Resolve from the baseline once. Optimizer/yield callers can inject the
         # same immutable result into each candidate's testbench.
         self.driver_sizes = driver_sizes if driver_sizes is not None else resolve_driver_sizes(
             sram_config, cell_type=sram_cell_type, mux=choose_columnmux,
             physical_context=physical_context(w_rc, float(pi_res), float(pi_cap), real_cell_mode, self.interconnect),
+            mux_ratio=mux_ratio,
         )
         self.driver_sizes.validate_for(sram_config, sram_cell_type, choose_columnmux,
-                                       physical_context(w_rc, float(pi_res), float(pi_cap), real_cell_mode, self.interconnect))
+                                       physical_context(w_rc, float(pi_res), float(pi_cap), real_cell_mode, self.interconnect),
+                                       mux_ratio=mux_ratio)
         if self.driver_sizes.source in ('table', 'postlayout') and any((sweep_precharge, sweep_senseamp,
                 sweep_wordlinedriver, sweep_columnmux, sweep_writedriver, sweep_decoder)):
             raise ValueError('Table periphery is frozen; use rules_only for peripheral sweeps')
@@ -131,15 +161,15 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
     def output_node(self, col: int | None = None) -> str:
         """Latched read output observing `col` (default: the target column)."""
         col = self.target_col if col is None else col
-        return f'rd_out[{col // 2}]'
+        return f'rd_out[{col // self.mux_ratio}]'
 
     def address_node(self, bit: int) -> str:
-        """External pin of row-address bit `bit`."""
-        return f'addr_in[{bit + 1}]'
+        """External pin of row-address bit `bit` (after the log2(mux) column bits)."""
+        return f'addr_in[{bit + self.col_bits}]'
 
     def data_node(self, col: int) -> str:
         """External write-data pin feeding column `col`."""
-        return f'wd_in[{col // 2}]'
+        return f'wd_in[{col // self.mux_ratio}]'
 
     def create_time_control_circuit(self, circuit: Circuit,operation: str):
         """Create the TIME_CONTROL block (control-signal generator)"""
@@ -185,6 +215,9 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             recovery_overlap=self.driver_sizes.recovery_overlap,
             restore_stages=self.driver_sizes.restore_stages if self.driver_sizes.recovery_overlap else None,
             sel_load=loads.sel_load,
+            mux=self.mux_ratio,
+            tracking=self.tracking,
+            tracking_wordline=self.tracking_wordline,
         ).create()
         circuit.subcircuit(time_control)   # Add to main circuit
         
@@ -224,17 +257,23 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                     ('RBL_MUX' if self.choose_columnmux else self.periphery_tap('BL', None, 'sense')))
         control_connections.extend([rbl_node, 'rbl_delay', 'rbl_delay_bar', 's_en', 'w_en', 'PRE', 'sa_iso'])
         if self.driver_sizes.replica_precharge_guard:
-            control_connections.append('RWL_far')
+            # The top of the tracking riser: the active replica cells' wordline.
+            control_connections.append('RWL_riser_far')
+        # V2.3.2: the replica periphery sits beside the decoder, so the far-end
+        # feedbacks observe each bar's right end (the layout's M7 returns).
+        # With tracking, each half's far end is observed at the end of its fold-back track.
+        far = (lambda name: f'{name}_ret_far') if self.tracking else self.control_tap
         if self.driver_sizes.precharge_off_guard:
-            # The replica precharge sits past the final real column. Observe
-            # its transistor gate, including the optional local series stub.
-            control_connections.append('XPRECHARGE_RBL:ENB_end' if self.w_rc else 'PRE_line_far')
-        
-        control_connections.append('XREPLICA_SENSEAMP:ISO_end' if self.w_rc else self.control_tap('sa_iso'))
-        control_connections.append('XREPLICA_SENSEAMP:EN_end' if self.w_rc else self.control_tap('s_en'))
-        control_connections.append('XREPLICA_WDRV_LOAD:EN_end' if self.w_rc else self.control_tap('w_en'))
-        # The registered column bit drives both select lines.
-        control_connections.extend(('SEL0', 'SEL1'))
+            control_connections.append(far('PRE'))
+        control_connections.append(far('sa_iso'))
+        control_connections.append(far('s_en'))
+        control_connections.append(far('w_en'))
+        # The registered column bits drive the select lines (one per mux input).
+        control_connections.extend(f'SEL{k}' for k in range(self.mux_ratio))
+        if self.tracking:
+            control_connections.extend(f'{name}_retL_far' for name in ('PRE', 'sa_iso', 's_en', 'w_en'))
+        if self.tracking_wordline:
+            control_connections.extend(('RWL_return_far', 'RWL_returnL_far'))
 
         # Instantiate the TIME_CONTROL block (instance XTIME_CONTROL)
         circuit.X(
@@ -351,10 +390,11 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         # All Replica Column connections.  Only the RWL cell is an active replica; the
         # other num_rows cells are pure bitline loads with their wordlines tied off, so a
         # real-row access never discharges RBL in parallel with the replica cell.
+        # V2.3.2: the column sits beside the decoder; its K active (top) cells
+        # take the tracking riser at their rows (create_replica_wordline).
         k = self.driver_sizes.replica_k
         replica_connections = ['VDD', 'VSS', 'RBL', 'RBLB', *[
-            f'RWL_tap{self.num_cols - k + row - (self.num_rows - k)}'
-            if row >= self.num_rows - k else self.gnd_node
+            f'RWL_riser_tap{row}' if row >= self.num_rows - k else self.gnd_node
             for row in range(self.num_rows)]]
 
         # Instantiate Replica Column circuit
@@ -368,10 +408,31 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         """Use the real row driver and match its baseline pass-gate count."""
         driver = self._wordline_driver()
         circuit.subcircuit(driver)
-        circuit.X('RWL', driver.NAME, 'VDD', 'VSS', 'VDD', self.control_tap('wl_en'), 'RWL')
-        # Centre-driven over both halves' load rows; the active replica cells
-        # sit on the right half's last taps (the replica slot side).
-        add_split_line(circuit, 'RWL', 'RWL', self.num_cols, self.interconnect.wire('replica_wordline'))
+        # V2.3.2: the driver sits below the decoder, beside the controller, and
+        # takes wl_en from the decoder's bottom band (row 0's tap), as the
+        # TSMC tracking row does. Until a tracking decoder (T4) lands, tall
+        # arrays no longer see the wl_en spine delay in the replica path.
+        circuit.X('RWL', driver.NAME, 'VDD', 'VSS', 'VDD', self.control_tap('wl_en', 0), 'RWL')
+        # V2.3.2: the load row sits next to the IO, centre-driven over both
+        # halves (left-end-driven in an unsplit array). The right (only) far
+        # end folds back along the row to the tracking column beside the
+        # decoder (RWL_return_far) and rises over every row (RWL_riser_tap{row})
+        # to the K active cells at the top.
+        add_split_line(circuit, 'RWL', 'RWL', self.num_cols, self.interconnect.wire('replica_wordline'),
+                       lead=TRACKING_LEAD, split=self.split)
+        back = self.interconnect.wire('replica_wordline_return')
+        half = self.num_cols // 2
+        add_tapped_line(circuit, 'RWL_return', 'RWL_far', half if self.split else self.num_cols, back)
+        riser_start = 'RWL_return_far'
+        if self.tracking_wordline:
+            # T1: the left half folds back too, and a gate at the foot of the tracking
+            # column (the row driver cell: NAND + inverter) raises the riser to the K
+            # cells once BOTH folded ends are high. The left fold's channel crossing
+            # is not modelled yet. As in the layout, A takes the left fold, B the right.
+            add_tapped_line(circuit, 'RWL_returnL', 'RWL_far_left', half, back)
+            circuit.X('TWL_GATE', driver.NAME, 'VDD', 'VSS', 'RWL_returnL_far', 'RWL_return_far', 'RWL_track')
+            riser_start = 'RWL_track'
+        add_tapped_line(circuit, 'RWL_riser', riser_start, self.num_rows, back)
         sizes = self.driver_sizes
         if self.num_cols > sizes.replica_k:
             dummy = Dummy_Cell(
@@ -449,7 +510,8 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
     # dimension in its periphery and drives one load per row or column, so
     # each is a tapped pi ladder. PRE, w_en, s_en and sa_iso run the array
     # width along the column periphery, driven from the centre trunks into
-    # both column halves (column-split layout); wl_en runs the array height
+    # both column halves (column-split layout) or from the left end (unsplit
+    # array, `column_split`); wl_en runs the array height
     # along the wordline-driver column from the controller below it.
     _COLUMN_CONTROLS = ('PRE', 'w_en', 's_en', 'sa_iso')
     _ROW_CONTROLS = ('wl_en',)
@@ -463,15 +525,46 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                 self._control_taps[name] = add_split_line(
                     circuit, f'{name}_line', name, self.num_cols, self.interconnect.wire({
                         'PRE':'precharge_control', 'w_en':'write_enable_control',
-                        's_en':'sense_enable_control', 'sa_iso':'isolation_control'}[name]))
+                        's_en':'sense_enable_control', 'sa_iso':'isolation_control'}[name]),
+                    lead=TRACKING_LEAD, split=self.split)
         for name in self._ROW_CONTROLS:
             self._control_taps[name] = add_tapped_line(
                 circuit, f'{name}_line', name, self.num_rows, self.interconnect.wire('wordline_enable_control'))
+        if self.tracking:
+            # T3 fold-back tracks: from each half's far end back along the row to the
+            # controller beside the decoder (the right one also passes the tracking slots).
+            # Same layer and width as the bar (its R per pitch), no loads (a bare
+            # track's C per pitch, the RWL return's). The left track's channel
+            # crossing is not modelled yet.
+            half = self.num_cols // 2
+            for name in self._COLUMN_CONTROLS:
+                route = {'PRE': 'precharge_control', 'w_en': 'write_enable_control',
+                         's_en': 'sense_enable_control', 'sa_iso': 'isolation_control'}[name]
+                wire = self._return_wire(route)
+                add_tapped_line(circuit, f'{name}_ret', f'{name}_line_far', half + TRACKING_LEAD, wire)
+                add_tapped_line(circuit, f'{name}_retL', f'{name}_line_far_left', half, wire)
+
+    def _return_wire(self, route: str):
+        """A fold-back track for `route`: its R per pitch, a bare track's C, no access or fixed C."""
+        from dataclasses import replace
+        from sram_compiler.interconnect import CalibratedWire
+        line = self.interconnect.wire(route)
+        if not isinstance(line, CalibratedWire):
+            return line
+        bare = self.interconnect.wire('replica_wordline_return')
+        return replace(line, capacitance_per_pitch=bare.capacitance_per_pitch, fixed_c=0.,
+                       model=replace(line.model, access_right=(0., 0.), access_left=(0., 0.)))
 
     def control_tap(self, name, index=None):
-        """Control node at column/row `index`; the far end (right half, replica side) for None."""
+        """Control node at column/row `index`; the right half's far end for None."""
         taps = self._control_taps[name]
         return f'{name}_line_far' if index is None else taps[index]
+
+    def replica_tap(self, name):
+        """Control node of the tracking column's periphery, the first right-half
+        slot beside the decoder (V2.3.2)."""
+        return f'{name}_line_lead0'
+
 
     def _add_periphery_wires(self, circuit):
         """Three peripheral pitches from each array port, mirrored on the replica.
@@ -584,17 +677,16 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                 self.power_node, self.control_tap('PRE', col),
                 self.periphery_tap('BL', col, 'precharge'), self.periphery_tap('BLB', col, 'precharge')
             )
-        # 新增一列，连接至 RBL 和 RBLB
+        # The tracking column's precharge, beside the decoder (V2.3.2)
         circuit.X(
             f'{prch.name}_RBL',
             prch.name,
-            self.power_node, self.control_tap('PRE'),
+            self.power_node, self.replica_tap('PRE'),
             self.periphery_tap('BL', None, 'precharge'), self.periphery_tap('BLB', None, 'precharge')
         )
 
         if self.choose_columnmux:
-        # we temporarily fix this to 2  固定为2路复用
-            self.mux_in = 2
+            self.mux_in = self.mux_ratio
             if self.num_cols % self.mux_in != 0:
                 raise ValueError(
                     f"choose_columnmux=True requires num_cols to be a multiple of "
@@ -619,14 +711,17 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                 param_model_file =self.sim_path + '/param_sweep_models.data',
             ).create()
             circuit.subcircuit(cmux)    #添加列多路选择器实例到主电路
+            # The replica mux always selects input 0 (the tracking bitline pair).
+            others = self.mux_in - 1
             circuit.X('REPLICA_MUX', cmux.name, self.power_node, self.gnd_node,
-                      'RBL_MUX', 'RBLB_MUX', 'VDD', 'VSS',
-                      *(['VSS', 'VDD'] if use_external_selb else []),
-                      self.periphery_tap('BL', None, 'sense'), 'VDD',
-                      self.periphery_tap('BLB', None, 'sense'), 'VDD')
+                      'RBL_MUX', 'RBLB_MUX', 'VDD', *(['VSS'] * others),
+                      *(['VSS'] + ['VDD'] * others if use_external_selb else []),
+                      self.periphery_tap('BL', None, 'sense'), *(['VDD'] * others),
+                      self.periphery_tap('BLB', None, 'sense'), *(['VDD'] * others))
             self.cmux_inst_prefix = f"X{cmux.name}"
             selects = {f'SEL{i}': add_split_line(circuit, f'SEL{i}_line', f'SEL{i}',
-                                                 self.num_cols, self.interconnect.wire('mux_select'))
+                                                 self.num_cols, self.interconnect.wire('mux_select'),
+                                                 lead=TRACKING_LEAD, split=self.split)
                        for i in range(self.mux_in)}
             self.select_taps = selects
             if use_external_selb:
@@ -669,11 +764,13 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         circuit.subcircuit(sa)  #添加灵敏放大器实例到主电路
         self.sa_inst_prefix = f'X{sa.name}'
         def sa_control(group=None):
-            """Control nodes at sense-amplifier `group`; the far end for the replica."""
-            column = None if group is None else group * self.mux_in
+            """Control nodes at sense-amplifier `group`; the tracking slot for the replica."""
+            if group is None:
+                return self.replica_tap('s_en'), self.replica_tap('sa_iso')
+            column = group * self.mux_in
             return self.control_tap('s_en', column), self.control_tap('sa_iso', column)
 
-        # The replica amplifier sits past the last real column.
+        # The replica amplifier sits in the tracking slot beside the decoder.
         circuit.X('REPLICA_SENSEAMP', sa.name, self.power_node, self.gnd_node,
                   *sa_control(),
                   'RBL_MUX' if self.choose_columnmux else self.periphery_tap('BL', None, 'sense'),
@@ -735,7 +832,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             # The replica bitline must see the same disabled output-stack drain
             # load as a real bitline, including on large row-scaled drivers.
             circuit.X('REPLICA_WDRV_LOAD', write_drv.name,
-                      self.power_node, self.gnd_node, self.control_tap('w_en'), *select(), self.gnd_node,
+                      self.power_node, self.gnd_node, self.replica_tap('w_en'), *select(), self.gnd_node,
                       self.periphery_tap('BL', None, 'write'), self.periphery_tap('BLB', None, 'write'))
 
         if operation == 'read':
@@ -762,7 +859,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         for col in range(self.num_cols):
             circuit.X(
                 f'DIN_BUF_{col}', buffer.NAME,
-                self.power_node, self.gnd_node, f'DIN_dff{col // 2}', f'DIN_buf{col}',
+                self.power_node, self.gnd_node, f'DIN_dff{col // self.mux_ratio}', f'DIN_buf{col}',
             )
             data_tap = add_tapped_line(circuit, f'DIN_DATA_{col}', f'DIN_buf{col}',
                                       1, self.interconnect.wire('write_data'))[0]
@@ -826,7 +923,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
 
     def data_sources(self) -> list[tuple[str, str]]:
         """(source name, pin) of every external write-data input."""
-        return [(f'WD{k}', f'wd_in[{k}]') for k in range(self.num_cols // 2)]
+        return [(f'WD{k}', f'wd_in[{k}]') for k in range(self.num_cols // self.mux_ratio)]
 
     def create_single_cell_for_snm(self, circuit: Circuit, operation: str):
         """
@@ -1046,8 +1143,8 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             raise ValueError(f'target_row must be in [0, {self.num_rows - 1}]')
         if isinstance(target_col, bool) or not isinstance(target_col, Integral) or not 0 <= target_col < self.num_cols:
             raise ValueError(f'target_col must be in [0, {self.num_cols - 1}]')
-        if self.choose_columnmux and self.num_cols % 2:
-            raise ValueError('Column mux requires an even number of columns (fan-in 2)')
+        if self.choose_columnmux and self.num_cols % self.mux_ratio:
+            raise ValueError(f'Column mux requires a multiple of {self.mux_ratio} columns')
         # Xyce may not validate an unused model card. Reject duplicate PDK
         # parameters before either nominal or per-device deck construction.
         audit_spice_models(Path(getattr(self.sram_config.global_config,
@@ -1059,12 +1156,12 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         operating_config.vdd = float(self.vdd)
         operating_config.temperature = self.temperature
         self.driver_sizes.validate_for(self.sram_config, self.sram_cell_type, self.choose_columnmux,
-                                       physical_context(self.w_rc, float(self.pi_res), float(self.pi_cap), self.real_cell_mode, self.interconnect))
+                                       physical_context(self.w_rc, float(self.pi_res), float(self.pi_cap), self.real_cell_mode, self.interconnect),
+                                       mux_ratio=self.mux_ratio)
         self.target_row = target_row
         self.target_col = target_col
-        # Column-mux fan-in (fixed to 2 in create_read_periphery); needed before any
-        # SA_Q{col // mux_in} node name is built.
-        self.mux_in = 2 if self.choose_columnmux else 1
+        # Column-mux fan-in; needed before any SA_Q{col // mux_in} node name is built.
+        self.mux_in = self.mux_ratio if self.choose_columnmux else 1
 
         circuit = Circuit(self.name)
         circuit.include(getattr(self.sram_config.global_config, f"pdk_path_{self.corner}"))
@@ -1283,9 +1380,11 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                 )
             else:
                 circuit.V(f'ADDR_{bit}', node_name, self.gnd_node, 0 @ u_V)
-        # addr_in[0] selects the target column's mux input for every access.
-        circuit.V('ADDR_COL', 'addr_in[0]', self.gnd_node,
-                  (self.vdd if self.target_col % self.mux_in else 0) @ u_V)
+        # The column bits select the target column's mux input for every access.
+        column = self.target_col % self.mux_in
+        for j in range(self.col_bits):
+            circuit.V('ADDR_COL' if self.col_bits == 1 else f'ADDR_COL{j}', f'addr_in[{j}]', self.gnd_node,
+                      (self.vdd if column >> j & 1 else 0) @ u_V)
 
         # 添加时钟信号源 VCLK
         circuit.PulseVoltageSource(

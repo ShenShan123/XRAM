@@ -1,9 +1,14 @@
-"""Compact column-split bank with one shared decoder and a 2:1 mux.
+"""Compact bank with one decoder and a 2:1 mux, column-split when large and not tall.
 
-Each full-row half-array has its own 2250 nm column-pair periphery below it.
-The right half owns the replica column. Wordlines cross the decoder on M6;
-bitlines drop locally on M5. TIME_CONTROL, the RWL driver and output latch
-remain external until compact_center integrates them.
+An array with 64 rows and columns or more and no more rows than columns
+(`column_split`) splits into two full-row half-arrays beside one centre
+decoder, each with its own 2250 nm column-pair periphery below it. Any other
+array keeps one column span right of the decoder, which then sits at the
+left edge behind a supply column (V2.3.2). The right (only) span owns the tracking (replica)
+column in its first slot beside the decoder, with the replica periphery pair
+mirrored under it. Wordlines cross the decoder (left half) and the tracking
+slots (right) on M6; bitlines drop locally on M5. TIME_CONTROL, the RWL
+driver and output latch remain external until compact_center integrates them.
 """
 from collections import defaultdict
 from pathlib import Path
@@ -11,12 +16,13 @@ from typing import Optional, Union
 
 from .cell_flow import leaves
 from .components import Component, Instance, CellView, read_component
-from .compact_array import active_replica_rows
+from .compact_array import active_replica_rows, riser_net, tracking_wordline
 from .compact_decoder import make_decoder
 from .compact_slots import WIDTH as SLOT_W, make_sense_slot, make_precharge_slot, make_gated_write_slot
 from .dense_views import write_view
 from .full_source import FullSource, flatten
-from .lib import Builder, new_layout
+from .lib import Builder, new_layout, pya
+from sram_compiler.interconnect import column_split
 
 CONTROLS = ('PRE', 'w_en', 's_en', 'sa_iso', 'SEL0', 'SEL1')
 
@@ -30,10 +36,21 @@ def write_driver_prefix(inst) -> str:
 
 def excluded_instances(inst) -> tuple:
     """Instances the centre integration places: TIME_CONTROL, the RWL driver
-    and the per-bit output latches XD_LATCH_k with their buffers XRD_BUF_k."""
+    (and the V2.3.2 T1 tracking-wordline gate XTWL_GATE) and the per-bit
+    output latches XD_LATCH_k with their buffers XRD_BUF_k."""
     bits = sorted((n for n in inst if n.startswith('XD_LATCH_') and '/' not in n), key=lambda n: int(n.rsplit('_', 1)[1]))
-    return ('XTIME_CONTROL', 'XRWL') + tuple(bits) + tuple(f'XRD_BUF_{n.rsplit("_", 1)[1]}' for n in bits)
+    gate = ('XTWL_GATE',) if 'XTWL_GATE' in inst else ()
+    return ('XTIME_CONTROL', 'XRWL') + gate + tuple(bits) + tuple(f'XRD_BUF_{n.rsplit("_", 1)[1]}' for n in bits)
 DECODER_GAP = 225.             # FreePDK45 opposite-well spacing at array edges
+# The mirrored tracking pair keeps the sense slot's L-edge mux ties (other
+# nets) 60 nm from the first data slot's; 20 nm toward the centre clears
+# M2 spacing. The tracking bitline lifts shift with it.
+REPLICA_SLOT_SHIFT = 20.
+# Unsplit bank (V2.3.2): a supply column left of the decoder stands in for the
+# left half's trunk slot, at the same distance from the decoder (VSS trunk
+# 1050 nm and VDD trunk 550 nm left of it, as in the split bank), so the supply
+# grid's left strap pair (2700 .. 800 nm left of the VSS trunk) starts at x = 0.
+SUPPLY_COLUMN = dict(VSS=2700., VDD=3200., decoder_x=3750.)
 
 
 def replica_contract(source: FullSource, specs: dict[str, Component], rows: int, cols: int) -> None:
@@ -41,8 +58,9 @@ def replica_contract(source: FullSource, specs: dict[str, Component], rows: int,
     column = specs[name]
     pins = source.instances[name]['pins']
     active = active_replica_rows(source)
+    riser = riser_net(source)
     expected_pins = dict(VDD='VDD',VSS='VSS',RBL='RBL',RBLB='RBLB',
-                         **{f'WL{r}': 'RWL' if r in active else 'VSS' for r in range(rows)})
+                         **{f'WL{r}': riser if r in active else 'VSS' for r in range(rows)})
     if pins != expected_pins:
         raise ValueError('Unsupported replica-column boundary mapping')
     widths = {'MPGL':135,'MPGR':135,'MPDL':205,'MPDR':205,'MPUL':90,'MPUR':90}
@@ -151,6 +169,9 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
     source, core_name, specs, controls = compact_contract(deck)
     inst = source.instances
     rows, cols = source.rows, source.cols
+    # V2.3.2: only a large array (rows, cols >= 64) no taller than wide splits around a centre decoder.
+    split = column_split(rows, cols)
+    span = cols // 2 if split else cols        # data columns right of the decoder
     ten = core_name.startswith('XSRAM_10T_')
     if ten:
         from .bank_core_10t import make_core
@@ -162,8 +183,8 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
     b = Builder(ly, f'COMPACT_BANK_{rows}X{cols}')
     row_specs = {n: specs[n] for n in ['XDECODER'] + [f'XWL_DRV_{r}' for r in range(rows)]}
     decoder = make_decoder(ly, source, row_specs, pad=decoder_pad, row_pitch=H)
-    core = make_core(ly, source, specs, core_name, column_span=(cols // 2, cols))
-    core_left = make_core(ly, source, specs, core_name, column_span=(0, cols // 2))
+    core = make_core(ly, source, specs, core_name, column_span=(cols - span, cols))
+    core_left = make_core(ly, source, specs, core_name, column_span=(0, cols // 2)) if split else None
     wd = write_driver_prefix(inst)
     write_slot = make_gated_write_slot
     wslot = write_slot(ly, 'CMP_WRITE_SLOT', {'L': specs[f'{wd}_0'], 'U': specs[f'{wd}_1']},
@@ -186,13 +207,21 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
     sa_y = wslot.height + gap(wslot, sslot)
     pc_y = sa_y + sslot.height + gap(sslot, pslot)
     cy = pc_y + pslot.height + (2500. if ten else 1000.)
+    ay = cy + core.array_y[0]          # first array row (the load row and bottom strap lie below)
     dec_w = decoder.width_nm
     # The control trunks only span the periphery band, so they sit below the
     # decoder's right edge. Opposite wells set the minimum array clearance.
-    dx = core_left.width_nm + DECODER_GAP
-    cx = dx + dec_w + DECODER_GAP if core_x is None else max(dx + dec_w + DECODER_GAP, core_x)
+    dx = core_left.width_nm + DECODER_GAP if split else SUPPLY_COLUMN['decoder_x']
+    # 10T: the 6T-pitch tracking column's strap edge taps meet the decoder's
+    # mid-band n-well (rows no longer align), so it keeps 100 nm more.
+    right_gap = DECODER_GAP + (100. if ten else 0.)
+    cx = dx + dec_w + right_gap if core_x is None else max(dx + dec_w + right_gap, core_x)
+    rdx = cx + core.data_x             # right half's first data column, past the tracking slots
+    # 6T: the mirrored tracking pair abuts the first data pair (REPLICA_SLOT_SHIFT);
+    # 10T data pairs start 400 nm past the tracking slots, so no shift.
+    rshift = 0. if ten else REPLICA_SLOT_SHIFT
     def column_x(column: int) -> float:
-        return column * W if column < cols // 2 else cx + (column - cols // 2) * W
+        return column * W if column < cols - span else rdx + (column - cols + span) * W
     terminals, fingers, placed, pins = {}, [], [], {}
 
     def wire(layer, x, y, xx, yy, w=None):
@@ -238,47 +267,83 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
         placed.append(dict(instance=prefix or v.component.name, x_nm=x, y_nm=y, width_nm=v.width_nm, height_nm=v.height_nm))
         return {p: (x + px, y + py, l) for p, (px, py, l) in v.pins.items()}
 
-    def place_slot(view, x, y, roles):
-        b.place(view.builder, x, y)
+    def place_slot(view, x, y, roles, mirror=False):
+        """Place a slot view at x; `mirror` flips it about its vertical axis
+        within the same footprint (the tracking pair: U role on the left)."""
+        tx = (lambda px: x + view.width - px) if mirror else (lambda px: x + px)
+        b.place(view.builder, x + view.width if mirror else x, y, mx=mirror)
         for key, (px, py, l) in view.terminals.items():
             pre, rest = key.split('.', 1)
-            terminals[roles[pre] + '/' + rest] = (x + px, y + py, l)
+            terminals[roles[pre] + '/' + rest] = (tx(px), y + py, l)
         for f in view.fingers:
             pre, rest = f['device'].split('.', 1)
             gx, gy = f['gate_xy_nm']
-            fingers.append(dict(f, device=roles[pre] + '/' + rest, gate_xy_nm=(x + gx, y + gy)))
+            fingers.append(dict(f, device=roles[pre] + '/' + rest, gate_xy_nm=(tx(gx), y + gy)))
         for name in dict.fromkeys(roles.values()):
             placed.append(dict(instance=name, cell=view.builder.name, x_nm=x, y_nm=y,
-                               width_nm=view.width, height_nm=view.height))
-        return {k: [(x + px, y + py, l) for px, py, l in v] for k, v in view.pins.items()}
+                               width_nm=view.width, height_nm=view.height, mirror_x=mirror))
+        return {k: [(tx(px), y + py, l) for px, py, l in v] for k, v in view.pins.items()}
 
     cp = add(core, cx, cy)
-    dp = add(decoder, dx, cy + HS)
+    dp = add(decoder, dx, ay)
     left_supply_layers = {}
-    cp_left = add(core_left, 0., cy)
+    if split:
+        cp_left = add(core_left, 0., cy)
+    else:
+        # Supply column: the left half's trunk slot without the half. M4 trunks
+        # over the core height (the decoder feed below joins them) and, with a
+        # controller channel, M6 drops to the periphery rails (as the left half).
+        cp_left = {net: (SUPPLY_COLUMN[net], cy, 'm4') for net in ('VDD', 'VSS')}
+        for net in ('VDD', 'VSS'):
+            b.rect('m4', SUPPLY_COLUMN[net] - 70., cy, SUPPLY_COLUMN[net] + 70., cy + core.height_nm + 70.)
+        # The bank (and so the macro) starts at x = 0: the supply grid's left
+        # strap pair lies left of the trunks (power_grid: VSS at 0-800 nm,
+        # VDD at 1400-1900 nm), where a split bank has its left half.
+        b.rect('bnd', 0., cy, SUPPLY_COLUMN['VSS'] - 70., cy + core.height_nm)
     wl_pins, core_pins = dp, cp
     for r in range(rows):
-        wire('m3', *wl_pins[f'WL{r}'][:2], *core_pins[f'WL{r}'][:2])
-        a, z = dp[f'WL{r}'], cp_left[f'WL{r}']
+        # Both halves on M6: across the decoder (left) and across the
+        # tracking column and its separation slot (right).
+        a, zr = dp[f'WL{r}'], cp[f'WL{r}']
+        lift(a, 6); lift(zr, 6)
+        if split:
+            z = cp_left[f'WL{r}']
+            lift(z, 6)
+            wire('m6', *a[:2], *z[:2])
+        wire('m6', *a[:2], *zr[:2])
+    a = cp['RWL']
+    t1 = getattr(core, 'tracking_wordline', None)
+    if not split:
+        # The RWL driver below the decoder joins this lift on M6 (compact_center).
+        lift(a, 6)
+    elif t1:
+        z = cp_left['RWL']
+        # T1: both load rows carry M6 fold tracks on the RWL height, so the
+        # driver's crossing climbs on M5 into the bottom strap row.
+        y_cross = cy + t1['crossing_y']
+        for point in (a, z):
+            lift(point, 5)
+            wire('m5', point[0], point[1], point[0], y_cross)
+            via(5, point[0], y_cross)
+        wire('m6', a[0], y_cross, z[0], y_cross)
+    else:
+        z = cp_left['RWL']
         lift(a, 6); lift(z, 6)
         wire('m6', *a[:2], *z[:2])
-    a, z = cp['RWL'], cp_left['RWL']
-    lift(a, 6); lift(z, 6)
-    wire('m6', *a[:2], *z[:2])
-    # Column periphery: pair p holds columns 2p (L) and 2p+1 (U); the last
-    # slot's U role is the replica column.
+    # Column periphery: pair p holds columns 2p (L) and 2p+1 (U); the
+    # tracking pair (U role mirrored onto the left) is the right half's first.
     bars = defaultdict(set)          # net -> {(x, y)} M4 bar pins
     supply = defaultdict(lambda: defaultdict(list))
     stacks = defaultdict(list)       # bitline x -> slot pin ys
     pairs = cols // 2
     for p in range(pairs + 1):
-        x = column_x(2 * p)
         last = p == pairs
+        x = cx - rshift if last else column_x(2 * p)
         c = 2 * p
         if last:
-            w = place_slot(wrep, x, 0., {'U': 'XREPLICA_WDRV_LOAD', 'L': 'XREPLICA_WDRV_LOAD'})
-            s = place_slot(srep, x, sa_y, {'M': 'XREPLICA_MUX', 'A': 'XREPLICA_SENSEAMP'})
-            q = place_slot(prep, x, pc_y, {'U': 'XPRECHARGE_RBL', 'L': 'XPRECHARGE_RBL'})
+            w = place_slot(wrep, x, 0., {'U': 'XREPLICA_WDRV_LOAD', 'L': 'XREPLICA_WDRV_LOAD'}, mirror=True)
+            s = place_slot(srep, x, sa_y, {'M': 'XREPLICA_MUX', 'A': 'XREPLICA_SENSEAMP'}, mirror=True)
+            q = place_slot(prep, x, pc_y, {'U': 'XPRECHARGE_RBL', 'L': 'XPRECHARGE_RBL'}, mirror=True)
             views = ((wrep, 0.), (srep, sa_y), (prep, pc_y))
             pins['RBL_MUX'] = s['RBL_MUX'][0]      # TIME_CONTROL's replica sense input
         else:
@@ -297,6 +362,14 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
                     # FakeRAM: the gated write drivers take the same selects.
                     bars[net].add(w[net][0][:2])
         for view, y0 in views:
+            # The shifted tracking pair leaves a gap before the first data
+            # pair: continue the slot's well bands across it.
+            if last and rshift and abs(x + view.width - (rdx - rshift)) < 1.:
+                for layer in ('nwell', 'pwell'):
+                    for pg in pya.Region(view.builder.cell.begin_shapes_rec(view.builder.li(layer))).merged().each():
+                        bb = pg.bbox()
+                        y_lo, y_hi = bb.bottom * ly.dbu * 1000 + y0, bb.top * ly.dbu * 1000 + y0
+                        b.rect(layer, rdx - rshift - 2.5, y_lo, rdx + 2.5, y_hi)
             for net, y in view.supplies:
                 supply[net][y0 + y].append(x)
         for role in (('U',) if last else ('L', 'U')):
@@ -316,18 +389,26 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
     # in the 6T bottom strap. 10T uses staggered M4 fanout below its strap
     # so the M3 lift enclosures cannot touch its full-width VDD feed.
     from .compact_core import bitline_x as slot_bitline_x
-    expected = {column_x(c - c % 2) + (c % 2) * 1125. + slot_bitline_x(c)[k]
-                for c in list(range(cols)) + [cols + 1] for k in (0, 1)}
+    def stack_x(c, k):
+        # The tracking pair's U role is mirrored onto the pair's left column.
+        if c == cols + 1:
+            return cx - rshift + 2 * 1125. - (1125. + slot_bitline_x(1)[k])
+        return column_x(c - c % 2) + (c % 2) * 1125. + slot_bitline_x(c)[k]
+    expected = {stack_x(c, k) for c in list(range(cols)) + [cols + 1] for k in (0, 1)}
     if set(stacks) != expected:
         raise ValueError('Slot bitline stacks do not match the source columns')
     for c in list(range(cols)) + [cols + 1]:
         for k in (0, 1):
-            x = column_x(c - c % 2) + (c % 2) * 1125. + slot_bitline_x(c)[k]
-            target = (cp if c >= cols // 2 else cp_left)[
-                ('RBL' if k == 0 else 'RBLB') if c == cols + 1 else f'{"BL" if k == 0 else "BLB"}{c}'][0]
-            top = cy - 20. if ten else cy + 70.
+            x = stack_x(c, k)
+            target_pin = (cp if c >= cols - span else cp_left)[
+                ('RBL' if k == 0 else 'RBLB') if c == cols + 1 else f'{"BL" if k == 0 else "BLB"}{c}']
+            # 6T lifts on the bitline in the bottom strap (the tracking lift
+            # shifts with its slot); 10T lifts 20 nm below its bottom strap and
+            # jogs from the slot stack on M4.
+            target = target_pin[0] - (rshift if c == cols + 1 else 0.)
+            top = cy + core.strap_y - 20. if ten else target_pin[1]
             if ten:
-                wire('m2', target, top, target, cy + 70.)
+                wire('m2', target, top, target, cy + core.strap_y + 70.)
                 # End U drops first: L.BLB's 1492.5 nm riser is only
                 # 195 nm from the old U.BLB drop at 1297.5 nm.
                 jog = cy - 2200. + (2 * (1 - c % 2) + k) * 350.
@@ -337,7 +418,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
                 via(4, target, jog)
                 wire('m5', target, jog, target, top)
             else:
-                if target != x:
+                if abs(target - x) > 1e-6:
                     raise ValueError('6T core bitline pin off its slot stack')
                 wire('m5', x, min(stacks[x]), x, top)
             if ten:
@@ -350,22 +431,47 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
                 b.sq('m4', target, top, 140)
                 b.sq('m5', target, top, 145)
             else:
-                lift((target, top, 'm2'), 5)
+                # In the bottom strap, between the load row's top-edge VSS
+                # rail and the strap's own VSS rail: horizontal M3 landing.
+                b.via(2, target, top)
+                if c == cols + 1:
+                    # Off the bitline centre by the slot shift: a horizontal
+                    # landing keeps clear of the strap's column-edge M2 pad.
+                    b.rect('m2', target - 70, top - 35, target + 70, top + 35)
+                else:
+                    b.rect('m2', target - 35, top - 70, target + 35, top + 70)
+                b.rect('m3', target - 70, top - 35, target + 70, top + 35)
+                b.via(3, target, top); b.sq('m4', target, top, 140)
+                b.via(4, target, top); b.sq('m5', target, top, 145)
     # Control bars: M4 from each slot pin to the net's own M6 trunk.
     trunk_x = {net: cx - 150. - 300. * i for i, net in enumerate(CONTROLS)}
     trunk_y = defaultdict(list)
+    # Bars span the whole last data pair (the output latches tap s_en there;
+    # before V2.3.2 the far-right tracking pair carried them that far).
+    bar_end = rdx + span * W - 300.
     for net, sites in bars.items():
         for y in sorted({y for x, y in sites}):
             xs = [x for x, yy in sites if yy == y]
             tx = trunk_x[net]
-            wire('m4', min([tx] + xs), y, max([tx] + xs), y)
+            if controller_channel and not split:
+                # TIME_CONTROL's drive pins land on each bar's M6 channel
+                # crossing, which a split bank's left-half bar provides.
+                left, right = dx - 200., cx - 2100.
+                wire('m6', left, y, right, y)
+                via(4, right, y); via(5, right, y)
+                xs = xs + [right]
+            wire('m4', min([tx] + xs), y, max([tx, bar_end] + xs), y)
             via(4, tx, y); via(5, tx, y)
             trunk_y[net].append(y)
     for net, ys in trunk_y.items():
         wire('m6', trunk_x[net], min(ys), trunk_x[net], max(ys))
         pins[controls[net]] = (trunk_x[net], min(ys), 'm6')
     # Supplies: M4 bars on every slot boundary rail, M6 trunks right of the core.
-    root = {'VDD': cx + core.width_nm + 600., 'VSS': cx + core.width_nm + 900.}
+    # The supply grid's right straps (M9 VSS on the core VSS trunk, M8 VDD
+    # beside it) need the V2.3.1 trunk-to-root distance; with the tracking
+    # column beside the decoder the trunk slot is the core's last slot.
+    root_vdd = max(cx + core.width_nm + 600., cp['VSS'][0] + 2550.)
+    root = {'VDD': root_vdd, 'VSS': root_vdd + 300.}
     left_root = {net: cp_left[net][0] for net in ('VDD', 'VSS')} if controller_channel else {}
     rail_y = defaultdict(list)
     for net, levels in supply.items():
@@ -373,9 +479,12 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
             if controller_channel:
                 # Each half feeds its own rails. Repeated M6 power bridges
                 # through the controller would consume its signal lift sites.
+                # (Unsplit: no slot left of the controller; the supply column's
+                # M6 drop below serves the controller rails and the grid.)
                 lx = left_root[net]
-                wire('m4', min(xs), y, lx, y)
-                via(4, lx, y); via(5, lx, y)
+                if split:
+                    wire('m4', min(xs), y, lx, y)
+                    via(4, lx, y); via(5, lx, y)
                 right = cx - 2100.
                 wire('m4', right, y, root[net], y)
                 via(4, right, y); via(5, right, y)
@@ -391,7 +500,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
         via(4, lx, cy); via(5, lx, cy)
     # Core trunks run right one row inside each array: VDD on M6 to the
     # nearer root, VSS on M5 under the VDD root trunk to its own.
-    for pins_, base in ((cp, cy + HS + 1700.),):
+    for pins_, base in ((cp, ay + 1700.),):
         for net in ('VDD', 'VSS'):
             x, y, _ = pins_[net]
             yy = base + (300. if net == 'VSS' else 0.)
@@ -458,14 +567,19 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
                     core_pitch_nm=dict(row=H, column=W), cell_type="10T" if ten else "6T",
                     decoder_band_nm=8*H, peripheral_pair_pitch_nm=2*W, row_span=rows, column_span=cols,
                     column_mux=2, included_instances=list(specs), excluded_instances=list(excluded_instances(inst)),
-                    array_origin_nm=[cx, cy + HS], decoder_bbox_nm=[dx, cy + HS, dx + decoder.width_nm, cy + HS + decoder.height_nm],
-                    decoder_clearance_nm=dict(left=DECODER_GAP, right=cx-dx-dec_w,
+                    array_origin_nm=[cx, ay], decoder_bbox_nm=[dx, ay, dx + decoder.width_nm, ay + decoder.height_nm],
+                    decoder_clearance_nm=dict(left=DECODER_GAP if split else dx - SUPPLY_COLUMN['VDD'] - 70.,
+                                              right=cx-dx-dec_w,
                                               minimum=DECODER_GAP),
                     decoder_pad_nm=decoder_pad,
                     periphery_bands_nm=dict(write=[0, wslot.height], sense=[sa_y, sa_y + sslot.height],
                                             precharge=[pc_y, pc_y + pslot.height], slot_pitch=SLOT_W, slots=pairs + 1),
                     core_geometry=dict(width_nm=core.width_nm, height_nm=core.height_nm,
-                                       replica_x_nm=((cols // 2) + 1) * W),
+                                       replica_x_nm=0., data_x_nm=core.data_x,
+                                       origin_y_nm=cy, strap_y_nm=cy + core.strap_y),
+                    right_data_origin_nm=rdx, column_split=split,
+                    # Data column spans: [first column's x, columns] per half (one when unsplit).
+                    array_spans_nm=[[0., cols // 2], [rdx, cols // 2]] if split else [[rdx, cols]],
                     supply_trunks_nm=root, control_trunks_nm={controls[n]: trunk_x[n] for n in CONTROLS},
                     control_bars_nm={controls[n]: ys for n, ys in trunk_y.items()},
                     write_supplies=[list(t) for t in wslot.supplies],
@@ -479,18 +593,47 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
     rx, ry = core.rwl_riser
     tracks = decoder.wlen_tracks
     first = min(tracks)
+    # rwl_tap: the top of the tracking riser (controller observation);
+    # rwl_pin: the RWL M6 crossing over the decoder at the load row.
     metadata.update(rwl_tap_nm=[cx + rx, cy + ry], rwl_pin_nm=list(cp['RWL']),
-                    wl_en_spine_nm=[dx + first, cy + HS + tracks[first][1]],
-                    upper_decoder_top_nm=cy + HS + decoder.height_nm)
-    half_width, half_height = cols // 2 * W, rows * H
-    metadata['split'] = dict(axis='columns', column=cols // 2,
-        left_columns=[0, cols // 2], right_columns=[cols // 2, cols], rows=[0, rows],
-        left_array_origin_nm=[0., cy + HS], right_array_origin_nm=[cx, cy + HS],
-        periphery_origins_nm=[0., cx],
-        bitcell_half_array_nm=[half_width, half_height], half_array_aspect_ratio=half_width / half_height,
-        decoder='one shared decoder and one source wordline driver per logical row',
-        wordlines='M3 within both arrays, M6 crossing the centre decoder',
-        bitlines='M2 in each array, local M5 drops to its own column-pair periphery')
+                    wl_en_spine_nm=[dx + first, ay + tracks[first][1]],
+                    upper_decoder_top_nm=ay + decoder.height_nm,
+                    tracking=dict(placement='TSMC-style: column beside the decoder (right half slot 0), '
+                                  'separation slot 1, load row below the bottom strap next to the IO',
+                                  column_x_nm=cx, load_row_y_nm=[cy, cy + H], riser_x_nm=cx + rx,
+                                  fold_back='M3 load row to the last data slot, M4 back to the riser'))
+    if t1:
+        if not split:
+            raise ValueError('The tracking-wordline gate (T1) needs a column-split bank')
+        # V2.3.2 T1 track ends for the centre integration (gate XTWL_GATE below the decoder).
+        right, left = core.tracking_wordline, core_left.tracking_wordline
+        metadata['tracking_wordline_nm'] = dict(
+            fold_right=[cx + right['fold_right'][0], cy + right['fold_right'][1]],
+            gate_out=[cx + right['gate_out'][0], cy + right['gate_out'][1]],
+            fold_left=[left['fold_left'][0], cy + left['fold_left'][1]],
+            left_trunks_x=list(left['trunks_x']),
+            crossing_y=cy + right['crossing_y'], riser_net=riser_net(source))
+        metadata['tracking']['fold_back'] = ('both rows fold back to the gate below the decoder (M6); '
+                                             'the gate output feeds the riser')
+    half_width, half_height = span * W, rows * H
+    if split:
+        metadata['split'] = dict(axis='columns', column=cols // 2,
+            left_columns=[0, cols // 2], right_columns=[cols // 2, cols], rows=[0, rows],
+            left_array_origin_nm=[0., ay], right_array_origin_nm=[rdx, ay],
+            periphery_origins_nm=[0., cx],
+            bitcell_half_array_nm=[half_width, half_height], half_array_aspect_ratio=half_width / half_height,
+            decoder='one shared decoder and one source wordline driver per logical row',
+            wordlines='M3 within both arrays, M6 crossing the centre decoder',
+            bitlines='M2 in each array, local M5 drops to its own column-pair periphery')
+    else:
+        metadata['split'] = dict(axis='none', rule='columns split when 64 <= rows <= cols (V2.3.2)',
+            right_columns=[0, cols], rows=[0, rows], right_array_origin_nm=[rdx, ay], periphery_origins_nm=[cx],
+            bitcell_array_nm=[half_width, half_height], array_aspect_ratio=half_width / half_height,
+            supply_column_nm=dict(SUPPLY_COLUMN),
+            decoder='one decoder at the left edge (behind the supply column) and one source wordline driver '
+                    'per logical row',
+            wordlines='M3 within the array, M6 from the decoder over the tracking slots',
+            bitlines='M2 in the array, local M5 drops to the column-pair periphery')
     metadata['metal_policy'] = dict(highest_routing_layer='m6',
         core_bitlines='m2', core_wordlines='m3', periphery_bars='m4', bitline_drops='m5',
         decoder_crossings_and_control_supply_trunks='m6', upper_metals_used=False)

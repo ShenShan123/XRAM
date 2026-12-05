@@ -1,0 +1,477 @@
+# FreePDK45 V2.3.2 calibrated route RC (named profile), fitted by dev/v232/calibrate_profile.py
+# from the Calibre R+C+CC extractions: 6T 32x32, 6T 64x132, 6T 32x512, 10T 32x32.
+# R per pitch = r_per_um x the cell pitch of the axis; C = c_per_load_f per load + c_fixed_f;
+# access R per half = a + b x columns (right half / one-sided line: access_right).
+mode: per_net
+cell_pin_rc: false
+profile: freepdk45_v232_calibrated
+pitch_um:
+  SRAM_6T_CELL:
+    column: 1.125
+    row: 0.395
+  SRAM_10T_CELL:
+    column: 2.01
+    row: 0.94
+route_models:
+  SRAM_6T_CELL:
+    wl:
+      axis: column
+      r_per_um: 3.5707
+      c_per_load_f: 3.156e-16
+      c_shapes:
+      - - 32
+        - 32
+        - 1.3922e-14
+      - - 64
+        - 132
+        - 4.7947e-14
+      - - 32
+        - 512
+        - 1.6621e-13
+      c_scale: 1.23
+      c_fixed_f: 4.913e-15
+      access_right:
+      - - 32
+        - 125.08
+      - - 132
+        - 126.09
+      - - 512
+        - 145.64
+      access_left:
+      - - 32
+        - 163.83
+      - - 132
+        - 195.42
+      - - 512
+        - 336.86
+      source: '6T: 32x32, 64x132, 32x512'
+    bl:
+      axis: row
+      r_per_um: 3.5122
+      c_per_load_f: 7.892e-17
+      c_shapes:
+      - - 32
+        - 32
+        - 5.0325e-15
+      - - 64
+        - 132
+        - 7.5709e-15
+      - - 32
+        - 512
+        - 5.0585e-15
+      c_fixed_f: 2.52e-15
+      access_right:
+      - - 32
+        - 225.47
+      - - 132
+        - 224.38
+      - - 512
+        - 225.47
+      access_left:
+      - - 32
+        - 225.47
+      - - 132
+        - 224.38
+      - - 512
+        - 225.47
+      source: '6T: 32x32, 64x132, 32x512'
+    precharge_control:
+      axis: column
+      r_per_um: 1.4879
+      c_per_load_f: 9.287e-16
+      r_per_um_wide: 0.2236
+      wide_cols: 256
+      c_shapes:
+      - - 32
+        - 32
+        - 3.4858e-14
+      - - 64
+        - 132
+        - 8.2678e-14
+      - - 32
+        - 512
+        - 5.1029e-13
+      c_scale: 1.318
+      c_fixed_f: 0.0
+      access_right:
+      - - 32
+        - 170.85
+      - - 132
+        - 187.51
+      - - 512
+        - 213.26
+      access_left:
+      - - 32
+        - 172.9
+      - - 132
+        - 208.05
+      - - 512
+        - 253.32
+      source: '6T: 32x32, 64x132, 32x512'
+    sense_enable_control:
+      axis: column
+      r_per_um: 1.5
+      c_per_load_f: 1.328e-15
+      c_shapes:
+      - - 32
+        - 32
+        - 5.2708e-14
+      - - 64
+        - 132
+        - 1.8311e-13
+      - - 32
+        - 512
+        - 6.8934e-13
+      c_scale: 1.343
+      c_fixed_f: 9.157e-15
+      access_right:
+      - - 32
+        - 176.26
+      - - 132
+        - 190.64
+      - - 512
+        - 299.16
+      access_left:
+      - - 32
+        - 156.9
+      - - 132
+        - 181.52
+      - - 512
+        - 480.79
+      source: '6T: 32x32, 64x132, 32x512'
+    write_enable_control:
+      axis: column
+      r_per_um: 1.4919
+      c_per_load_f: 5.733e-16
+      c_shapes:
+      - - 32
+        - 32
+        - 2.9819e-14
+      - - 64
+        - 132
+        - 9.077e-14
+      - - 32
+        - 512
+        - 3.062e-13
+      c_scale: 1.398
+      c_fixed_f: 1.307e-14
+      access_right:
+      - - 32
+        - 165.5
+      - - 132
+        - 164.45
+      - - 512
+        - 159.92
+      access_left:
+      - - 32
+        - 170.79
+      - - 132
+        - 201.41
+      - - 512
+        - 321.36
+      source: '6T: 32x32, 64x132, 32x512'
+    isolation_control:
+      axis: column
+      r_per_um: 1.5
+      c_per_load_f: 5.279e-16
+      c_shapes:
+      - - 32
+        - 32
+        - 2.2985e-14
+      - - 64
+        - 132
+        - 7.6362e-14
+      - - 32
+        - 512
+        - 2.7655e-13
+      c_scale: 1.286
+      c_fixed_f: 6.354e-15
+      access_right:
+      - - 32
+        - 184.37
+      - - 132
+        - 198.63
+      - - 512
+        - 275.81
+      access_left:
+      - - 32
+        - 167.34
+      - - 132
+        - 221.8
+      - - 512
+        - 400.11
+      source: '6T: 32x32, 64x132, 32x512'
+    mux_select:
+      axis: column
+      r_per_um: 1.5
+      c_per_load_f: 7.721e-16
+      c_shapes:
+      - - 32
+        - 32
+        - 3.3829e-14
+      - - 64
+        - 132
+        - 1.0988e-13
+      - - 32
+        - 512
+        - 4.0405e-13
+      c_scale: 1.532
+      c_fixed_f: 8.612e-15
+      access_right:
+      - - 32
+        - 164.82
+      - - 132
+        - 191.66
+      - - 512
+        - 284.98
+      access_left:
+      - - 32
+        - 160.36
+      - - 132
+        - 258.4
+      - - 512
+        - 473.6
+      source: '6T: 32x32, 64x132, 32x512'
+    wordline_enable_control:
+      axis: row
+      r_per_um: 6.3873
+      c_per_load_f: 1.537e-15
+      c_shapes:
+      - - 32
+        - 32
+        - 1.998e-14
+      - - 64
+        - 132
+        - 1.2313e-13
+      - - 32
+        - 512
+        - 1.2791e-13
+      c_scale: 0.844
+      c_fixed_f: 2.476e-14
+      access_right:
+      - - 32
+        - 163.9
+      - - 132
+        - 183.88
+      - - 512
+        - 215.02
+      access_left:
+      - - 32
+        - 163.9
+      - - 132
+        - 183.88
+      - - 512
+        - 215.02
+      source: '6T: 32x32, 64x132, 32x512'
+    replica_wordline:
+      axis: column
+      r_per_um: 3.5722
+      c_per_load_f: 2.985e-16
+      c_shapes:
+      - - 32
+        - 32
+        - 2.0693e-14
+      - - 64
+        - 132
+        - 5.3058e-14
+      - - 32
+        - 512
+        - 1.648e-13
+      c_scale: 0.936
+      c_fixed_f: 1.225e-14
+      access_right:
+      - - 32
+        - 140.67
+      - - 132
+        - 140.88
+      - - 512
+        - 140.88
+      access_left:
+      - - 32
+        - 177.95
+      - - 132
+        - 208.73
+      - - 512
+        - 330.62
+      source: '6T: 32x32, 64x132, 32x512'
+    replica_bitline:
+      axis: row
+      r_per_um: 3.5122
+      c_per_load_f: 1.51e-16
+      access_right:
+      - 328.6
+      - 0.0
+      pitch_um: 0.395
+      source: '6T: bitline R/um, access from the active cell, 32x32, 64x132, 32x512'
+    replica_wordline_return:
+      axis: column
+      r_per_um: 4.1737
+      c_per_load_f: 1.065e-16
+      source: '6T: fold-back + riser, 32x32, 64x132, 32x512'
+  SRAM_10T_CELL:
+    wl:
+      axis: column
+      r_per_um: 3.5714
+      c_per_load_f: 4.879e-16
+      c_shapes:
+      - - 32
+        - 32
+        - 1.5613e-14
+      c_scale: 1.285
+      c_fixed_f: 0.0
+      access_right:
+      - - 32
+        - 131.56
+      access_left:
+      - - 32
+        - 166.3
+      source: '10T: 32x32'
+    bl:
+      axis: row
+      r_per_um: 3.4927
+      c_per_load_f: 1.919e-16
+      c_shapes:
+      - - 32
+        - 32
+        - 6.1396e-15
+      c_fixed_f: 0.0
+      access_right:
+      - - 32
+        - 228.56
+      access_left:
+      - - 32
+        - 228.56
+      source: '10T: 32x32'
+    precharge_control:
+      axis: column
+      r_per_um: 1.4769
+      c_per_load_f: 1.1e-15
+      c_shapes:
+      - - 32
+        - 32
+        - 3.5199e-14
+      c_scale: 1.244
+      c_fixed_f: 0.0
+      access_right:
+      - - 32
+        - 167.9
+      access_left:
+      - - 32
+        - 172.79
+      source: '10T: 32x32'
+    sense_enable_control:
+      axis: column
+      r_per_um: 1.5
+      c_per_load_f: 1.771e-15
+      c_shapes:
+      - - 32
+        - 32
+        - 5.6678e-14
+      c_scale: 1.305
+      c_fixed_f: 0.0
+      access_right:
+      - - 32
+        - 180.0
+      access_left:
+      - - 32
+        - 162.22
+      source: '10T: 32x32'
+    write_enable_control:
+      axis: column
+      r_per_um: 1.4769
+      c_per_load_f: 1.038e-15
+      c_shapes:
+      - - 32
+        - 32
+        - 3.3228e-14
+      c_scale: 1.382
+      c_fixed_f: 0.0
+      access_right:
+      - - 32
+        - 165.47
+      access_left:
+      - - 32
+        - 176.88
+      source: '10T: 32x32'
+    isolation_control:
+      axis: column
+      r_per_um: 1.5
+      c_per_load_f: 8.57e-16
+      c_shapes:
+      - - 32
+        - 32
+        - 2.7424e-14
+      c_scale: 1.219
+      c_fixed_f: 0.0
+      access_right:
+      - - 32
+        - 181.58
+      access_left:
+      - - 32
+        - 177.89
+      source: '10T: 32x32'
+    mux_select:
+      axis: column
+      r_per_um: 1.5
+      c_per_load_f: 1.242e-15
+      c_shapes:
+      - - 32
+        - 32
+        - 3.973e-14
+      c_scale: 1.503
+      c_fixed_f: 0.0
+      access_right:
+      - - 32
+        - 166.32
+      access_left:
+      - - 32
+        - 156.44
+      source: '10T: 32x32'
+    wordline_enable_control:
+      axis: row
+      r_per_um: 4.1064
+      c_per_load_f: 7.653e-16
+      c_shapes:
+      - - 32
+        - 32
+        - 2.449e-14
+      c_scale: 0.776
+      c_fixed_f: 0.0
+      access_right:
+      - - 32
+        - 141.5
+      access_left:
+      - - 32
+        - 141.5
+      source: '10T: 32x32'
+    replica_wordline:
+      axis: column
+      r_per_um: 3.572
+      c_per_load_f: 7.562e-16
+      c_shapes:
+      - - 32
+        - 32
+        - 2.4197e-14
+      c_scale: 0.739
+      c_fixed_f: 0.0
+      access_right:
+      - - 32
+        - 143.69
+      access_left:
+      - - 32
+        - 179.26
+      source: '10T: 32x32'
+    replica_bitline:
+      axis: row
+      r_per_um: 3.4927
+      c_per_load_f: 1.655e-16
+      access_right:
+      - 332.54
+      - 0.0
+      pitch_um: 0.395
+      source: '10T: bitline R/um, access from the active cell, 32x32'
+    replica_wordline_return:
+      axis: column
+      r_per_um: 4.1615
+      c_per_load_f: 1.788e-16
+      source: '10T: fold-back + riser, 32x32'

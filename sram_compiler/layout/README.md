@@ -45,6 +45,10 @@ transients omit MOS and package dynamics and do not qualify SRAM operation.
 
 ## Compact column-split bank
 
+Arrays with 64 <= rows <= cols split their columns around a centre decoder;
+every other array keeps one column span right of a decoder at the left edge
+(V2.3.2, `interconnect.column_split`, shared by netlist and layout).
+
 Use the project's `openyield` Conda environment. Generate a nominal mode-0
 source deck, then set `DECK` to its `deck.sp`:
 

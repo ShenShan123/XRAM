@@ -10,7 +10,8 @@ constrains the controller router:
 * a vertical strap pair at the right edge, joined to the root M6 trunks and to
   the right core's M4 supply trunks;
 * a vertical strap pair over the left trunks, joined to the left M6 trunks
-  and to the left core's M4 supply trunks;
+  and to the left core's M4 supply trunks (an unsplit bank's supply column
+  left of its decoder stands in for the left core's trunk slot, V2.3.2);
 * a horizontal pair across the top of the macro joining both sides;
 * the decoder supply spines, fed at their top ends from the top straps;
 * a vertical M3 pair in the gap between the controller and the right half, onto
@@ -105,7 +106,7 @@ class Grid:
             self.own[(net, layer)] = (self.own.get((net, layer), pya.Region()) + shape).merged()
 
     def stack(self, net: str, x: float, y: float, low: int, high: int, xmax: float | None = None,
-              shift: tuple[int, float] | None = None, grid: float = 5.) -> bool:
+              shift: tuple[int, float] | None = None, grid: float = 5., pads: dict | None = None) -> bool:
         """Single-cut stack from metal `low` (existing net metal at the point) to `high`.
 
         With `xmax`, pads wider than the landing shift left so no new metal
@@ -113,7 +114,8 @@ class Grid:
         `shift` = (metal, dx), the pads and cuts from that metal up sit dx
         from x (|dx| at most half the pad-minus-cut width below it). `grid`
         rounds the centre (2.5 nm for a landing on a 2.5 nm-grid bar: a
-        140 nm cut on a 140 nm bar needs the exact centre).
+        140 nm cut on a 140 nm bar needs the exact centre). `pads` maps a
+        metal to its (width, height) pad instead of PAD.
         """
         x, y = round(x / grid) * grid, round(y / grid) * grid
         base = self.at(f'm{low}', x, y)
@@ -127,7 +129,7 @@ class Grid:
         shapes, below = [], None
         self.why = None
         for k in range(low, high + 1):
-            w, h = PAD[k]
+            w, h = (pads or {}).get(k, PAD[k])
             px = centre(w, k)
             pad = self.box(px - w / 2, y - h / 2, px + w / 2, y + h / 2)
             if k > low:
@@ -137,7 +139,7 @@ class Grid:
                 shapes.append((f'm{k}', pad))
             if k < high:
                 c = CUT[k]
-                upper = PAD[k + 1][0]
+                upper = (pads or {}).get(k + 1, PAD[k + 1])[0]
                 # The cut sits as far right as both its pads allow (2.5 nm enclosure).
                 xk = centre(0., k)
                 cxk = min(xk, centre(upper, k + 1) + upper / 2 - c / 2 - 2.5)
@@ -385,14 +387,20 @@ class Grid:
         return filled
 
     def stitch(self, net: str, x0: float, x1: float, y: float, pitch: float = 400.) -> int:
-        """via1 cuts at y along x0..x1 where M1 and M2 of the net both cover the cut."""
+        """via1 cuts at y along x0..x1 where M1 and M2 of the net both enclose the cut
+        (Metal1.4 / Metal2.3: 35 nm past it on two opposite sides). A filled bus can
+        end at a cut site (16x4 unsplit: its first chunks fell to a same-net near miss)."""
         y = round(y / 2.5) * 2.5
         added = 0
         x = x0
+
+        def encloses(layer: str) -> bool:
+            metal = self.at(layer, x, y)
+            return any((self.box(x - 35 - dx, y - 35 - dy, x + 35 + dx, y + 35 + dy) - metal).is_empty()
+                       for dx, dy in ((35., 0.), (0., 35.)))
         while x <= x1:
             cut = self.box(x - 35, y - 35, x + 35, y + 35)
-            if ((cut - self.at('m1', x, y)).is_empty() and (cut - self.at('m2', x, y)).is_empty()
-                    and self.clear('v1', cut, net)):
+            if encloses('m1') and encloses('m2') and self.clear('v1', cut, net):
                 self.draw('v1', cut)
                 added += 1
             x += pitch
@@ -457,7 +465,6 @@ def _peripheral_supply_buses(g: Grid, bank: dict, left: dict[str, tuple], right:
                            right_top: tuple[float, float] | None, skipped: list | None = None) -> list[dict]:
     """Reinforce source-owned DIN/write supply rails using measured upper-metal tracks."""
     pitch = bank['core_pitch_nm']['column']
-    columns = range(0, bank['cols'] // 2, MESH_PITCH)
     bands = bank['periphery_bands_nm']
     edge = bands['precharge'][1]
     rails = {net: sorted(y for y in bank['supply_bars_nm'][net] if y <= edge)
@@ -478,16 +485,20 @@ def _peripheral_supply_buses(g: Grid, bank: dict, left: dict[str, tuple], right:
     left_vss_y = gb if right_top is None else gb - 300.
     lhs = {'VDD': ((va, 1000., va, 8), (vb, 600., vb + 450., 8), (vc, 600., vc, 8)),
            'VSS': ((ga, 1000., ga, 9), (gb, 1600., left_vss_y, 9), (gc, 600., gc, 9))}
-    halves = [('left', 0., left, lhs)]
+    spans = {side: n for side, _, n in _spans(bank)}
+    halves = [('left', 0., left, lhs)] if 'left' in spans else []
     if right_top is not None:
         # M7 output escapes cross three M4 supply rails on the right. Make
         # those taps on M6 and rise past M7 at the adjacent bus instead.
         vdd_rise, vss_track = right_top
         rhs = {'VDD': (*lhs['VDD'][:2], (vc, 600., vc + vdd_rise, 6)),
                'VSS': ((ga, 1000., ga - 1400., 6), lhs['VSS'][1], (gc, 1600., vss_track, 6))}
-        halves.append(('right', bank['array_origin_nm'][0], right, rhs))
+        halves.append(('right', _right_origin(bank), right, rhs))
+    if not halves:
+        raise ValueError('An unsplit bank needs right-half peripheral bus offsets')
     joins = []
     for side, origin, spines, sites in halves:
+        columns = range(0, spans[side], MESH_PITCH)
         for net, tracks in sites.items():
             k = NET_LAYER[net]
             half = STRAP[k] / 2
@@ -506,6 +517,23 @@ def _peripheral_supply_buses(g: Grid, bank: dict, left: dict[str, tuple], right:
     return joins
 
 
+def _right_origin(bm: dict) -> float:
+    """The right half's first data column (V2.3.2: past the tracking column and its separation slot)."""
+    return bm.get('right_data_origin_nm', bm['array_origin_nm'][0])
+
+
+def _spans(bm: dict) -> list[tuple[str, float, int]]:
+    """(side, first data column x, columns) per array span: both halves of a
+    column-split bank, or the one span right of an unsplit bank's left-edge
+    decoder ('right', V2.3.2). Banks without `array_spans_nm` are split."""
+    spans = bm.get('array_spans_nm')
+    if spans is None:
+        return [('left', 0., bm['cols'] // 2), ('right', _right_origin(bm), bm['cols'] // 2)]
+    if len(spans) not in (1, 2):
+        raise ValueError(f'Unexpected array spans {spans}')
+    return [(('left', 'right')[i + 2 - len(spans)], float(x), int(n)) for i, (x, n) in enumerate(spans)]
+
+
 def add_grid(b, bm: dict, left_trunks: dict, root: dict, macro_box: tuple, frame_box: tuple,
              controller_identity: str | None = None) -> dict:
     """Draw the supply grid; returns a report of straps, stacks and skipped sites."""
@@ -515,10 +543,19 @@ def add_grid(b, bm: dict, left_trunks: dict, root: dict, macro_box: tuple, frame
     core = bm['core_geometry']
     nc = bm['cols'] // 2
     W = bm['core_pitch_nm']['column']
-    core_y0, core_y1 = array_y - 460., array_y - 460. + core['height_nm']
-    # Core supply trunks in each half's empty column slot (compact_array.VSS/VDD_TRUNK).
-    core_trunks = {'left': {'VSS': nc * W + 300., 'VDD': nc * W + 800.},
-                   'right': {'VSS': cx + nc * W + 300., 'VDD': cx + nc * W + 800.}}
+    # core_y0: the bottom well strap's lower edge; the RWL load row lies below
+    # it (V2.3.2), so the trunks span core_bottom .. core_y1.
+    core_y0 = array_y - 460.
+    core_bottom = core.get('origin_y_nm', core_y0)
+    core_y1 = core_bottom + core['height_nm']
+    rx0 = _right_origin(bm)
+    spans = _spans(bm)
+    nr = spans[-1][2]                        # right (or only) span's columns
+    # Core supply trunks in each half's empty column slot (compact_array.VSS/VDD_TRUNK);
+    # an unsplit bank's supply column takes the left core's place (compact_bank.SUPPLY_COLUMN).
+    core_trunks = {'left': ({'VSS': nc * W + 300., 'VDD': nc * W + 800.} if len(spans) == 2
+                            else dict(left_trunks)),
+                   'right': {'VSS': rx0 + nr * W + 300., 'VDD': rx0 + nr * W + 800.}}
     report = g.report
 
     # Vertical straps. Right: VSS on M9 centred on the right core's VSS trunk,
@@ -587,10 +624,10 @@ def add_grid(b, bm: dict, left_trunks: dict, root: dict, macro_box: tuple, frame
     join('VSS', root['VSS'], y_bottom + 300. + STEP / 2, y_top - 300., 6, right['VSS'][1], 'right root VSS',
          x_right)
     # Core M4 trunks in both halves.
-    join('VSS', core_trunks['right']['VSS'], core_y0 + 300., core_y1 - 300., 4, right['VSS'][1], 'right core VSS')
-    join('VDD', rv, core_y0 + 300. + STEP / 2, core_y1 - 300., 4, right['VDD'][0], 'right core VDD')
-    join('VSS', core_trunks['left']['VSS'], core_y0 + 300., core_y1 - 300., 4, left['VSS'][1], 'left core VSS')
-    join('VDD', core_trunks['left']['VDD'], core_y0 + 300. + STEP / 2, core_y1 - 300., 4, left['VDD'][1],
+    join('VSS', core_trunks['right']['VSS'], core_bottom + 300., core_y1 - 300., 4, right['VSS'][1], 'right core VSS')
+    join('VDD', rv, core_bottom + 300. + STEP / 2, core_y1 - 300., 4, right['VDD'][0], 'right core VDD')
+    join('VSS', core_trunks['left']['VSS'], core_bottom + 300., core_y1 - 300., 4, left['VSS'][1], 'left core VSS')
+    join('VDD', core_trunks['left']['VDD'], core_bottom + 300. + STEP / 2, core_y1 - 300., 4, left['VDD'][1],
          'left core VDD')
     # Decoder M2 supply spines (compact_decoder: x = 50/200 from the decoder
     # origin) tie to the left core's M4 trunks in the M3 gaps between rows.
@@ -668,7 +705,7 @@ def add_grid(b, bm: dict, left_trunks: dict, root: dict, macro_box: tuple, frame
     if cx - fx1 >= 2000.:
         for net, (x0, x1) in {'VDD': (fx1 + 210., fx1 + 690.), 'VSS': (fx1 + 960., fx1 + 1440.)}.items():
             for k in range(200):
-                y_hi = round((core_y0 - 300. - 100. * k) / 5) * 5.
+                y_hi = round((core_bottom - 300. - 100. * k) / 5) * 5.
                 if y_hi >= fy0 + 2000. and g.strap(net, x0, y_bottom, x1, y_hi, 'm3', space=GAP_SPACE):
                     gap[net] = (x0 + x1) / 2
                     report.setdefault('pins', []).append(dict(net=net, side='bottom', x_nm=(x0 + x1) / 2,
@@ -737,7 +774,7 @@ def add_grid(b, bm: dict, left_trunks: dict, root: dict, macro_box: tuple, frame
     # Left M6 trunks below the core.
     for net in ('VDD', 'VSS'):
         lx = left_trunks[net]
-        join(net, lx, y_bottom + 300. + (STEP / 2 if net == 'VDD' else 0.), core_y0 - 300., 6, left[net][1],
+        join(net, lx, y_bottom + 300. + (STEP / 2 if net == 'VDD' else 0.), core_bottom - 300., 6, left[net][1],
              f'left trunk {net}')
     report['array_mesh'] = array_mesh(g, bm, core_y0, top_y['VSS'], left['VSS'])
     report['array_vdd_straps'] = array_vdd_straps(g, bm, core_y0, left['VDD'], right['VDD'])
@@ -801,8 +838,8 @@ def control_bar_straps(g: Grid, bm: dict) -> list[dict]:
     out = []
     for net in CONTROL_STRAP['nets']:
         for y in bm['control_bars_nm'][net]:
-            for side, origin in (('left', 0.), ('right', bm['array_origin_nm'][0])):
-                span = origin + bm['cols'] // 2 * pitch
+            for side, origin, ncols in _spans(bm):
+                span = origin + ncols * pitch
                 bars = g.local('m4', origin - 1000., y - 70., span + 2000., y + 70.)
                 bars = [q.bbox() for q in bars.each() if q.bbox().width() * nm > 10 * pitch
                         and abs((q.bbox().top + q.bbox().bottom) / 2 * nm - y) < 100.]
@@ -844,7 +881,7 @@ def control_bar_straps(g: Grid, bm: dict) -> list[dict]:
                 # stack's own pad checks keep the M5 spacing.
                 scan = [k * 62.5 for k in range(int(300 / 62.5), int((2 * pitch - 300) / 62.5) + 1)]
                 offsets = list(CONTROL_STRAP['offsets']) + [dx for dx in scan if dx not in CONTROL_STRAP['offsets']]
-                slots = [c for c in range(0, bm['cols'] // 2, 2)
+                slots = [c for c in range(0, ncols, 2)
                          if x0 + half <= origin + c * pitch + CONTROL_STRAP['offsets'][0] <= x1 - half]
                 skipped = []
                 for c in slots:
@@ -1010,14 +1047,16 @@ def write_vss_bus(g: Grid, bm: dict, rails: list[float], left: dict, right: dict
     width = WRITE_BUS['width']
     half = width / 2
     joins = []
-    if bm['cols'] // 2 < WRITE_BUS['tap_columns']:
+    spans = _spans(bm)
+    if min(n for _, _, n in spans) < WRITE_BUS['tap_columns']:
         # Halves narrower than one tap group (4-column arrays) have one-slot
         # bars: their trunk-end feed and the slot's own multi-cut rails are kept.
         return [dict(side=side, skipped='half narrower than one tap group; trunk-end feed kept')
-                for side in ('left', 'right')]
-    for side, origin, spines in (('left', 0., left), ('right', bm['array_origin_nm'][0], right)):
+                for side, _, _ in spans]
+    for side, origin, ncols in spans:
+        spines = left if side == 'left' else right
         x0, x1 = sorted((origin + 400., sum(spines['VSS']) / 2))
-        cols = [c for c in range(0, bm['cols'] // 2, WRITE_BUS['tap_columns'])
+        cols = [c for c in range(0, ncols, WRITE_BUS['tap_columns'])
                 if x0 + 400. <= origin + WRITE_BUS['first_x'] + c * pitch <= x1 - 400.]
         if not cols:
             raise ValueError(f'{side} write VSS bus has no tap column')
@@ -1025,7 +1064,7 @@ def write_vss_bus(g: Grid, bm: dict, rails: list[float], left: dict, right: dict
         # in-slot positions clear of the M5 risers (562.5 / 1687.5 nm).
         sites = {c: [x for x in (origin + c * pitch + slot * 2 * pitch + dx
                                  for slot in range(WRITE_BUS['tap_columns'] // 2) for dx in WRITE_BUS['offsets'])
-                     if x0 + 400. <= x <= x1 - 400. and x < origin + bm['cols'] // 2 * pitch]
+                     if x0 + 400. <= x <= x1 - 400. and x < origin + ncols * pitch]
                  for c in cols}
         # A narrow half (at most `narrow_sites` tap groups: the 36-column class
         # probes) takes the height with the most clear sites and accepts a
@@ -1108,20 +1147,20 @@ def array_mesh(g: Grid, bm: dict, core_y0: float, top_vss_y: float, left_vss: tu
     crossings and has no stack of its own.
     """
     cx, array_y = bm['array_origin_nm']
-    rows, nc = bm['rows'], bm['cols'] // 2
+    rows = bm['rows']
     W, H = bm['core_pitch_nm']['column'], bm['core_pitch_nm']['row']
     yt = array_y + rows * H
-    # compact_array.make_core VSS M3 rails: each well-strap row's rail 165 nm below
-    # its top edge, every array row edge, and both edges of the RWL load row.
-    rails = ([core_y0 + 295.] + [array_y + k * H for k in range(rows + 1)]
-             + [yt + 295., yt + 460., yt + 460. + H])
+    # compact_array.make_core VSS M3 rails: each well-strap row's rail 165 nm
+    # below its top edge and every array row edge. The RWL load row below the
+    # bottom strap keeps its trunk feed: its M4 fold-back runs under the mesh.
+    rails = [core_y0 + 295.] + [array_y + k * H for k in range(rows + 1)] + [yt + 295.]
     out = dict(pitch_columns=MESH_PITCH, straps=0, via3=0, m7_stacks=0, m9_joins=0, skipped={})
     counted = dict(g.report['stacks'])      # mesh stacks are reported under array_mesh only
 
     def skip(what):
         out['skipped'][what] = out['skipped'].get(what, 0) + 1
 
-    for side, x0 in (('left', 0.), ('right', cx)):
+    for side, x0, nc in _spans(bm):
         for c in range(1, nc, MESH_PITCH):
             # Column centre on the 5 nm grid that stack() snaps to.
             x = (x0 + c * W + W / 2) // 5 * 5.
@@ -1172,17 +1211,18 @@ def array_vdd_straps(g: Grid, bm: dict, core_y0: float, left_vdd: tuple, right_v
     the right half's M7 top pin leave no stack site there. A half narrower
     than one stack pitch (4-column arrays) gets no strap.
     """
-    cx, _ = bm['array_origin_nm']
-    nc = bm['cols'] // 2
     W = bm['core_pitch_nm']['column']
-    y = core_y0 + 115.          # M3 pad top >= 72.5 nm below the strap row's VSS M3 rail (core_y0 + 260)
+    # Between the load row's top-edge VSS M3 rail (core_y0 +- 35) and the
+    # strap row's own (core_y0 + 260): a horizontal M3 pad keeps 77.5 nm to both.
+    y = core_y0 + 147.5
     half = STRAP[8] / 2
     out = dict(straps=0, stacks=0, skipped={})
 
     def skip(what):
         out['skipped'][what] = out['skipped'].get(what, 0) + 1
 
-    for side, x0, x_end in (('left', 0., left_vdd[1]), ('right', cx, right_vdd[1])):
+    for side, x0, nc in _spans(bm):
+        x_end = (left_vdd if side == 'left' else right_vdd)[1]
         # compact_core X_VDD: the column centre +- 92.5 nm in both mirrorings.
         centres = [x0 + c * W + W / 2 for c in range(MESH_PITCH - 1, nc, MESH_PITCH)]
         if not centres:
@@ -1195,7 +1235,8 @@ def array_vdd_straps(g: Grid, bm: dict, core_y0: float, left_vdd: tuple, right_v
             continue
         out['straps'] += 1
         for x in centres:
-            if g.stack('VDD', x + 92.5, y, 2, 8, shift=(4, -20.)) or g.stack('VDD', x - 92.5, y, 2, 8, shift=(4, 20.)):
+            if (g.stack('VDD', x + 92.5, y, 2, 8, shift=(4, -20.), pads={3: (140, 70)})
+                    or g.stack('VDD', x - 92.5, y, 2, 8, shift=(4, 20.), pads={3: (140, 70)})):
                 out['stacks'] += 1
             else:
                 skip(f'{side} stack')

@@ -41,7 +41,7 @@
       "self_timed": {
         "setup_stages": 56,
         "replica": {
-          "K": 1,
+          "K": 2,
           "N": 1
         },
         "write_completion_stages": 8
@@ -363,11 +363,7 @@
       "enable_off_stages": 8,
       "read_completion_stages": 8,
       "write_completion_stages": 4,
-      "restore_stages": 6,
-      "replica": {
-        "K": 2,
-        "N": 1
-      }
+      "restore_stages": 6
     },
     {
       "max_rows": 128,
@@ -380,11 +376,7 @@
       "enable_off_stages": 8,
       "read_completion_stages": 8,
       "write_completion_stages": 4,
-      "restore_stages": 6,
-      "replica": {
-        "K": 2,
-        "N": 1
-      }
+      "restore_stages": 6
     },
     {
       "max_rows": 128,
@@ -398,10 +390,6 @@
       "precharge_off_stages": 6,
       "isolation_stages": 6,
       "write_drive_stages": 6,
-      "replica": {
-        "K": 2,
-        "N": 1
-      },
       "cell_overrides": {
         "SRAM_10T_CELL": {
           "setup_stages": 58
@@ -472,10 +460,6 @@
       "restore_stages": 16,
       "wordline_off_stages": 22,
       "enable_off_stages": 22,
-      "replica": {
-        "K": 2,
-        "N": 1
-      },
       "cell_overrides": {
         "SRAM_10T_CELL": {
           "setup_stages": 74,
@@ -484,11 +468,7 @@
           "write_drive_stages": 44,
           "read_completion_stages": 12,
           "write_completion_stages": 30,
-          "enable_off_stages": 44,
-          "replica": {
-            "K": 1,
-            "N": 1
-          }
+          "enable_off_stages": 44
         }
       }
     },

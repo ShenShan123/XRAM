@@ -1,11 +1,16 @@
-"""TIME_CONTROL below the shared decoder of a compact column-split bank.
+"""TIME_CONTROL below the shared decoder of a compact bank.
+
+The bank is column-split around a centre decoder when 64 <= rows <= cols
+and keeps one column span right of a left-edge decoder otherwise (V2.3.2,
+`column_split`); the controller sits below the decoder in both.
 
 Data registers stay under their own half-arrays with their bottom edges
 aligned to the controller; by default they abut the write band on its VSS
 rail. Large controllers use spare lower decoder rows, widened by a decoder
 left pad rather than a gap beside the decoder; generate() picks the register
-gap and pad with the smallest estimated macro area. The replica wordline
-driver uses the decoder's empty top-band upper row when it fits.
+gap and pad with the smallest estimated macro area. The replica (tracking)
+wordline driver sits below the decoder beside the right core, at the RWL
+load row next to the IO (V2.3.2), and takes wl_en from the decoder's bottom band.
 The bank uses M1-M6; controller routing and macro input escapes reach M10.
 """
 from __future__ import annotations
@@ -21,12 +26,14 @@ from .dense_aux import make_aux
 from .dense_slots import make_register_latch_slot
 from .compact_slots import GEOMETRY, WIDTH as SLOT_W
 from .compact_bank import build as build_bank, excluded_instances
+from .compact_array import FOLD_TRUNK_CLEAR
 from .lib import Builder, new_layout, pya, u
 from .time_control import make_control, units, centre_lanes_used, _centre_policy, _area_frame, SLICE_CAP
 from . import macro_control
 from .macro_control import Planner, bank_conductor, snap, GRID
 from .power_grid import add_grid
 from .router import RoutingError
+from sram_compiler.interconnect import column_split
 
 MIN_COLUMN_FRAME = 20600.          # smallest routed controller frame; larger sources use the fit search
 OVERLAP_MIN_FRAME = 24500.         # ... for overlapped-recovery controllers: their ~215 band units at
@@ -144,75 +151,171 @@ def _fits(tc: Component, width: float, band: tuple[float, float], compact_regist
         return False
 
 
-def _decoder_rwl(ly: pya.Layout, P: Planner, bank: Builder, bm: dict, deck: Union[str, Path]):
-    """Replica wordline driver in the upper gate row of the decoder's top band.
+RWL_RIGHT_GAP = 100.               # tracking-row driver clearance before the decoder gap
 
-    The driver uses the decoder's own wordline-driver gates, mirrored like
-    the decoder's upper rows, so it shares the band's M1 rails and well.
-    It sits at the lane origin of the decoder's empty left region; wl_en
-    comes from the decoder's top-edge M2 line and RWL drops onto the M6
-    replica wordline crossing above. Returns (view, origin, pins), or None
-    when that row or a connection corridor is occupied.
+
+def _bottom_rwl_x(bm: dict, width_nm: float) -> float:
+    """Left edge of the tracking-row driver, right-aligned before the right core
+    (outside the controller frame, which ends 2250 nm left of the core)."""
+    return bm['array_origin_nm'][0] - 225. - RWL_RIGHT_GAP - width_nm
+
+
+def _bottom_rwl(ly: pya.Layout, P: Planner, bank: Builder, bm: dict, deck: Union[str, Path], shift: float = 0.):
+    """Tracking (replica) wordline driver below the decoder, beside the right core.
+
+    Mirrored, so its VDD rail lies on the bank's decoder VDD bar (core origin
+    - 600 nm) and its VSS rail, on top, drops on M2 to the VSS bar (- 300 nm).
+    A ties to VDD; B rises on M3 to the decoder's bottom-band wl_en M2 line;
+    Z rises on M3 to the RWL M6 crossing at the load row. B's M3 jogs below
+    the decoder to the nearest x where its riser clears the decoder metal.
+    Returns (view, origin, pins), origin being the mirrored placement point (x, top).
+    ``shift`` moves it left (V2.3.2 T1: the tracking-wordline gate takes its place).
     """
     rwl_v = make_aux(ly, read_component(deck, 'XRWL'), False, compact=True)
-    dx, _, right, top = bm['decoder_bbox_nm']
-    x = dx + FRAME_X + 300.
-    pins = {n: (x + px, top - py, l) for n, (px, py, l) in rwl_v.pins.items()}
-    spine_x, spine_y = bm['wl_en_spine_nm']
+    dx, ay, dright, dtop = bm['decoder_bbox_nm']
+    cy = bm['core_geometry']['origin_y_nm']
+    vdd_y, vss_y = cy - 600., cy - 300.
+    top = vdd_y + rwl_v.pins['VDD'][1]
+    line_y = ay + 105.                       # compact_decoder wlen_y(0, False)
     rwl_y = bm['rwl_pin_nm'][1]
-    if abs(spine_y - (top - 105.)) > 1e-6 or not top < rwl_y:
-        return None
-    def shapes(layer: str, box: pya.Box) -> pya.Region:
-        return (pya.Region(bank.cell.begin_shapes_rec_overlapping(bank.li(layer), box)) & pya.Region(box)).merged()
+    if top > ay - 100. or not top - rwl_v.height_nm < rwl_y < top:
+        raise ValueError('Tracking-row driver does not fit below the decoder at the RWL row')
+
+    def shapes(layer: str, b_: pya.Box) -> pya.Region:
+        return (pya.Region(bank.cell.begin_shapes_rec_overlapping(bank.li(layer), b_)) & pya.Region(b_)).merged()
+
     def box(x0: float, y0: float, x1: float, y1: float) -> pya.Box:
         return pya.Box(u(min(x0, x1)), u(min(y0, y1)), u(max(x0, x1)), u(max(y0, y1)))
-    # The gate row itself, with active/poly/contact spacing and M2/M3 room
-    # (the decoder's M2 supply spines end 100 nm left of the lane origin).
-    row = box(x - 100., top - 1365., x + rwl_v.width_nm + 300., top)
-    if any(not shapes(layer, row).is_empty() for layer in ('active', 'poly', 'cont', 'm2', 'm3', 'm4')):
-        return None
-    bx, by, bl = pins['B']; ax, ay, al = pins['A']; zx, zy, zl = pins['Z']
-    if (al, bl, zl) != ('m3', 'm3', 'm3') or not bx < spine_x - 70.:
-        return None
-    # wl_en: the top-edge M2 line continues left to the driver's B riser.
-    line = shapes('m2', box(bx - 175., spine_y - 105., spine_x - 70., spine_y + 105.))
-    own = line.interacting(pya.Region(box(spine_x - 87.5, spine_y - 2.5, spine_x - 82.5, spine_y + 2.5)))
-    if not (line - own).is_empty() or shapes('m3', box(bx - 105., by, bx + 105., spine_y + 140.)).count() > 0:
-        return None
-    # RWL: M3 up to the replica wordline height, then onto its M6 crossing.
-    if (not shapes('m3', box(zx - 105., zy, zx + 105., rwl_y + 140.)).is_empty()
-            or any(not shapes(layer, box(zx - 215., rwl_y - 215., zx + 215., rwl_y + 215.)).is_empty()
-                   for layer in ('m4', 'm5'))):
-        return None
-    try:
-        bank_conductor(bank.cell, 'm6', zx, rwl_y)
-    except ValueError:
-        return None
+    x = _bottom_rwl_x(bm, rwl_v.width_nm) - shift
+    pins = {n: (x + px, top - py, l) for n, (px, py, l) in rwl_v.pins.items()}
+    bx, by, _ = pins['B']
+    jog_y = ay - 120.                        # M3 jog below the decoder's bottom-edge risers
+
+    def clear_riser(xr: float) -> bool:
+        # The via2 needs the line around it, 35 nm beyond each side along it.
+        span = box(xr - 67.5, line_y - 32.5, xr + 67.5, line_y + 32.5)
+        line = shapes('m2', span)
+        # M3 keeps 70 nm and the via2 85 nm (Via2.2) from the decoder's own risers.
+        return (line.count() == 1 and (pya.Region(span) - line).is_empty()
+                and shapes('m3', box(xr - 125., jog_y - 70., xr + 125., line_y + 105.)).is_empty()
+                and shapes('v2', box(xr - 120., line_y - 120., xr + 120., line_y + 120.)).is_empty()
+                and shapes('m2', box(xr - 105., line_y + 37.5, xr + 105., line_y + 105.)).is_empty()
+                and shapes('m2', box(xr - 105., line_y - 105., xr + 105., line_y - 37.5)).is_empty())
+    # Nearest clear site first; the T1 shift can put B left of a narrow bottom-band line.
+    xr = next((c for c in (bx + sign * 5. * k for k in range(4000) for sign in (-1, 1)) if clear_riser(c)), None)
+    if xr is None or not shapes('m3', box(min(bx, xr) - 105., jog_y - 70., max(bx, xr) + 105., jog_y + 70.)).is_empty():
+        raise ValueError('No clear wl_en riser for the tracking-row driver below the decoder')
     b = P.b
     b.place(rwl_v.builder, x, top, my=True)
-    P.wire('wl_en', 'm3', [(bx, by), (bx, spine_y)])
-    P.rect('v2', bx - 35., spine_y - 35., bx + 35., spine_y + 35.)
-    P.rect('m3', bx - 35., spine_y - 70., bx + 35., spine_y + 70.)
-    # The line's end encloses the via2 by 35 nm on both sides along it.
-    P.wire('wl_en', 'm2', [(bx - 35., spine_y), (spine_x - 70., spine_y)])
-    P.wire('RWL', 'm3', [(zx, zy), (zx, rwl_y)]); P.stack('RWL', zx, rwl_y, 3, 6)
-    # A is tied high on the driver's own VDD rail, as the decoder ties inputs.
-    vx, vy, vl = pins['VDD']
-    P.wire('VDD', 'm3', [(ax, ay), (ax, vy)]); P.stack('VDD', ax, vy, 1, 3)
+    # B: wl_en from the bottom band's M2 line (near end), on M3 with a jog below the decoder.
+    P.wire('wl_en', 'm3', [(bx, by), (bx, jog_y), (xr, jog_y), (xr, line_y)])
+    P.rect('v2', xr - 32.5, line_y - 32.5, xr + 32.5, line_y + 32.5)
+    P.rect('m3', xr - 35., line_y - 70., xr + 35., line_y + 70.)
+    # Z: up to the RWL crossing (T1: in the bottom strap row, above the fold tracks).
+    zx, zy, _ = pins['Z']
+    t1 = bm.get('tracking_wordline_nm')
+    cross_y = t1['crossing_y'] if t1 else rwl_y
+    P.wire('RWL', 'm3', [(zx, zy), (zx, cross_y)]); P.stack('RWL', zx, cross_y, 3, 6)
+    if not bm['column_split']:
+        # Unsplit bank: no left load row to cross to; M6 to the tracking column's RWL lift.
+        P.wire('RWL', 'm6', [(zx, cross_y), (bm['rwl_pin_nm'][0], cross_y)])
+    # A tied high; the VDD rail joins the decoder VDD bar below.
+    ax, ay_, _ = pins['A']; vx, vy, _ = pins['VDD']
+    P.wire('VDD', 'm3', [(ax, ay_), (ax, vy)]); P.stack('VDD', ax, vy, 1, 4)
+    # VSS rail: extend left, drop on M2 to the VSS bar.
+    sx, sy, _ = pins['VSS']
+    tx = x - 230.
+    P.rect('m1', tx - 70., sy - 35., sx, sy + 35.)
+    P.stack('VSS', tx, sy, 1, 2)
+    P.wire('VSS', 'm2', [(tx, sy), (tx, vss_y)]); P.stack('VSS', tx, vss_y, 2, 4)
     return rwl_v, (x, top), pins
 
 
-def _rwl_room(bank: Builder, bm: dict) -> float:
-    """Free width of the decoder's top-band upper row from the lane origin."""
-    dx, _, right, top = bm['decoder_bbox_nm']
-    x = dx + FRAME_X + 300.
-    row = pya.Box(u(x - 100.), u(top - 1365.), u(right), u(top))
-    first = right
-    for layer in ('active', 'poly', 'cont', 'm2', 'm3', 'm4'):
-        hits = (pya.Region(bank.cell.begin_shapes_rec_overlapping(bank.li(layer), row)) & pya.Region(row)).merged()
-        if not hits.is_empty():
-            first = min(first, hits.bbox().left * bank.ly.dbu * 1000)
-    return first - x
+TWL_GAP = 400.                     # T1: the RWL driver's right edge before the gate's VSS drop (x - 230 nm)
+FOLD_DROP = 1745.                  # T1: right fold's M5 drop left of the right core: right of the controller
+                                   # channel's M5 stacks (cx - 2100), left of the trunks' M6 (cx - 150 - 300 i)
+FOLD_TAP_X = 3500.                 # T1: left fold's M7 tap, right of the frame's left edge. Beside the
+                                   # right-edge return pins (frame right - 2700) the 32x32 frame did not route.
+A_JOG = 300.                       # T1: gate input A's M3 jog left at the RWL height (clear of B's landing)
+
+
+def _bottom_twl(ly: pya.Layout, P: Planner, bank: Builder, bm: dict, v: CellView):
+    """V2.3.2 T1 tracking-wordline gate (XTWL_GATE) beside the right core, where
+    the RWL driver sat (the driver moves left, `_bottom_rwl(shift=...)`).
+
+    Same cell and mirroring as the RWL driver: VDD rail on the decoder VDD bar,
+    VSS rail dropping on M2 to the VSS bar (both rails extended left, outside
+    the cell). A takes the left fold (M6 along the RWL height from the left
+    core), B the right fold (M6 below the load row from the separation slot,
+    extended left to the fold's M5 drop outside the controller frame), and Z
+    feeds the riser over the M6 track along the right load row. Both folds
+    collapse into RWL for LVS, so the netlist's A/B order is free.
+    Returns (origin, pins, drop_x).
+    """
+    t1 = bm['tracking_wordline_nm']
+    dx, ay, _, _ = bm['decoder_bbox_nm']
+    cy = bm['core_geometry']['origin_y_nm']
+    vdd_y, vss_y = cy - 600., cy - 300.
+    top = vdd_y + v.pins['VDD'][1]
+    x = _bottom_rwl_x(bm, v.width_nm)
+    pins = {n: (x + px, top - py, l) for n, (px, py, l) in v.pins.items()}
+    (lx, ly_), (rx_, ry_), (gx, gy) = t1['fold_left'], t1['fold_right'], t1['gate_out']
+    if x - 300. < lx or top > ay - 100.:
+        raise ValueError('Tracking-wordline gate does not fit below the decoder')
+
+    def clear(layer: str, x0: float, y0: float, x1: float, y1: float) -> bool:
+        b_ = pya.Box(u(min(x0, x1)), u(min(y0, y1)), u(max(x0, x1)), u(max(y0, y1)))
+        return (pya.Region(bank.cell.begin_shapes_rec_overlapping(bank.li(layer), b_)) & pya.Region(b_)).is_empty()
+    for layer in ('m1', 'm2', 'm3', 'active', 'poly'):
+        if not clear(layer, x - 300., top - v.height_nm - 100., x + v.width_nm + 100., top + 100.):
+            raise ValueError(f'Tracking-wordline gate site overlaps bank {layer}')
+    P.b.place(v.builder, x, top, my=True)
+    # Rails: VDD and VSS extended left of the cell, each dropping onto its decoder bar.
+    tx = x - 230.
+    for net, rail_y, bar_y in (('VDD', pins['VDD'][1], vdd_y), ('VSS', pins['VSS'][1], vss_y)):
+        P.rect('m1', tx - 70., rail_y - 35., pins[net][0], rail_y + 35.)
+        if net == 'VDD':
+            P.stack('VDD', tx, rail_y, 1, 4)
+        else:
+            P.stack('VSS', tx, rail_y, 1, 2)
+            P.wire('VSS', 'm2', [(tx, rail_y), (tx, bar_y)]); P.stack('VSS', tx, bar_y, 2, 4)
+    # A: left fold, B: right fold, Z: riser feed. The decoder supply bars (M4 at
+    # core origin - 300/- 600) and the PRE bar below them leave M4 room for B's
+    # landing only just above the VSS bar, at the fold track's top edge; A's M3
+    # climbs to the RWL height and jogs left, clear of B's landing and of the
+    # cell's own M3 (pins and the inverter input sit lower).
+    (ax, ay_, _), (bx, by, _), (zx, zy, _) = pins['A'], pins['B'], pins['Z']
+    a_land = ax - A_JOG
+    P.wire('RWL', 'm3', [(ax, ay_), (ax, ly_), (a_land, ly_)]); P.stack('RWL', a_land, ly_, 3, 6)
+    # The left fold hops the left supply trunks on M7: their M6 drops from the
+    # periphery land on the core trunks at the load row's lower edge.
+    hop = max(t1['left_trunks_x']) + FOLD_TRUNK_CLEAR
+    P.stack('RWL', lx, ly_, 6, 7); P.wire('RWL', 'm7', [(lx, ly_), (hop, ly_)]); P.stack('RWL', hop, ly_, 6, 7)
+    P.wire('RWL', 'm6', [(hop, ly_), (a_land, ly_)])
+    # Cell M3 in macro coordinates (mirrored about its top); the wide drivers of
+    # the 512-column class run A's M3 as a bus under B's pin.
+    cell_m3 = pya.Region(v.builder.cell.begin_shapes_rec(v.builder.li('m3'))).transformed(
+        pya.Trans(pya.Trans.M0, u(x), u(top)))
+    def m3_clear(net_x: float, net_y: float, box: pya.Box) -> bool:
+        own = cell_m3.interacting(pya.Region(pya.Box(u(net_x) - 1, u(net_y) - 1, u(net_x) + 1, u(net_y) + 1)))
+        return (pya.Region(box).sized(u(70.)) & (cell_m3 - own)).is_empty()
+    b_land = vss_y + 285.
+    if not m3_clear(bx, by, pya.Box(u(bx - 35.), u(b_land - 70.), u(bx + 35.), u(b_land + 70.))):
+        # B's own pin, then M6 down to the fold track (clear of A's landing and of
+        # the RWL-height tracks, which end at A's landing and start at Z).
+        b_land = by
+    if b_land - 70. < vss_y + 70. + 140.:
+        raise ValueError('Tracking-wordline gate B landing does not fit above the decoder VSS bar')
+    if not m3_clear(ax, ay_, pya.Box(u(ax - 35.), u(min(ay_, ly_)), u(ax + 35.), u(max(ay_, ly_)))):
+        raise ValueError("Tracking-wordline gate A riser crosses the cell's other M3")
+    P.stack('RWL', bx, b_land, 3, 6)
+    if b_land - 72.5 > ry_ + 72.5:
+        P.wire('RWL', 'm6', [(bx, b_land), (bx, ry_)])
+    drop_x = rx_ - FOLD_DROP
+    P.wire('RWL', 'm6', [(min(bx, drop_x), ry_), (rx_, ry_)]); P.stack('RWL', drop_x, ry_, 5, 6)
+    P.wire(t1['riser_net'], 'm3', [(zx, zy), (zx, gy)]); P.stack(t1['riser_net'], zx, gy, 3, 6)
+    P.wire(t1['riser_net'], 'm6', [(zx, gy), (gx, gy)])
+    return (x, top), pins, drop_x
 
 
 def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str, Path],
@@ -248,12 +351,19 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     column_pitch = bm['core_pitch_nm']['column']
     split = bm.get('split')
     if (set(bm.get('excluded_instances', [])) != set(excluded_instances(source.instances))
-            or not split or split.get('axis') != 'columns' or 'controller_channel_nm' not in bm):
-        raise ValueError('Controller integration requires a compact column-split bank with a controller channel')
+            or not split or split.get('axis') not in ('columns', 'none') or 'controller_channel_nm' not in bm):
+        raise ValueError('Controller integration requires a compact bank with a controller channel')
+    # V2.3.2: one floorplan rule for netlist and layout (64 <= rows <= cols splits).
+    halves = column_split(rows, cols)
+    if bm.get('column_split', True) != halves or (split['axis'] == 'columns') != halves:
+        raise ValueError(f'Bank floorplan (split axis {split["axis"]}) disagrees with the column-split rule for '
+                         f'{rows}x{cols}')
     ly = new_layout(); b = Builder(ly, f'OPENYIELD_COMPACT_{rows}X{cols}'); P = Planner(b)
     bank = _imported(ly, bank_dir, bm); b.place(bank)
-    bp = bm['external_pins']; cx, cy = bm['array_origin_nm']
-    cy -= 460.                       # upper core origin (array origin minus its bottom strap)
+    bp = bm['external_pins']; cx, ay = bm['array_origin_nm']
+    cy = bm['core_geometry']['origin_y_nm']   # core origin: the RWL load row's lower edge (V2.3.2)
+    rdx = bm['right_data_origin_nm']          # right half's first data column, past the tracking slots
+    right_groups = groups // 2 if halves else groups   # word bits right of the decoder
     frame_x = bm['decoder_bbox_nm'][0] + FRAME_X
     endpoints = {}; links = []
     def endpoint(net, point, alias=None):
@@ -275,7 +385,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     clock_xs = []
     risers = []
     for pair in range(groups):
-        x = pair * pair_pitch if pair < groups // 2 else cx + (pair - groups // 2) * pair_pitch
+        x = pair * pair_pitch if pair < groups - right_groups else rdx + (pair - groups + right_groups) * pair_pitch
         b.place(rs.builder, x, reg_y)
         roles = {}
         # Word bit `pair`: its register (L) feeds both column buffers; its
@@ -331,7 +441,8 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
         left, right = bm['controller_channel_nm']
         if bm.get('left_supply_trunks_nm'):
             lx = bm['left_supply_trunks_nm'][net]
-            P.wire(net, 'm4', [(0., yy), (lx, yy)], 140.)
+            if halves:
+                P.wire(net, 'm4', [(0., yy), (lx, yy)], 140.)
             P.stack(net, lx, yy, 4, 6)
             top = min(y for n, y in bm['write_supplies'] if n == net)
             P.wire(net, 'm6', [(lx, yy), (lx, top)])
@@ -359,8 +470,11 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     channel_sites += [(net, supply_site, y) for net, y in bm['write_supplies']]
     channel_sites += [(net, supply_site, reg_y + y) for net, y in rs.supplies]
     channel_sites += [(net, supply_site, y) for net, ys in bm['supply_bars_nm'].items() for y in ys]
-    P.wire('clk_buf', 'm6', [(left, clock_y), (min(bm['control_trunks_nm'].values()) - 300., clock_y)])
-    channel_sites.append(('clk_buf', middle, clock_y))
+    # Unsplit: no register left of the controller; the clock M6 starts at the
+    # controller's clk_buf pin (its frame's right edge, as planned below).
+    clock_x0 = left if halves else frame_x + snap(min(bm['control_trunks_nm'].values()) - TRUNK_GAP - frame_x) - 100.
+    P.wire('clk_buf', 'm6', [(clock_x0, clock_y), (min(bm['control_trunks_nm'].values()) - 300., clock_y)])
+    channel_sites.append(('clk_buf', middle if halves else clock_x0, clock_y))
     channel_m6 = pya.Region(b.cell.begin_shapes_rec(ly.layer(21, 0))).merged()
     channel_sites = [(n, x, y) for n, x, y in channel_sites
                      if any(pg.inside(pya.Point(u(x), u(y))) for pg in channel_m6.each())]
@@ -390,6 +504,20 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     # The mux output returns straight at its track top. The bar returns
     # spread at RETURN_SPACE around it.
     mx, my, _ = bp['RBL_MUX']
+    # V2.3.2: the tracking pair sits beside the decoder, under the control
+    # bars that cross it toward the data pairs. Lift the mux output where
+    # its M3 track is clear of every bank M4/M5/M6 shape.
+    _, ty0, _, ty1 = bank_conductor(bank.cell, 'm3', mx, my)
+    def stack_clear(y: float) -> bool:
+        for layer, half in (('m4', 210.), ('m5', 215.), ('m6', 215.)):
+            probe = pya.Box(u(mx - half), u(y - half), u(mx + half), u(y + half))
+            if not (pya.Region(bank.cell.begin_shapes_rec_overlapping(bank.li(layer), probe)) & pya.Region(probe)).is_empty():
+                return False
+        return True
+    my = next((y for y in (my + 2.5 * k * sign for k in range(4000) for sign in (-1, 1))
+               if ty0 + 75. <= y <= ty1 - 75. and stack_clear(y)), None)
+    if my is None:
+        raise ValueError('RBL_MUX: no clear lift site on the tracking mux output')
     # Router accesses on M7 block a full RETURN_SPACE, so pins keep one grid
     # step more. The mux return jogs on M7 at the replica slot from its pin
     # height to the mux output, so the other returns keep clear of that span.
@@ -404,6 +532,14 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     spans.append((min(pin_y['rbl'], my), max(pin_y['rbl'], my)))
     for y, port in sorted((drives[far[p]], p) for p in far if p != 'rbl'):
         pin_y[port] = nearest(y, spans); spans.append((pin_y[port], pin_y[port]))
+    # V2.3.2 T3: each left bar's far end returns to the controller's left edge
+    # (per-half observation), at its own pin height there.
+    far_left = {f'{p}_left': n for p, n in far.items() if p != 'rbl' and f'{p}_left' in tc.ports}
+    if far_left and len(far_left) != 4:
+        raise ValueError(f'Per-half tracking needs all four left far-end ports, got {sorted(far_left)}')
+    spans_left = []
+    for y, port in sorted((drives[n], p) for p, n in far_left.items()):
+        pin_y[port] = nearest(y, spans_left); spans_left.append((pin_y[port], pin_y[port]))
     ys = sorted(list(drives.values()) + list(supply_y.values()))
     if any(b2 - a < DRIVE_SPACE for a, b2 in zip(ys, ys[1:])):
         raise ValueError(f'Centre drive pins closer than {DRIVE_SPACE} nm: {ys}')
@@ -437,9 +573,71 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
         neck = local(band_top) + 1000.
         lane_width = min(width, max(w for _, w, _ in lanes_abs[:used]) + 1000.)
         profile = [(0., neck, width), (neck, height, lane_width)]
-    # The replica wordline driver takes the decoder's top-band upper row
-    # before routing, so the router sees its metal.
-    inner_rwl = _decoder_rwl(ly, P, bank, bm, deck)
+    # The tracking-row driver goes in before routing, so the router sees its metal.
+    t1 = bm.get('tracking_wordline_nm')
+    twl_v = make_aux(ly, read_component(deck, 'XTWL_GATE'), False, compact=True) if t1 else None
+    rwl_v, (rpx, rpy), rp_ = _bottom_rwl(ly, P, bank, bm, deck, shift=twl_v.width_nm + 230. + TWL_GAP if t1 else 0.)
+    if rpy - rwl_v.height_nm < band_top:
+        raise ValueError('Tracking-row driver reaches into the controller cell band')
+    if t1:
+        # V2.3.2 T1: the gate beside the right core; the controller observes the
+        # right fold at a right-edge M7 pin (M5 drop outside the frame) and the
+        # left fold through an M7 tap from the top edge.
+        (tpx, tpy), tp_, drop_x = _bottom_twl(ly, P, bank, bm, twl_v)
+        if tpy - twl_v.height_nm < band_top:
+            raise ValueError('Tracking-wordline gate reaches into the controller cell band')
+        if drop_x - 72.5 - 140. < frame_x + width:
+            raise ValueError('Right fold drop falls inside the controller frame')
+        fold_y = t1['fold_right'][1]
+        pin_y['rwl_fold'] = nearest(hi_y, spans); spans.append((pin_y['rwl_fold'], pin_y['rwl_fold']))
+        _, dy0, _, dy1 = (drop_x - 212.5, pin_y['rwl_fold'] - 212.5, drop_x + 212.5, fold_y + 212.5)
+        drop_box = pya.Box(u(drop_x - 212.5), u(dy0), u(drop_x + 212.5), u(dy1))
+        if not (pya.Region(b.cell.begin_shapes_rec_overlapping(b.li('m5'), drop_box)) & pya.Region(drop_box)
+                - pya.Region(pya.Box(u(drop_x - 72.5), u(fold_y - 72.5), u(drop_x + 72.5), u(fold_y + 72.5)))).is_empty():
+            raise ValueError('Right fold drop crosses foreign M5')
+        P.wire('RWL', 'm5', [(drop_x, fold_y), (drop_x, pin_y['rwl_fold'])])
+        P.stack('RWL', drop_x, pin_y['rwl_fold'], 5, 7)
+        # On the left fold's own M6 span (it ends at A's landing; the gate output
+        # continues right on the same height from Z), on the router grid, at
+        # the frame's top-left: the top-right corner holds the rwl M8/M9 pin
+        # and the right-edge returns.
+        a_land = tp_['A'][0] - A_JOG
+        tap_x = frame_x + FOLD_TAP_X
+        if tap_x - 205. < frame_x or tap_x + 205. > a_land - 72.5 - 140. or tap_x < t1['fold_left'][0]:
+            raise ValueError('Left fold tap does not fit the fold track inside the controller frame')
+        fold_tap = (tap_x, t1['fold_left'][1])
+    # V2.3.2 T3 left returns, planned before routing (all metal they must clear
+    # is drawn by now). The four left bars continue on M4 past their far end to
+    # a return column left of column 0, the left half's mirror of the right
+    # returns' column past the last data pair: in the sense band the bitline
+    # drops and the output-latch risers leave no room for a stack inside the
+    # periphery. Each return climbs there on M5 to its pin height, then M7 runs
+    # over the left periphery to the controller's left edge (drawn in 6b).
+    left_returns = {}
+    if far_left:
+        m5_bank = pya.Region(bank.cell.begin_shapes_rec(bank.li('m5'))).merged()
+        first = (m5_bank & pya.Region(pya.Box(u(-1000.), u(0.), u(pair_pitch), u(cy)))).bbox().left * ly.dbu * 1000
+        columns = [first - 212.5 - 37.5 - 425. * k for k in range(4)]
+        m4_all = pya.Region(b.cell.begin_shapes_rec(b.li('m4'))).merged()
+        metal = pya.Region(b.cell.begin_shapes_rec(b.li('m5'))).merged()
+        for port, net in far_left.items():
+            ry = snap(local(pin_y[port])) + y0           # the planned pin height (plan())
+            ybar, xstart = min(((y, bank_conductor(bank.cell, 'm4', bm['controller_channel_nm'][0] - 300., y)[0])
+                                for y in bm['control_bars_nm'][net]), key=lambda t: t[1])
+            span = lambda xx: pya.Region(pya.Box(u(xx - 72.5), u(min(ry, ybar) - 72.5), u(xx + 72.5), u(max(ry, ybar) + 72.5)))
+            tx = next((c for c in columns if (metal & span(c).sized(u(140.))).is_empty()), None)
+            if tx is None:
+                raise ValueError(f'{port}: no clear M5 return column left of column 0')
+            # The bar extension must not crowd other M4 at its height.
+            ext = pya.Region(pya.Box(u(tx - 70.), u(ybar - 70.), u(xstart + 70.), u(ybar + 70.)))
+            own = m4_all.interacting(pya.Region(pya.Box(u(xstart + 35.) - 1, u(ybar) - 1, u(xstart + 35.) + 1, u(ybar) + 1)))
+            if not (ext.sized(u(140.)) & (m4_all - own)).is_empty():
+                raise ValueError(f'{port}: left bar extension crowds foreign M4')
+            metal = (metal + span(tx)).merged()
+            left_returns[port] = (tx, ybar, xstart)
+    # A wide driver (512-column class) extends over the frame's routing area
+    # above the cell band; its M4-M6 stacks are drawn before routing and are
+    # collected as router obstacles below.
     obstacles = []
     for layer in ROUTER_LAYERS:
         li = ly.layer(*{f'm{i}': (9 + 2 * i, 0) for i in range(4, 10)}[layer])
@@ -509,8 +707,8 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     def blocked(layer, x0, y0_, x1, y1_, half):
         obstacles.append((layer, min(x0, x1) - half - frame_x, min(y0_, y1_) - half - y0,
                           max(x0, x1) + half - frame_x, max(y0_, y1_) + half - y0, None))
-    # Replica wordline far end: the core's M4 riser at the RWL load row; M7
-    # over the upper array, M9 down over the decoder into the block's top.
+    # Tracking riser top (the active replica cells' wordline, in the top
+    # strap): M7 over the upper array, M9 down over the decoder into the block's top.
     rwl_tap = tuple(bm['rwl_tap_nm'])
     rwl_x = width - 1500.
     rwl_pin_y = edge_y['upper'] + y0
@@ -519,10 +717,17 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     rwl_drop = min(rwl_tap[1], bank.cell.dbbox().top * 1000 - macro_control.LANDING[9] / 2)
     blocked('m9', rwl_x + frame_x, rwl_pin_y, rwl_x + frame_x, rwl_drop, 402.5)
     blocked('m9', rwl_x + frame_x, rwl_drop, rwl_x + frame_x, rwl_drop, 482.5)
+    if t1:
+        # T1 left fold observation: M7 from a top-edge pin up to the fold's M6 track.
+        blocked('m7', fold_tap[0], rwl_pin_y, *fold_tap, 205.)
     def plan(h: float) -> dict:
         p = {n: (width - 100., snap(local(y)), 'm6') for n, y in drives.items()}
         p.update({n: (width - 300., snap(local(pin_y[n])), 'm7') for n in far})
+        p.update({n: (300., snap(local(pin_y[n])), 'm7') for n in far_left})
         p['rwl'] = (rwl_x, edge_y['upper'], 'm8')
+        if t1:
+            p['rwl_fold'] = (width - 300., snap(local(pin_y['rwl_fold'])), 'm7')
+            p['rwl_fold_left'] = (fold_tap[0] - frame_x, edge_y['upper'], 'm7')
         p.update({n: (width - 100., snap(local(y)), 'm6') for n, y in supply_y.items()})
         for net, points in decoder_nets.items():
             p[net] = [(riser(half, x, y)[0][0] - frame_x, edge_y[half], 'm5') for half, x, y in points]
@@ -562,7 +767,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     if abs(y - clock_y) > GRID / 2: raise ValueError('Register clock pin is off its bar')
     left = bm['controller_channel_nm'][0]
     right = min(ctl.values()) - 300.
-    for tx, end in ((left, min(clock_xs)), (right, max(clock_xs))):
+    for tx, end in ((left, min(clock_xs)), (right, max(clock_xs)))[0 if halves else 1:]:
         P.stack('clk_buf', tx, clock_y, 4, 6)
         P.wire('clk_buf', 'm4', [(tx, clock_y), (end, clock_y)], 140.)
     endpoint('clk_buf', (x, y, 'm6')); endpoint('clk_buf', (clock_xs[0], clock_y, 'm4'))
@@ -588,7 +793,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     # 6. Far-end returns: each bar's right end continues to a stack beside the
     #    VDD trunk, then M7 back; the mux output returns from the replica slot.
     tap = trunks['VDD'] - 300.
-    replica_left = cx + (groups // 2) * pair_pitch
+    replica_left = rdx + (right_groups - 1) * pair_pitch     # search the last data pair and beyond
     bars = {}
     for port, net in far.items():
         x, ry, _ = cp[port]
@@ -598,7 +803,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
             endpoint('RETURN_rbl', (x, ry, 'm7'), net); endpoint('RETURN_rbl', (mx, my, 'm3'), net)
             links.append(dict(controller_port=port, bank_net=net, route='replica mux output + M7', y_nm=ry))
             continue
-        # The bar of this net that reaches farthest right (into the replica slot).
+        # The bar of this net that reaches farthest right (its far end).
         ybar, xend = max(((y, bank_conductor(bank.cell, 'm4', ctl[net], y)[2]) for y in bm['control_bars_nm'][net]),
                          key=lambda t: t[1])
         bars[port] = (xend, ybar)
@@ -613,7 +818,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
         tx = next((tap - GRID * k for k in range(int((tap - replica_left) // GRID) + 1)
                    if clear_return(tap - GRID * k)), None)
         if tx is None:
-            raise ValueError(f'{port}: no clear M5 return column in the replica slot')
+            raise ValueError(f'{port}: no clear M5 return column right of the last data pair')
         # Bars may sit closer than an M7 pad pitch (400 + 400 nm), so each
         # return climbs on M5 to its own pin height before lifting to M7.
         P.wire(net, 'm4', [(xend - 70, ybar), (tx, ybar)], 140.)
@@ -624,61 +829,69 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
         P.wire('RETURN_' + port, 'm7', [(x, ry), (tx, ry)])
         endpoint('RETURN_' + port, (x, ry, 'm7'), net); endpoint('RETURN_' + port, (xend - 100, ybar, 'm4'), net)
         links.append(dict(controller_port=port, bank_net=net, route='M4 bar end + M7', y_nm=ry))
+    # 6b. T3 left returns (planned before routing, `left_returns`).
+    for port, net in far_left.items():
+        x, ry, _ = cp[port]
+        tx, ybar, xstart = left_returns[port]
+        if abs(ry - (snap(local(pin_y[port])) + y0)) > 1.:
+            raise ValueError(f'{port}: left return pin moved off its planned height')
+        P.wire(net, 'm4', [(tx, ybar), (xstart + 70., ybar)], 140.)
+        if ry != ybar:
+            P.stack(net, tx, ybar, 4, 5); P.wire(net, 'm5', [(tx, ybar), (tx, ry)]); P.stack(net, tx, ry, 5, 7)
+        else:
+            P.stack(net, tx, ybar, 4, 7)
+        P.wire('RETURN_' + port, 'm7', [(tx, ry), (x, ry)])
+        endpoint('RETURN_' + port, (x, ry, 'm7'), net); endpoint('RETURN_' + port, (xstart + 35., ybar, 'm4'), net)
+        links.append(dict(controller_port=port, bank_net=net, y_nm=ry,
+                          route='left bar end (M4, extended past column 0) + M5 climb + M7'))
     # 7. Replica wordline return.
-    bank_conductor(bank.cell, 'm4', *rwl_tap)
+    riser_layer = 5 if t1 else 4                 # T1: the gate's own net, an M5 riser
+    bank_conductor(bank.cell, f'm{riser_layer}', *rwl_tap)
     x, ry, _ = cp['rwl']
-    P.stack('RWL', *rwl_tap, 4, 7)
+    riser = t1['riser_net'] if t1 else 'RWL'
+    P.stack(riser, *rwl_tap, riser_layer, 7)
     P.wire('RETURN_rwl', 'm7', [rwl_tap, (x, rwl_tap[1])] + ([(x, rwl_drop)] if rwl_drop != rwl_tap[1] else []))
-    P.stack('RWL', x, rwl_drop, 7, 9); P.wire('RETURN_rwl', 'm9', [(x, rwl_drop), (x, ry)]); P.stack('RWL', x, ry, 8, 9)
-    endpoint('RETURN_rwl', (x, ry, 'm8'), 'RWL'); endpoint('RETURN_rwl', (*rwl_tap, 'm4'), 'RWL')
-    links.append(dict(controller_port='rwl', bank_net='RWL', route='M7 above the array + M9 over the decoder'))
+    P.stack(riser, x, rwl_drop, 7, 9); P.wire('RETURN_rwl', 'm9', [(x, rwl_drop), (x, ry)]); P.stack(riser, x, ry, 8, 9)
+    endpoint('RETURN_rwl', (x, ry, 'm8'), riser); endpoint('RETURN_rwl', (*rwl_tap, f'm{riser_layer}'), riser)
+    links.append(dict(controller_port='rwl', bank_net=riser, route='tracking riser top: M7 above the array + M9 over the decoder'))
 
-    # 8. Replica wordline driver inside the decoder's top band (or, without
-    #    room there, on the upper decoder).
+    # 7b. T1 fold observations: the right fold's drop on M7 to its right-edge pin,
+    #     the left fold's M7 tap down to its top-edge pin.
+    if t1:
+        x, py, _ = cp['rwl_fold']
+        P.wire('RETURN_rwl_fold', 'm7', [(x, py), (drop_x, py)])
+        endpoint('RETURN_rwl_fold', (x, py, 'm7'), 'RWL'); endpoint('RETURN_rwl_fold', (drop_x, t1['fold_right'][1], 'm6'), 'RWL')
+        links.append(dict(controller_port='rwl_fold', bank_net='RWL',
+                          route='right fold M6 + M5 drop outside the frame + M7 to the right edge', y_nm=py))
+        x, py, _ = cp['rwl_fold_left']
+        if abs(x - fold_tap[0]) > 1.:
+            raise ValueError('rwl_fold_left: tap pin moved off its track')
+        P.stack('RWL', *fold_tap, 6, 7); P.wire('RETURN_rwl_fold_left', 'm7', [(x, py), fold_tap])
+        endpoint('RETURN_rwl_fold_left', (x, py, 'm7'), 'RWL'); endpoint('RETURN_rwl_fold_left', (*fold_tap, 'm6'), 'RWL')
+        links.append(dict(controller_port='rwl_fold_left', bank_net='RWL', route='M7 up to the left fold track'))
+
+    # 8. Tracking-row driver below the decoder (placed before routing).
     auxiliaries, positions, apins, mirrored = {}, {}, {}, set()
-    if inner_rwl:
-        rwl_v, (rpx, rpy), rp_ = inner_rwl
-        auxiliaries['XRWL'] = rwl_v; positions['XRWL'] = (rpx, rpy); apins['XRWL'] = rp_; mirrored.add('XRWL')
-        rx_, ry_, _ = bp['RWL']
-        endpoint('RWL_DRIVE', (*rp_['Z'][:2], 'm3'), 'RWL'); endpoint('RWL_DRIVE', (rx_, ry_, 'm3'), 'RWL')
-        endpoint('wl_en', (*rp_['B'][:2], 'm3'))
+    auxiliaries['XRWL'] = rwl_v; positions['XRWL'] = (rpx, rpy); apins['XRWL'] = rp_; mirrored.add('XRWL')
+    rx_, ry_, _ = bp['RWL']
+    if t1:
+        # The driver joins the crossing in the bottom strap row (the bank's M5 climbs).
+        endpoint('RWL_DRIVE', (rp_['Z'][0], t1['crossing_y'], 'm6'), 'RWL'); endpoint('RWL_DRIVE', (rx_, ry_, 'm3'), 'RWL')
+        auxiliaries['XTWL_GATE'] = twl_v; positions['XTWL_GATE'] = (tpx, tpy); apins['XTWL_GATE'] = tp_
+        mirrored.add('XTWL_GATE')
+        endpoint('TWL_LEFT', (tp_['A'][0] - A_JOG, t1['fold_left'][1], 'm6'), 'RWL')
+        endpoint('TWL_LEFT', (t1['fold_left'][0] - 100., t1['fold_left'][1], 'm6'), 'RWL')
+        endpoint('TWL_RIGHT', (tp_['B'][0], t1['fold_right'][1], 'm6'), 'RWL')
+        endpoint('TWL_RIGHT', (t1['fold_right'][0] + 100., t1['fold_right'][1], 'm6'), 'RWL')
+        endpoint('TWL_OUT', (tp_['Z'][0], t1['gate_out'][1], 'm6'), t1['riser_net'])
+        endpoint('TWL_OUT', (*bm['rwl_tap_nm'], 'm5'), t1['riser_net'])
         for net in ('VSS', 'VDD'):
-            endpoint(net, (*rp_[net][:2], 'm1'))
+            endpoint(net, (*tp_[net][:2], 'm1'))
     else:
-        ceiling = rows <= 32 and cols <= 32
-        rwl_c = read_component(deck, 'XRWL'); rwl_v = make_aux(ly, rwl_c, ceiling)
-        dec_top = bm['upper_decoder_top_nm']
-        dec_right = bm['decoder_bbox_nm'][2]
-        rpx = snap(dec_right - rwl_v.width_nm - 300.); rpy = dec_top
-        auxiliaries['XRWL'] = rwl_v; positions['XRWL'] = (rpx, rpy); b.place(rwl_v.builder, rpx, rpy)
-        apins['XRWL'] = {p: (px + rpx, py + rpy, l) for p, (px, py, l) in rwl_v.pins.items()}
-    rp_ = apins['XRWL']
-    if not inner_rwl:
-        ax, ay, _ = rp_['A']; vx, vy, _ = rp_['VDD']
-        P.wire('VDD', 'm3', [(ax, ay), (ax, rpy + 1100), (vx, rpy + 1100)]); P.stack('VDD', vx, vy, 1, 3)
-        P.wire('VDD', 'm3', [(vx, rpy + 1100), (vx, vy)])
-        zx, zy, _ = rp_['Z']
-        rx_, ry_, _ = bp['RWL']
-        P.wire('RWL', 'm3', [(zx, zy), (zx, ry_), (rx_, ry_)])
-        endpoint('RWL_DRIVE', (zx, zy, 'm3'), 'RWL'); endpoint('RWL_DRIVE', (rx_, ry_, 'm3'), 'RWL')
-        bx, by, _ = rp_['B']
-        spine = tuple(bm['wl_en_spine_nm'])
-        bank_conductor(bank.cell, 'm5', *spine)
-        P.wire('wl_en', 'm3', [(bx, by), (bx, rpy + 385)]); P.stack('wl_en', bx, rpy + 385, 3, 4)
-        P.wire('wl_en', 'm4', [(bx, rpy + 385), (spine[0], rpy + 385)]); P.stack('wl_en', spine[0], rpy + 385, 4, 5)
-        P.wire('wl_en', 'm5', [(spine[0], rpy + 385), spine])
-        endpoint('wl_en', (bx, by, 'm3'))
-        for net, offset in (('VSS', 200.), ('VDD', 50.)):
-            rail_x = bm['decoder_bbox_nm'][0] + offset
-            px, py, _ = rp_[net]
-            P.wire(net, 'm1', [(px, py), (rail_x, py)]); P.stack(net, rail_x, py, 1, 2)
-            py_probe = (bm['decoder_bbox_nm'][1]) + 1300.
-            probe = pya.Box(u(rail_x) - 1, u(py_probe) - 1, u(rail_x) + 1, u(py_probe) + 1)
-            rail = pya.Region(bank.cell.begin_shapes_rec(ly.layer(13, 0))).merged().interacting(pya.Region(probe))
-            if rail.count() != 1: raise ValueError(f'No unique decoder {net} M2 rail')
-            ry1 = rail.bbox().top * ly.dbu * 1000
-            P.wire(net, 'm2', [(rail_x, ry1 - 35), (rail_x, py)])
-            endpoint(net, (px, py, 'm1'))
+        endpoint('RWL_DRIVE', (rp_['Z'][0], ry_, 'm6'), 'RWL'); endpoint('RWL_DRIVE', (rx_, ry_, 'm3'), 'RWL')
+    endpoint('wl_en', (*rp_['B'][:2], 'm3'))
+    for net in ('VSS', 'VDD'):
+        endpoint(net, (*rp_[net][:2], 'm1'))
 
     # 9a. Macro edge pins: controller inputs escape on M10 to the left,
     #     bottom or top edge; the supply trunks continue on M6 to the top and
@@ -754,9 +967,10 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     for net, points in endpoints.items():
         for i, (point, alias) in enumerate(points):
             key = f'{net}:{i}'; check_ports[key] = point; check_aliases[key] = alias.upper()
-    ix0 = cx + 2 * SLOT_W
-    interior = ([] if bm.get('cell_type') == '10T' else [(2 * SLOT_W, cy + 460 + 3160, (cols // 2 - 2) * 1125, cy + 460 + (rows - 8) * 395),
-                 (ix0, cy + 460 + 3160, cx + (cols // 2 - 2) * 1125, cy + 460 + (rows - 8) * 395)]
+    ix0 = rdx + 2 * SLOT_W
+    interior = ([] if bm.get('cell_type') == '10T' else
+                ([(2 * SLOT_W, ay + 3160, (cols // 2 - 2) * 1125, ay + (rows - 8) * 395)] if halves else [])
+                + [(ix0, ay + 3160, rdx + (2 * right_groups - 2) * 1125, ay + (rows - 8) * 395)]
                 if rows * cols > 4096 else None)
     port_conductors(b, check_ports, check_aliases, require_connected=True, exclude_bbox_nm=interior)
     # 8b. Upper-metal supply grid after all routing (power_grid.py).
@@ -808,9 +1022,10 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     v.physical_fingers = physical
     bank_box = bank.cell.dbbox()
     block = [frame_x, y0, frame_x + width, band_top]
-    metadata = dict(artifact_kind='bank', rows=rows, cols=cols, controller_layout=True, floorplan='column_split',
+    metadata = dict(artifact_kind='bank', rows=rows, cols=cols, controller_layout=True,
+        floorplan='column_split' if halves else 'decoder_left', column_split=halves,
         core_pitch_nm=bm['core_pitch_nm'], cell_type=bm.get('cell_type', '6T'), row_span=rows, column_span=cols, column_mux=2,
-        included_instances=list(bm['included_instances']) + ['XTIME_CONTROL', 'XRWL']
+        included_instances=list(bm['included_instances']) + ['XTIME_CONTROL', 'XRWL'] + (['XTWL_GATE'] if t1 else [])
         + [f'{kind}_{k}' for k in range(groups) for kind in ('XD_LATCH', 'XRD_BUF')],
         excluded_instances=[],
         routing=('control logic: grid router below the shared decoder; interface: planned straight tracks'),
@@ -822,7 +1037,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
                                       dff_row_grid='upward relative to band origin'),
         controller_decoder_lanes_nm=[[frame_x, y, frame_x + w, y + 1365.] for y, w, _ in lanes_abs[:used]],
         controller_placements=[dict(p, x_nm=p['x_nm'] + frame_x, y_nm=p['y_nm'] + y0) for p in ctrl.placements],
-        register_band_nm=[cx, reg_y, cx + groups * SLOT_W, reg_y + rs.height],
+        register_band_nm=[rdx, reg_y, rdx + groups * SLOT_W, reg_y + rs.height],
         register_gap_nm=max(0., -(reg_y + rs.height)), decoder_pad_nm=bm.get('decoder_pad_nm', 0.),
         controller_standard_cells=ctrl.standard_cell_inventory, passive_locations=ctrl.passive_locations,
         controller_links=links, auxiliary_positions_nm=positions,
@@ -843,20 +1058,21 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
         power_grid=grid,
         waveform_validation='not run', defaults_promotable=False, external_pins=pins,
         compiler_provenance=bm.get('compiler_provenance'))
-    metadata.update(register_band_nm=[0., reg_y, cx + cols // 2 * column_pitch, reg_y + rs.height],
+    metadata.update(register_band_nm=[0. if halves else rdx, reg_y, rdx + 2 * right_groups * column_pitch,
+                                      reg_y + rs.height],
         left_supply_layers=bm.get('left_supply_layers', dict(VDD='m5', VSS='m5')),
         left_supply_trunks_nm=bm.get('left_supply_trunks_nm'),
         bank_incremental_routing=bm.get('incremental_routing_provenance'),
-        register_bands_nm=[
-        [0., reg_y, cols // 2 * column_pitch, reg_y + rs.height],
-        [cx, reg_y, cx + cols // 2 * column_pitch, reg_y + rs.height]],
+        register_bands_nm=([[0., reg_y, cols // 2 * column_pitch, reg_y + rs.height]] if halves else [])
+        + [[rdx, reg_y, rdx + 2 * right_groups * column_pitch, reg_y + rs.height]],
         metal_policy=dict(bank_highest_routing_layer='m6', highest_routing_layer='m10',
                           upper_metals_used=True, purpose='TIME_CONTROL routing, feedback, macro input escapes '
                           'and the M7-M9 supply grid'))
     for key in ('candidate', 'release_qualified', 'sizing_exception', 'replica_placement'):
         if key in bm:
             metadata[key] = bm[key]
-    return write_view(v, output, deck, 'complete compact column-split bank with TIME_CONTROL, RWL driver and output latch', metadata)
+    return write_view(v, output, deck, f'complete compact {"column-split" if halves else "left-decoder"} bank with '
+                      'TIME_CONTROL, RWL driver and output latch', metadata)
 
 
 # Routed frames for the taller 10T array, keyed by the unchanged controller.
@@ -896,6 +1112,11 @@ def _source_area_frame(component: Component, rows: int, cols: int, ten: bool,
     return _area_frame(component, rows, cols)
 
 
+def _band_full(error: ValueError) -> bool:
+    """The controller's gates overflowed the frame's cell band (placement, not routing)."""
+    return 'band, which is full' in str(error) or 'Controller gates exceed' in str(error)
+
+
 def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
     """Bank plus controller with the smallest estimated macro area.
 
@@ -915,7 +1136,10 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
     tc = read_component(deck, 'XTIME_CONTROL', allow_passives=True)
     share_completion, completion_source_order, _ = _centre_policy(tc, source.rows, source.cols)
     ten = bm.get('cell_type') == '10T'
-    recipe = _source_area_frame(tc, source.rows, source.cols, ten, bm['schematic_identity'])
+    # Recorded frames were routed around column-split banks; an unsplit bank
+    # (decoder at the left edge, V2.3.2) takes the generic frame search.
+    split = bm.get('column_split', True)
+    recipe = _source_area_frame(tc, source.rows, source.cols, ten, bm['schematic_identity']) if split else None
     if recipe is not None:
         pad, gap, extra = recipe
         if pad or extra:
@@ -923,7 +1147,11 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
             build_bank(deck, bank_dir, core_x=bm['array_origin_nm'][0]+pad+extra if extra else None,
                        controller_channel=True, decoder_pad=pad)
         return build(deck, output, bank_dir, gap)
-    for pad, gap, extra in (_10T_SHAPE_FRAMES.get((source.rows, source.cols), ()) if ten else ()):
+    # Recorded frames were routed for controllers without per-half tracking (T3);
+    # a tracking controller's extra gates and cross-frame pins take the generic search.
+    recorded = (_10T_SHAPE_FRAMES.get((source.rows, source.cols), ())
+                if ten and split and 'pre_far_left' not in tc.ports else ())
+    for pad, gap, extra in recorded:
         # A changed 10T controller first tries the routed frames recorded for
         # its shape; the generic frame search remains the fallback.
         shutil.rmtree(bank_dir)
@@ -931,7 +1159,11 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
                    controller_channel=True, decoder_pad=pad)
         try:
             return build(deck, output, bank_dir, gap)
-        except RoutingError as error:
+        except (RoutingError, ValueError) as error:
+            # A controller that outgrew the recorded frame (V2.3.2 T1/T3 gates)
+            # overflows its cell band; any other error is raised.
+            if isinstance(error, ValueError) and not _band_full(error):
+                raise
             print(f'MACRO recorded 10T frame pad {pad:.0f} gap {gap:.0f} extra {extra:.0f} did not route ({error}); '
                   'generic frame search', flush=True)
         shutil.rmtree(bank_dir)
@@ -939,16 +1171,13 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
         bm = json.loads((bank_dir / 'layout.json').read_text())
     _, _, rs = _register_slot(new_layout(), deck)
     width = snap(min(bm['control_trunks_nm'].values()) - TRUNK_GAP - bm['decoder_bbox_nm'][0] - FRAME_X)
-    ceiling = int((bm['array_origin_nm'][1] - 460. - TOP_GAP) // GRID) * GRID
+    ceiling = int((bm['core_geometry']['origin_y_nm'] - TOP_GAP) // GRID) * GRID
     unpadded = _imported(new_layout(), bank_dir, bm)
     rows = _band_rows(unpadded, bm)
     box = unpadded.cell.dbbox()
     bank_w, bank_top = box.width() * 1000, box.top * 1000
-    # Without room in the decoder's top band, the replica wordline driver
-    # sits above the decoder and raises the macro.
-    rwl = make_aux(new_layout(), read_component(deck, 'XRWL'), False, compact=True)
-    room = _rwl_room(unpadded, bm) - rwl.width_nm - 300.
-    raised = max(0., bm['upper_decoder_top_nm'] + rwl.height_nm - bank_top)
+    # V2.3.2: the tracking-row driver sits below the decoder; it never pads or raises the macro.
+    room, raised = float('inf'), 0.
 
     def smallest(fits, hi: Optional[float] = None) -> float:
         lo = 0.
@@ -1007,7 +1236,7 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
                 continue
             area = (bank_w + pad + extra) * (bank_top + (raised if room + pad < 0 else 0.) - bottom)
             print(f'MACRO candidate gap {gap:.0f} pad {pad:.0f} extra {extra:.0f} '
-                  f'RWL {"in decoder" if room + pad >= 0 else "raised"} area {area / 1e6:.1f} um2', flush=True)
+                  f"area {area / 1e6:.1f} um2", flush=True)
             if best is None or area < best[0] - 1e-6:
                 best = (area, gap, pad, extra)
             candidates.append((area, gap, pad, extra))
@@ -1036,7 +1265,11 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
             pad += GRID
         try:
             return build(deck, output, bank_dir, gap)
-        except RoutingError as error:
+        except (RoutingError, ValueError) as error:
+            # The frame estimate does not slice wide 512-column gates (SLICE_CAP), so a
+            # controller near the limit (V2.3.2 T1/T3 gates) can overflow its cell band.
+            if isinstance(error, ValueError) and not _band_full(error):
+                raise
             if attempt + 1 == min(FRAME_ATTEMPTS, len(order)):
                 raise
             print(f'MACRO candidate gap {gap:.0f} pad {pad:.0f} did not route ({error}); next candidate', flush=True)

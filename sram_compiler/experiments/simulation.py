@@ -78,7 +78,7 @@ def build_testbench(config: SRAM_CONFIG, sim_path: str, *,
                     pi_cap_pf: float = 0.001, vth_std: float = 0.05,
                     q_init_val: int = 0, enable_waveform: bool = True,
                     interconnect=None, driver_sizes=None,
-                    timing_config=None) -> Sram6TCoreMcTestbench:
+                    timing_config=None, mux_ratio: int = 2) -> Sram6TCoreMcTestbench:
     """Build the Monte Carlo testbench with the per-device default made explicit."""
     return Sram6TCoreMcTestbench(
         config,
@@ -105,6 +105,7 @@ def build_testbench(config: SRAM_CONFIG, sim_path: str, *,
         enable_waveform=enable_waveform,
         interconnect=interconnect, driver_sizes=driver_sizes,
         timing_config=timing_config,
+        mux_ratio=mux_ratio,
     )
 
 
@@ -150,6 +151,7 @@ def write_deck(testbench: Sram6TCoreMcTestbench, operation: str,
         'bitcell_area_m2': bitcell_area(testbench.sram_config),
         'cell_parameters': cell_parameters(testbench.sram_config),
         'column_mux': testbench.choose_columnmux,
+        'column_split': testbench.split,
         'interconnect': testbench.interconnect.to_dict(),
         'driver_sizes': testbench.driver_sizes.to_dict(),
         'timing': testbench.timing_config.to_dict(),
@@ -307,7 +309,8 @@ def generate_deck(args: argparse.Namespace) -> tuple[Path, dict[str, Any]]:
     mc_runs = resolve_mc_runs(requested, args.variation_mode, custom_vars)
     context = physical_context(getattr(args, 'w_rc', True), args.pi_res_ohm, args.pi_cap_pf * 1e-12,
                                args.real_cell_mode, interconnect)
-    sizes = resolve_driver_sizes(config, physical_context=context)
+    mux_ratio = getattr(args, 'mux_ratio', 2)
+    sizes = resolve_driver_sizes(config, physical_context=context, mux_ratio=mux_ratio)
     timing = resolve_timing(config, sizes, context)
     run_name = make_run_name(
         args,
@@ -344,6 +347,7 @@ def generate_deck(args: argparse.Namespace) -> tuple[Path, dict[str, Any]]:
         pi_cap_pf=args.pi_cap_pf, vth_std=args.vth_std,
         q_init_val=args.q_init_val, enable_waveform=args.waveform,
         interconnect=interconnect, driver_sizes=sizes, timing_config=timing,
+        mux_ratio=mux_ratio,
     )
     deck_path = write_deck(testbench, args.operation, target_row, target_col,
                            mc_runs, custom_vars, waveform=args.waveform)
@@ -426,6 +430,8 @@ def parse_args(argv: Optional[Sequence[str]] = None, *, defaults=None) -> argpar
     parser.add_argument("--seed", type=parse_seed, default=20260711,
                         help="positive integer for repeatable draws, or random")
     parser.add_argument('--sizing-lookup', type=Path, help='explicit diagnostic driver class JSON')
+    parser.add_argument('--mux-ratio', type=int, choices=(2, 4, 8), default=2,
+                        help='columns per sense amplifier, decoded from the low address bits (V2.3.2; layout supports 2)')
     parser.add_argument('--restore-stages', type=int, help='overlapped-recovery restore delay; automatic clocks require a matching reference')
     timing = parser.add_mutually_exclusive_group()
     timing.add_argument("--period", type=float, help="fixed diagnostic clock period in seconds")
@@ -490,7 +496,8 @@ def main(argv: Optional[Sequence[str]] = None, *, defaults=None) -> int:
                 generate_mc_statistics(measurements).to_csv(Path(str(deck_path) + '.stats.csv'))
                 try:
                     Sram6TCoreMcTestbench.validate_distributed_precharge(
-                        measurements, summary['operation'], summary['vdd'])
+                        measurements, summary['operation'], summary['vdd'],
+                        split=summary.get('column_split', True))
                 except RuntimeError as exc:
                     # An unsafe release is evidence, not an aborted run: keep the
                     # deck, seed, model and driver-size provenance of the sample

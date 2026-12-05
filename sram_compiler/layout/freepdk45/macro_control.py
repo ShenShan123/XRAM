@@ -19,7 +19,7 @@ def bank_conductor(cell,layer,x,y):
     """Bounding box (nm) of the merged bank conductor containing a point."""
     key=cell.cell_index(),layer
     if key not in _conductors:
-        _conductors[key]=pya.Region(cell.begin_shapes_rec(cell.layout().layer(*{'m4':(17,0),'m5':(19,0),'m6':(21,0)}[layer]))).merged()
+        _conductors[key]=pya.Region(cell.begin_shapes_rec(cell.layout().layer(*{'m3':(15,0),'m4':(17,0),'m5':(19,0),'m6':(21,0)}[layer]))).merged()
     hits=[pg.bbox() for pg in _conductors[key].each() if pg.inside(pya.Point(u(x),u(y)))]
     if len(hits)!=1:raise ValueError(f'No unique bank {layer} conductor at {x},{y}')
     s=cell.layout().dbu*1000;b=hits[0]

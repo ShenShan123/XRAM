@@ -17,7 +17,7 @@ from PySpice.Unit import u_Ohm
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 CRITICAL_ROUTES = (
-    'replica_wordline', 'replica_bitline', 'decoder_address',
+    'replica_wordline', 'replica_wordline_return', 'replica_bitline', 'decoder_address',
     'data_register_clock', 'precharge_control', 'isolation_control',
     'sense_enable_control', 'write_enable_control', 'wordline_enable_control',
     'peripheral_bitline', 'peripheral_bitline_bar', 'write_data', 'mux_select',
@@ -86,6 +86,111 @@ class WireRC:
         return self.capacitance_f_per_m * self.pitch_m
 
 
+ROUTE_MODEL_NAMES = ('wl', 'bl') + CRITICAL_ROUTES
+
+
+@dataclass(frozen=True)
+class RouteModel:
+    """Calibrated route RC (V2.3.2 named profile), fitted from extracted macros.
+
+    `axis` is the pitch one load step spans: 'column' for lines along a row
+    (wordlines, column-control bars), 'row' for lines along a column
+    (bitlines, wl_en). R per pitch is `r_per_um` times that cell pitch; C is
+    `c_per_load_f` per load plus `c_fixed_f` at the driver end. Access R
+    (driver to the first load) per half is either (a, b) = a + b * columns
+    or a table of (columns, ohm) points, linear between and beyond them:
+    `access_right` for the right half (or a one-sided line), `access_left`
+    for the left. A bar strapped from `wide_cols` columns on (PRE at 256)
+    uses `r_per_um_wide` there.
+    """
+    axis: str
+    r_per_um: float
+    c_per_load_f: float
+    c_fixed_f: float = 0.
+    access_right: tuple = (0., 0.)
+    access_left: tuple = (0., 0.)
+    sections_per_half_pitch: int = 1
+    source: str | None = None
+    # A route whose loads keep another cell's pitch (the 10T macro's 6T tracking column).
+    pitch_um: float | None = None
+    r_per_um_wide: float | None = None
+    wide_cols: int | None = None
+    # Measured wire C per shape [(rows, cols, C_total_F)]: the bound shape takes its nearest
+    # measured shape's C per ladder pitch (wl_en's C follows the decoder width, not the rows).
+    c_shapes: tuple | None = None
+    # Switching factor on C fitted from post-layout far-end edges (coupling to lines that switch
+    # with or against this one, e.g. the complementary select lines).
+    c_scale: float = 1.0
+
+    def __post_init__(self):
+        if self.axis not in ('column', 'row'):
+            raise ValueError('Route model axis must be column or row')
+        for name in ('r_per_um', 'c_per_load_f'):
+            object.__setattr__(self, name, _positive(name, getattr(self, name)))
+        if self.c_fixed_f < 0:
+            raise ValueError('c_fixed_f must be non-negative')
+        for name in ('access_right', 'access_left'):
+            raw = getattr(self, name)
+            if raw and all(isinstance(v, (list, tuple)) for v in raw):
+                value = tuple(sorted((float(c), float(r)) for c, r in raw))
+                if not value or not all(isfinite(c) and isfinite(r) for c, r in value):
+                    raise ValueError(f'{name} table must hold (columns, ohm) points')
+            else:
+                value = tuple(float(v) for v in raw)
+                if len(value) != 2 or not all(isfinite(v) for v in value):
+                    raise ValueError(f'{name} must be (ohm, ohm per column) or a (columns, ohm) table')
+            object.__setattr__(self, name, value)
+        if (self.r_per_um_wide is None) != (self.wide_cols is None):
+            raise ValueError('r_per_um_wide and wide_cols go together')
+        if self.r_per_um_wide is not None:
+            object.__setattr__(self, 'r_per_um_wide', _positive('r_per_um_wide', self.r_per_um_wide))
+            _count('wide_cols', self.wide_cols)
+        if self.c_shapes is not None:
+            shapes = tuple((int(r), int(c), _positive('c_shapes C', f)) for r, c, f in self.c_shapes)
+            if not shapes:
+                raise ValueError('c_shapes needs at least one (rows, cols, C) entry')
+            object.__setattr__(self, 'c_shapes', shapes)
+        object.__setattr__(self, 'c_scale', _positive('c_scale', self.c_scale))
+        _count('sections_per_half_pitch', self.sections_per_half_pitch)
+        if self.pitch_um is not None:
+            object.__setattr__(self, 'pitch_um', _positive('pitch_um', self.pitch_um))
+
+
+@dataclass(frozen=True)
+class CalibratedWire:
+    """A RouteModel bound to one cell's pitch; ladders read it like WireRC."""
+    layer: str
+    resistance_per_pitch: float
+    capacitance_per_pitch: float
+    sections_per_half_pitch: int
+    model: RouteModel
+    fixed_c: float = 0.
+
+    def access(self, side: str, columns: int) -> float:
+        value = self.model.access_left if side == 'left' else self.model.access_right
+        if value and isinstance(value[0], tuple):
+            points = value
+            if len(points) == 1:
+                return max(0., points[0][1])
+            (c0, r0), (c1, r1) = next(((p, q) for p, q in zip(points, points[1:]) if columns <= q[0]),
+                                      (points[-2], points[-1]))
+            return max(0., r0 + (r1 - r0) * (columns - c0) / (c1 - c0))
+        a, b = value
+        return max(0., a + b * columns)
+
+    def at_columns(self, columns: int) -> 'CalibratedWire':
+        """The strapped resistance for bars at least `wide_cols` columns wide."""
+        m = self.model
+        if m.wide_cols is None or columns < m.wide_cols:
+            return self
+        from dataclasses import replace
+        return replace(self, resistance_per_pitch=self.resistance_per_pitch * m.r_per_um_wide / m.r_per_um)
+
+    @property
+    def c_fixed(self) -> float:
+        return self.fixed_c
+
+
 @dataclass(frozen=True)
 class InterconnectConfig:
     mode: str = 'per_net'
@@ -100,6 +205,13 @@ class InterconnectConfig:
     routes: dict | None = None
     net_models: dict | None = None
     power_models: dict | None = None
+    # V2.3.2 named calibrated profile: route models and the cell pitches they scale with.
+    profile: str | None = None
+    route_models: dict | None = None
+    pitch_um: dict | None = None
+    cell_type: str | None = None
+    rows: int | None = None
+    cols: int | None = None
 
     def __post_init__(self):
         if self.mode not in ('per_net', 'distributed'):
@@ -175,10 +287,64 @@ class InterconnectConfig:
             elif 'network_sha256' in value:
                 raise ValueError('network_sha256 requires network_file')
         object.__setattr__(self, 'power_models', resolved_power)
+        models = {} if self.route_models is None else _mapping(self.route_models)
+
+        def route_set(values):
+            values = _mapping(values)
+            if values.keys() - set(ROUTE_MODEL_NAMES):
+                raise ValueError(f'Unknown calibrated route models: {sorted(values.keys() - set(ROUTE_MODEL_NAMES))}')
+            return {k: v if isinstance(v, RouteModel) else RouteModel(**_mapping(v)) for k, v in values.items()}
+        # Either one route set for every cell, or one per cell type (SRAM_6T_CELL, ...).
+        if models and all(str(k).startswith('SRAM_') for k in models):
+            models = {cell: route_set(v) for cell, v in models.items()}
+        else:
+            models = route_set(models)
+        object.__setattr__(self, 'route_models', models or None)
+        if models and (not isinstance(self.profile, str) or not self.profile.strip()):
+            raise ValueError('Calibrated route models need a profile name')
+        if models:
+            pitches = _mapping(self.pitch_um or {})
+            if not pitches:
+                raise ValueError('Calibrated route models need pitch_um per cell type')
+            object.__setattr__(self, 'pitch_um', {cell: {axis: _positive(f'{cell}.{axis}', _mapping(v)[axis])
+                                                         for axis in ('column', 'row')}
+                                                  for cell, v in pitches.items()})
+            if self.cell_type is not None and self.cell_type not in self.pitch_um:
+                raise ValueError(f'Profile {self.profile} has no pitch for {self.cell_type}')
+
+    def for_cell(self, cell_type, rows=None, cols=None):
+        """Bind a calibrated profile to the cell whose pitch its routes scale with (and the shape
+        whose measured wire C it takes)."""
+        if not self.route_models or (self.cell_type, self.rows, self.cols) == (cell_type, rows, cols):
+            return self
+        from dataclasses import replace
+        return replace(self, cell_type=cell_type, rows=rows, cols=cols)
+
+    def line(self, route):
+        """Ladder geometry of a route: the profile's calibrated model when it
+        has one (bound to a cell), otherwise the illustrative WireRC."""
+        models = self.route_models or {}
+        if models and all(str(k).startswith('SRAM_') for k in models):
+            if self.cell_type is None:
+                raise ValueError(f'Profile {self.profile} must be bound to a cell type (for_cell) before use')
+            models = models.get(self.cell_type, {})
+        model = models.get(route)
+        if model is not None:
+            if self.cell_type is None:
+                raise ValueError(f'Profile {self.profile} must be bound to a cell type (for_cell) before use')
+            pitch = model.pitch_um or self.pitch_um[self.cell_type][model.axis]
+            c_pitch, c_fixed = model.c_per_load_f, model.c_fixed_f
+            if model.c_shapes and self.rows and self.cols:
+                from math import log
+                r0, c0, total = min(model.c_shapes, key=lambda t: abs(log(t[0] / self.rows)) + abs(log(t[1] / self.cols)))
+                c_pitch, c_fixed = total / (c0 if model.axis == 'column' else r0), 0.
+            return CalibratedWire(route, model.r_per_um * pitch, c_pitch * model.c_scale,
+                                  model.sections_per_half_pitch, model, c_fixed * model.c_scale)
+        return {'wl': self.wl, 'bl': self.bl}[route] if route in ('wl', 'bl') else self.routes[route]
 
     def wire(self, route):
         """Each critical route has independent geometry and RC parameters."""
-        return self.routes[route]
+        return self.line(route)
 
     @property
     def distributed(self):
@@ -194,7 +360,7 @@ def resolve_interconnect(options=None):
     if isinstance(options, InterconnectConfig):
         return options
     values = _mapping(options)
-    unknown = values.keys() - {'mode', 'cell_pin_rc', 'wl', 'bl', 'calibrated_profile', 'calibrated_profile_sha256', 'reference_profile', 'reference_profile_sha256', 'routes', 'net_models', 'power_models'}
+    unknown = values.keys() - {'mode', 'cell_pin_rc', 'wl', 'bl', 'calibrated_profile', 'calibrated_profile_sha256', 'reference_profile', 'reference_profile_sha256', 'routes', 'net_models', 'power_models', 'profile', 'route_models', 'pitch_um', 'cell_type', 'rows', 'cols'}
     if unknown:
         raise ValueError(f'Unknown interconnect options: {sorted(unknown)}')
     for key in ('wl', 'bl'):
@@ -253,34 +419,91 @@ def _ladder(circuit, prefix, start, taps, far, wire, ground, tag=''):
         circuit.C(f'wire_{prefix}_{tag}{index}', node, ground, value)
 
 
+def _access(circuit, prefix, start, wire, side, columns, c_fixed, ground, tag=''):
+    """A calibrated wire's access R (driver to the first pitch) and fixed C; the ladder's start node."""
+    if not isinstance(wire, CalibratedWire):
+        return start
+    node = f'{prefix}_acc{tag}'
+    circuit.R(f'wire_{prefix}_acc{tag}', start, node, max(wire.access(side, columns), 1e-3) @ u_Ohm)
+    if c_fixed > 0:
+        circuit.C(f'wire_{prefix}_fix{tag}', node, ground, c_fixed)
+    return node
+
+
 def add_tapped_line(circuit, prefix, start, count, wire, ground='VSS'):
     """Add count pitches, each with a centered cell tap and symmetric pi RC.
 
     Refining sections changes discretization while conserving total R and C.
     The far endpoint includes the last half pitch beyond the final cell tap.
+    A calibrated wire adds its access R and fixed C at the driver end.
     """
     _count('tap count', count)
     taps = tuple(f'{prefix}_tap{i}' for i in range(count))
-    _ladder(circuit, prefix, start, taps, f'{prefix}_far', wire, ground)
+    begin = _access(circuit, prefix, start, wire, 'right', count,
+                    wire.c_fixed if isinstance(wire, CalibratedWire) else 0., ground)
+    _ladder(circuit, prefix, begin, taps, f'{prefix}_far', wire, ground)
     return taps
 
 
-def add_split_line(circuit, prefix, start, count, wire, ground='VSS'):
+TRACKING_LEAD = 2   # right-half pitches before its first data column: tracking column + separation slot
+SPLIT_MIN = 64  # V2.3.2: rows and columns from which an array no taller than wide splits
+
+
+def column_split(rows: int, cols: int) -> bool:
+    """V2.3.2 floorplan rule (user, 2026-12-04): an array with at least
+    SPLIT_MIN rows and SPLIT_MIN columns and no more rows than columns splits
+    its columns into two halves around a centre decoder.
+
+    Smaller, short (rows < 64) and tall (rows > cols) arrays keep one column
+    span right of a decoder at the left edge, with the tracking column beside
+    the decoder: their wordlines and column-control bars are driven from the
+    left end over every column. Netlist and layout both take the floorplan
+    from this rule.
+    """
+    _count('rows', rows)
+    _count('cols', cols)
+    return SPLIT_MIN <= rows <= cols
+
+
+def add_split_line(circuit, prefix, start, count, wire, ground='VSS', lead=0, split=True):
     """A centre-driven line over `count` pitches, as the column-split layout draws it.
 
     The driver at `start` sits between columns count/2 - 1 and count/2 and
     feeds two ladders: the right one through taps count/2 .. count-1 to
-    `{prefix}_far` (the replica side), the left one through taps
-    count/2 - 1 .. 0 to `{prefix}_far_left`. Taps keep their column index,
-    so `taps[col]` is column col's connection on either half.
+    `{prefix}_far`, the left one through taps count/2 - 1 .. 0 to
+    `{prefix}_far_left`. Taps keep their column index, so `taps[col]` is
+    column col's connection on either half. `lead` pitches precede the
+    right half's first data column (V2.3.2: the tracking column and its
+    separation slot beside the decoder); their taps are `{prefix}_lead{i}`.
+    With ``split=False`` (an unsplit array, `column_split`) the driver sits
+    at the left end and one ladder runs through the lead and every column
+    tap to `{prefix}_far`; there is no `{prefix}_far_left`.
     """
     _count('tap count', count)
-    if count % 2:
+    if type(split) is not bool:
+        raise ValueError('split must be boolean')
+    if split and count % 2:
         raise ValueError('A centre-split line needs an even tap count')
+    if isinstance(lead, bool) or not isinstance(lead, int) or lead < 0:
+        raise ValueError('lead must be a non-negative pitch count')
     half = count // 2
     taps = tuple(f'{prefix}_tap{i}' for i in range(count))
-    _ladder(circuit, prefix, start, taps[half:], f'{prefix}_far', wire, ground)
-    _ladder(circuit, prefix, start, taps[half - 1::-1], f'{prefix}_far_left', wire, ground, tag='L')
+    leads = tuple(f'{prefix}_lead{i}' for i in range(lead))
+    if not split:
+        if isinstance(wire, CalibratedWire):
+            wire = wire.at_columns(count)
+        begin = _access(circuit, prefix, start, wire, 'right', count,
+                        wire.c_fixed if isinstance(wire, CalibratedWire) else 0., ground)
+        _ladder(circuit, prefix, begin, leads + taps, f'{prefix}_far', wire, ground)
+        return taps
+    # A calibrated wire's access R per half (a + b * columns) and half its fixed C each.
+    if isinstance(wire, CalibratedWire):
+        wire = wire.at_columns(count)
+    fixed = wire.c_fixed / 2 if isinstance(wire, CalibratedWire) else 0.
+    right = _access(circuit, prefix, start, wire, 'right', count, fixed, ground)
+    left = _access(circuit, prefix, start, wire, 'left', count, fixed, ground, tag='L')
+    _ladder(circuit, prefix, right, leads + taps[half:], f'{prefix}_far', wire, ground)
+    _ladder(circuit, prefix, left, taps[half - 1::-1], f'{prefix}_far_left', wire, ground, tag='L')
     return taps
 
 
@@ -289,11 +512,14 @@ def cell_wire_nodes(core, row, col):
 
 
 def add_array_wires(core):
-    """Wordlines are driven from the centre decoder (column-split layout);
-    bitlines from the periphery below the array."""
+    """Wordlines are driven from the decoder (centre of a column-split array,
+    left edge otherwise) and cross the tracking column on its right; bitlines
+    from the periphery below the array."""
     config = core.interconnect
+    split = column_split(core.num_rows, core.num_cols)
     for row in range(core.num_rows):
-        add_split_line(core, f'WL{row}', f'WL{row}', core.num_cols, config.wl)
+        add_split_line(core, f'WL{row}', f'WL{row}', core.num_cols, config.line('wl'), lead=TRACKING_LEAD,
+                       split=split)
     for col in range(core.num_cols):
         for name in ('BL', 'BLB'):
-            add_tapped_line(core, f'{name}{col}', f'{name}{col}', core.num_rows, config.bl)
+            add_tapped_line(core, f'{name}{col}', f'{name}{col}', core.num_rows, config.line('bl'))

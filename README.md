@@ -123,7 +123,7 @@ install Xyce or native libraries; use `environment.yml` for the conda setup.
 ## Quick start
 
 The [compact layout record](docs/design/layout/COMPACT_CELL_V2_2_8.md)
-covers the default column-split bank and optional controller. Automatic timing
+covers the column-split bank (V2.3.2: the default when 64 <= rows <= cols) and optional controller. Automatic timing
 retains the 512×256 envelope; 512×512 requires an explicit diagnostic period
 and has no qualified operating point. Sizing and simulation RC stay frozen.
 

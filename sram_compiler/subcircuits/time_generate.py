@@ -144,7 +144,7 @@ from typing import Optional, Sequence
 
 from PySpice.Unit import u_Ohm, u_pF
 
-from sram_compiler.interconnect import add_split_line, resolve_interconnect
+from sram_compiler.interconnect import TRACKING_LEAD, add_split_line, column_split, resolve_interconnect
 from .base_subcircuit import BaseSubcircuit
 from .standard_cell import AND2, AND3, PNAND2, PNAND3, PNOR2, Pinv
 
@@ -555,18 +555,18 @@ class DataRegister(BaseSubcircuit):
 
     def __init__(self, nmos_model: str = None, pmos_model: str = None,
                  num_cols: int = None, interconnect=None, control_config=None,
-                 registers: Optional[int] = None) -> None:
+                 registers: Optional[int] = None, split: bool = True) -> None:
         self.control_config = resolve_time_control_config(control_config)
         cfg = self.control_config
         nmos_model = cfg.models.nmos if nmos_model is None else nmos_model
         pmos_model = cfg.models.pmos if pmos_model is None else pmos_model
         num_cols = cfg.defaults.num_cols if num_cols is None else num_cols
         self.num_cols = num_cols
-        # FakeRAM words keep one register per column pair, at the pair's first
-        # column tap of the same clock wire.
+        # FakeRAM words keep one register per mux group (column pair for 2:1),
+        # at the group's first column tap of the same clock wire.
         registers = num_cols if registers is None else int(registers)
-        if registers not in (num_cols, num_cols // 2) or registers < 1:
-            raise ValueError('Data registers are one per column or one per column pair')
+        if registers < 1 or num_cols % registers or num_cols // registers not in (1, 2, 4, 8):
+            raise ValueError('Data registers are one per column or one per 2/4/8-column mux group')
         self.registers = registers
         if registers != num_cols:
             self.NAME = 'DATA_REGISTER_WORD'
@@ -576,8 +576,11 @@ class DataRegister(BaseSubcircuit):
         super().__init__(nmos_model, pmos_model, self.control_config.devices.flop.nmos_width_m, self.control_config.devices.flop.pmos_width_m, self.control_config.devices.gate_length_m, w_rc=False)
         flop = Dff(nmos_model, pmos_model, control_config=self.control_config)
         self.subcircuit(flop)
-        # The register band sits in the column slots of both halves, clocked from the centre.
-        clocks = add_split_line(self, 'CLK_line', 'CLK', num_cols, self.interconnect.wire('data_register_clock'))
+        # The register band sits in the column slots of both halves, clocked from the centre;
+        # the right half's bar first crosses the tracking slot (V2.3.2). An unsplit
+        # array (`split=False`) clocks one band from its left end.
+        clocks = add_split_line(self, 'CLK_line', 'CLK', num_cols, self.interconnect.wire('data_register_clock'),
+                                lead=TRACKING_LEAD, split=split)
         step = num_cols // registers
         for i in range(registers):
             self.X(f'dff_{i}', flop.NAME, 'VDD', 'VSS', f'DIN{i}', f'DIN_dff{i}', clocks[i * step])
@@ -585,6 +588,14 @@ class DataRegister(BaseSubcircuit):
 
 # Gate identities: PySpice keeps one subcircuit definition per name and scope,
 # so every gate with its own sizes or role carries its own name.
+class SelectDecodeAnd2(AND2):
+    NAME = "SELECT_DECODE_AND2"
+
+
+class SelectDecodeAnd3(AND3):
+    NAME = "SELECT_DECODE_AND3"
+
+
 class WordlineBusyNand(PNAND2):
     NAME = "WORDLINE_BUSY_NAND"
 
@@ -631,6 +642,28 @@ class PrechargeAccessAnd(AND2):
     NAME = "PRECHARGE_ACCESS_AND"
 
 
+class TrackingAllNand(PNAND2):
+    """V2.3.2 T3 observer: low only when both halves' far ends are high."""
+    NAME = 'TRACKING_ALL_NAND'
+
+
+class TrackingNoneNor(PNOR2):
+    """V2.3.2 T3 observer: high only when both halves' far ends are low."""
+    NAME = 'TRACKING_NONE_NOR'
+
+
+def _tracking_all_nand(nmos_model, pmos_model, cfg) -> TrackingAllNand:
+    """Both-high observer: the inverter observer's PMOS, its NMOS doubled for the series pair."""
+    n, p = cfg.widths('observer')
+    return TrackingAllNand(nmos_model, pmos_model, cfg.physical_width(2 * n), cfg.physical_width(p),
+                           cfg.devices.gate_length_m)
+
+
+def _tracking_none_nor(nmos_model, pmos_model, cfg) -> TrackingNoneNor:
+    """Both-low observer (the far-enables NOR's widths)."""
+    return TrackingNoneNor(nmos_model, pmos_model, *cfg.widths('far_enables_nor'), cfg.devices.gate_length_m)
+
+
 class PrechargeOffGuard(BaseSubcircuit):
     """Qualify access assertion after the physical PRE-off edge has settled.
 
@@ -640,12 +673,27 @@ class PrechargeOffGuard(BaseSubcircuit):
     The raw request directly inhibits the final gate, so this settling delay
     cannot extend an access after the clock-high request ends.  The settled
     ``pre_off_ready`` is exported for waveform verification.
+
+    ``halves`` (V2.3.2 T3) adds a ``pre_far_left`` port after ``pre_far``: the
+    observer becomes a NAND of both halves' far ends, so the settled-high output
+    waits for the slower half and drops on the first half to fall. A guard that
+    also exports ``pre_on_delayed`` then derives it from its own both-low NOR
+    observer and chain, which waits for the slower half to turn on. Both
+    observers switch near mid-rail like the single-end observer (near-rail
+    receivers were rejected: outputs/v232/t3b).
     """
     NAME = "PRECHARGE_OFF_GUARD"
     NODES = ('VDD', 'VSS', 'request', 'pre_far', 'access', 'pre_off_ready')
 
     def __init__(self, nmos_model: str = None, pmos_model: str = None,
-                 stages: int = None, access_load: float = None, settling_tau: float = None, control_config=None) -> None:
+                 stages: int = None, access_load: float = None, settling_tau: float = None, control_config=None,
+                 halves: bool = False) -> None:
+        if type(halves) is not bool:
+            raise ValueError('halves must be boolean')
+        if halves:
+            self.NAME = f'{type(self).NAME}_HALVES'
+            self.NODES = (*type(self).NODES[:4], 'pre_far_left', *type(self).NODES[4:])
+        self.halves = halves
         self.control_config = resolve_time_control_config(control_config)
         cfg = self.control_config
         nmos_model = cfg.models.nmos if nmos_model is None else nmos_model
@@ -663,8 +711,9 @@ class PrechargeOffGuard(BaseSubcircuit):
         self.stages = stages
         self.access_load = access_load
         self.settling_tau = settling_tau
-        observer = _control_inverter(nmos_model, pmos_model, *self.control_config.widths("observer"),
-                        self.control_config.devices.gate_length_m, num='_pre_off_observer', control_config=self.control_config)
+        observer = (_tracking_all_nand(nmos_model, pmos_model, cfg) if halves else
+                    _control_inverter(nmos_model, pmos_model, *self.control_config.widths("observer"),
+                        self.control_config.devices.gate_length_m, num='_pre_off_observer', control_config=self.control_config))
         delay = PrechargeOffDelay(nmos_model, pmos_model, stages=self.stages, control_config=self.control_config)
         ready = PNOR2(nmos_model, pmos_model, *cfg.widths("nor"), cfg.devices.gate_length_m)
         drive_scale = max(cfg.guards.minimum_access_drive_scale, ceil(access_load / cfg.guards.access_output_effort))
@@ -676,10 +725,18 @@ class PrechargeOffGuard(BaseSubcircuit):
                                  length=cfg.devices.gate_length_m)
         for sub in (observer, delay, ready, gate):
             self.subcircuit(sub)
-        self.X('observe_pre', observer.NAME, 'VDD', 'VSS', 'pre_far', 'pre_on')
-        self.X('settle_pre', delay.NAME, 'VDD', 'VSS', 'pre_on', 'pre_on_delayed')
-        self.X('ready', ready.NAME, 'VDD', 'VSS', 'pre_on', 'pre_on_delayed', 'pre_off_ready')
+        far = ('pre_far', 'pre_far_left') if halves else ('pre_far',)
+        # With halves, an exported pre_on_delayed means "both halves on, settled": its own chain.
+        settle = 'pre_on_settle' if halves and 'pre_on_delayed' in self.NODES else 'pre_on_delayed'
+        self.X('observe_pre', observer.NAME, 'VDD', 'VSS', *far, 'pre_on')
+        self.X('settle_pre', delay.NAME, 'VDD', 'VSS', 'pre_on', settle)
+        self.X('ready', ready.NAME, 'VDD', 'VSS', 'pre_on', settle, 'pre_off_ready')
         self.X('request_gate', gate.NAME, 'VDD', 'VSS', 'request', 'pre_off_ready', 'access')
+        if settle != 'pre_on_delayed':
+            on = _tracking_none_nor(nmos_model, pmos_model, cfg)
+            self.subcircuit(on)
+            self.X('observe_on', on.NAME, 'VDD', 'VSS', *far, 'pre_on_all')
+            self.X('settle_on', delay.NAME, 'VDD', 'VSS', 'pre_on_all', 'pre_on_delayed')
 
 
 class IsolationOffGuard(PrechargeOffGuard):
@@ -731,6 +788,16 @@ class WriteCompletionDelay(UnitDelayChain):
 class EnableOffGuard(PrechargeOffGuard):
     """Admit recovery only after both far physical enables have released."""
     NAME = "ENABLE_OFF_GUARD"
+
+
+class TrackingEnablesOffAnd(AND2):
+    """V2.3.2 T3: far s_en and w_en both released on both halves."""
+    NAME = 'TRACKING_ENABLES_OFF_AND'
+
+
+class TrackingWordlineOffAnd(AND2):
+    """V2.3.2 T1: both folded tracking wordlines and the tracking riser low."""
+    NAME = 'TRACKING_WORDLINE_OFF_AND'
 
 
 class FarEnablesOffNor(PNOR2):
@@ -785,9 +852,15 @@ class RecoveredNor(PNOR2):
 class ReplicaRestoreGuard(PrechargeOffGuard):
     """Replica bitline observed restored (rbl_delay low) for the remaining tail allowance.
 
-    The replica column swings fully in every access and sits at the far end
-    of the PRE line, so it restores no earlier than any data bitline; the
-    stages cover only the measured gap to the last data bitline's 98 % point.
+    The replica column swings fully in every access. Since V2.3.2 it sits
+    beside the decoder, at the near end of the PRE line, so it starts
+    restoring one PRE flight earlier than the far data columns; the stages
+    cover the gap from the mid-rail observation to the last data bitline's
+    0.96 VDD point, PRE flight included. Post-layout, its bitline reaches
+    0.96 VDD within 2-23 ps of the last data bitline (6T 32x512 and 512x32,
+    FF -40 C): the restore is set by the bitline RC and the supply, not the
+    flight. A fixed chain against that wire- and supply-limited tail is short
+    at FF -40 C on 512-wide and 512-tall arrays (TRACKING_CONTROL_V2_3_2.md).
     """
     NAME = 'REPLICA_RESTORE_GUARD'
 
@@ -1095,7 +1168,10 @@ class TIME_CONTROL(BaseSubcircuit):
                  delay_loads_per_stage: Optional[int] = None,
                  recovery_overlap: bool = False,
                  restore_stages: Optional[int] = None,
-                 sel_load: Optional[float] = None) -> None:
+                 sel_load: Optional[float] = None,
+                 mux: int = 2,
+                 tracking: bool = False,
+                 tracking_wordline: bool = False) -> None:
         """
         recovery_overlap: with access_speedup, a capture may follow access
                   completion before bitline recovery ends; PRE release, the
@@ -1105,6 +1181,9 @@ class TIME_CONTROL(BaseSubcircuit):
                   reset), so recovery overlaps the next decode.
         num_sa:   number of sense amplifiers driven by s_en (num_cols / mux_in);
                   default num_cols.
+        mux:      columns per sense amplifier (2, 4 or 8, V2.3.2). The low
+                  log2(mux) address bits are registered and decoded into one
+                  select line per mux input; 2:1 keeps the V2.3.1 circuit.
         wl_load:  load on wl_en in units of a 0.18/0.27 um NAND2 gate, i.e.
                   num_rows * (wordline-driver NAND2 scale); default num_rows.
         pre_load: load on PRE in unit (0.09/0.27 um) inverter inputs, i.e.
@@ -1245,13 +1324,39 @@ class TIME_CONTROL(BaseSubcircuit):
         self.num_rows = num_rows
         self.num_cols = num_cols
         self.n_bits = address_bits(num_rows)
-        if num_cols % 2 or not access_speedup:
-            raise ValueError('The FakeRAM macro needs a 2:1 mux and the self-timed controller')
+        if isinstance(mux, bool) or mux not in (2, 4, 8):
+            raise ValueError('The column mux ratio must be 2, 4 or 8')
+        if num_cols % mux or not access_speedup:
+            raise ValueError('The FakeRAM macro needs whole mux groups and the self-timed controller')
+        # V2.3.2 floorplan: only arrays with 64 <= rows <= cols split around a
+        # centre decoder (`column_split`); T1 and T3 observe each half, so they need it.
+        self.split = column_split(num_rows, num_cols)
+        if (tracking or tracking_wordline) and not self.split:
+            raise ValueError('Per-half tracking (T1/T3) needs a column-split array (64 <= rows <= cols)')
+        # V2.3.2 T3 prototype: each half's PRE, ISO, s_en and w_en far ends are
+        # observed (ports *_far_left after the selects); every settled-high
+        # output waits for both halves high, every released output for both low.
+        if type(tracking) is not bool:
+            raise ValueError('tracking must be boolean')
+        if tracking and not recovery_overlap:
+            raise ValueError('Per-half tracking is implemented for the overlapped-recovery controller only')
+        self.tracking = tracking
+        # V2.3.2 T1 prototype: each half's tracking wordline folds back to the
+        # controller (ports rwl_fold, rwl_fold_left after the T3 ports). The
+        # wordline is off once both folded ends and the tracking riser are low.
+        if type(tracking_wordline) is not bool:
+            raise ValueError('tracking_wordline must be boolean')
+        if tracking_wordline and not (recovery_overlap and replica_precharge_guard):
+            raise ValueError('The tracking wordline needs the overlapped-recovery controller and its wordline feedback')
+        self.tracking_wordline = tracking_wordline
         # V2.3.1 FakeRAM interface: active-high ce_in/we_in (inverted to the
-        # internal csb/web), addr_in[0] selects the mux input, addr_in[i+1]
-        # is row bit i, and one write-data register per cols/2-bit word.
-        self.data_bits = num_cols // 2
-        self.sel_load = float(num_cols) if sel_load is None else float(sel_load)
+        # internal csb/web); the low log2(mux) address bits select the mux
+        # input (V2.3.2; addr_in[0] alone for 2:1), the rest are row bits,
+        # and one write-data register per cols/mux-bit word.
+        self.mux = mux
+        self.col_bits = mux.bit_length() - 1
+        self.data_bits = num_cols // mux
+        self.sel_load = float(2 * num_cols // mux) if sel_load is None else float(sel_load)
         sizing = resolve_control_sizing(num_rows, num_cols, operation, effort_buffers,
                                         precharge_off_guard, num_sa, wl_load, pre_load, wen_load,
                                         sen_load, iso_load, sen_effort, access_load,
@@ -1314,15 +1419,28 @@ class TIME_CONTROL(BaseSubcircuit):
         if self.precharge_off_guard:
             nodes.append('pre_far')
         nodes.extend(('iso_far', 'sen_far', 'wen_far'))
-        nodes.extend(('SEL0', 'SEL1'))
+        nodes.extend(f'SEL{k}' for k in range(self.mux))
+        if self.tracking:
+            nodes.extend(('pre_far_left', 'iso_far_left', 'sen_far_left', 'wen_far_left'))
+        if self.tracking_wordline:
+            nodes.extend(('rwl_fold', 'rwl_fold_left'))
         return nodes
 
+    def _both(self, kind: str):
+        """Per-half combine gate: 'all' high (NAND polarity) or 'none' high (NOR polarity)."""
+        return (_tracking_all_nand if kind == 'all' else _tracking_none_nor)(
+            self.nmos_model, self.pmos_model, self.control_config)
+
+    def _far(self, name: str) -> tuple:
+        """A far-end observation: the right end, plus the left end with per-half tracking."""
+        return (name, f'{name}_left') if self.tracking else (name,)
+
     def address_inputs(self) -> list:
-        """External address pins: addr_in[0] (column) and addr_in[i+1] (row bit i)."""
-        return [f'addr_in[{i}]' for i in range(self.n_bits + 1)]
+        """External address pins: addr_in[0..c-1] (column, c = log2(mux)), then addr_in[c+i] (row bit i)."""
+        return [f'addr_in[{i}]' for i in range(self.n_bits + self.col_bits)]
 
     def data_inputs(self) -> list:
-        """External write-data pins: wd_in[k] for the cols/2-bit word."""
+        """External write-data pins: wd_in[k] for the cols/mux-bit word."""
         return [f'wd_in[{k}]' for k in range(self.data_bits)]
 
     # -- gate helpers -----------------------------------------------------------
@@ -1365,7 +1483,7 @@ class TIME_CONTROL(BaseSubcircuit):
         """
         register = AddressRegister(self.nmos_model, self.pmos_model, num_rows=self.num_rows, control_config=self.control_config)
         self.subcircuit(register)
-        rows_in = self.address_inputs()[1:]
+        rows_in = self.address_inputs()[self.col_bits:]
         self.X('dff_buf_addr', register.NAME, 'VDD', 'VSS', 'clk_buf',
                *rows_in, *[f'A_reg{i}' for i in range(self.n_bits)])
         buffer = TaperedBuffer('ADDRESS_BUFFER', drive_scale=self.sizing.addr_scale,
@@ -1378,10 +1496,11 @@ class TIME_CONTROL(BaseSubcircuit):
         self._add_column_select()
 
     def _add_column_select(self) -> None:
-        """addr_in[0] -> column register -> SEL1 = col, SEL0 = !col (FakeRAM).
+        """Column address bits -> column registers -> one select line per mux input (FakeRAM).
 
-        The column bit is captured with the row address and decoded into the
-        two mux/write select lines, each driven by a buffer sized for its line.
+        2:1: addr_in[0] -> SEL1 = col, SEL0 = !col. 4:1 / 8:1 (V2.3.2): the
+        low log2(mux) address bits, registered with the row address, are
+        decoded 1-of-N by AND2/AND3 gates. Each line has a buffer sized for it.
         """
         flop = Dff(self.nmos_model, self.pmos_model, control_config=self.control_config)
         inverter = self._unit_inverter('_col')
@@ -1391,10 +1510,24 @@ class TIME_CONTROL(BaseSubcircuit):
                                control_config=self.control_config)
         for sub in (flop, inverter, buffer):
             self.subcircuit(sub)
-        self.X('dff_col', flop.NAME, 'VDD', 'VSS', 'addr_in[0]', 'col_reg', 'clk_buf')
-        self.X('inv_col', inverter.NAME, 'VDD', 'VSS', 'col_reg', 'col_reg_bar')
-        self.X('sel_buf_1', buffer.NAME, 'VDD', 'VSS', 'col_reg', 'SEL1')
-        self.X('sel_buf_0', buffer.NAME, 'VDD', 'VSS', 'col_reg_bar', 'SEL0')
+        if self.mux == 2:
+            self.X('dff_col', flop.NAME, 'VDD', 'VSS', 'addr_in[0]', 'col_reg', 'clk_buf')
+            self.X('inv_col', inverter.NAME, 'VDD', 'VSS', 'col_reg', 'col_reg_bar')
+            self.X('sel_buf_1', buffer.NAME, 'VDD', 'VSS', 'col_reg', 'SEL1')
+            self.X('sel_buf_0', buffer.NAME, 'VDD', 'VSS', 'col_reg_bar', 'SEL0')
+            return
+        # 4:1 / 8:1: one registered bit per column address bit, a 1-of-N AND
+        # decode of the true/complement literals, one buffer per select line.
+        gate = self._and_gate(SelectDecodeAnd2 if self.col_bits == 2 else SelectDecodeAnd3,
+                              self.control_config.widths("gated_clock_inverter"))
+        self.subcircuit(gate)
+        for j in range(self.col_bits):
+            self.X(f'dff_col{j}', flop.NAME, 'VDD', 'VSS', f'addr_in[{j}]', f'col_reg{j}', 'clk_buf')
+            self.X(f'inv_col{j}', inverter.NAME, 'VDD', 'VSS', f'col_reg{j}', f'col_reg_bar{j}')
+        for k in range(self.mux):
+            literals = [f'col_reg{j}' if k >> j & 1 else f'col_reg_bar{j}' for j in range(self.col_bits)]
+            self.X(f'and_sel_{k}', gate.NAME, 'VDD', 'VSS', *literals, f'sel_dec{k}')
+            self.X(f'sel_buf_{k}', buffer.NAME, 'VDD', 'VSS', f'sel_dec{k}', f'SEL{k}')
 
     def _add_data_register(self) -> None:
         """wd_in[k] -> DIN_dff{k} on clk_buf (write operations only)."""
@@ -1402,7 +1535,7 @@ class TIME_CONTROL(BaseSubcircuit):
             return
         register = DataRegister(self.nmos_model, self.pmos_model, num_cols=self.num_cols,
                                 interconnect=self.interconnect, control_config=self.control_config,
-                                registers=self.data_bits)
+                                registers=self.data_bits, split=self.split)
         self.subcircuit(register)
         self.X('dff_buf_data', register.NAME, 'VDD', 'VSS', 'clk_buf',
                *self.data_inputs(), *[f'DIN_dff{i}' for i in range(self.data_bits)])
@@ -1475,15 +1608,16 @@ class TIME_CONTROL(BaseSubcircuit):
             guard = (PrechargeResetGuard if self.recovery_overlap else PrechargeOffGuard)(self.nmos_model, self.pmos_model,
                                       stages=self.precharge_off_guard_stages,
                                       access_load=self.access_load,
-                                      settling_tau=0., control_config=self.control_config)
+                                      settling_tau=0., control_config=self.control_config,
+                                      halves=self.tracking)
             self.subcircuit(guard)
             self.access_request = 'access_request'
             if self.recovery_overlap:
                 # The request may fall once PRE turns on after this access's
                 # WL stopped; every state that must outlive it is latched and
                 # cleared with the admitted phase instead.
-                self.X('access_guard', guard.NAME, 'VDD', 'VSS', 'access_admit', 'pre_far', self.access_request,
-                       'pre_off_ready', 'pre_on_settled')
+                self.X('access_guard', guard.NAME, 'VDD', 'VSS', 'access_admit', *self._far('pre_far'),
+                       self.access_request, 'pre_off_ready', 'pre_on_settled')
             else:
                 self.X('access_guard', guard.NAME, 'VDD', 'VSS',
                        self.admit_source, 'pre_far', self.access_request, 'pre_off_ready')
@@ -1498,9 +1632,10 @@ class TIME_CONTROL(BaseSubcircuit):
         if self.access_speedup:
             guard = WriteDriveGuard(self.nmos_model, self.pmos_model,
                                     stages=self.write_drive_guard_stages,
-                                    access_load=1., control_config=self.control_config)
+                                    access_load=1., control_config=self.control_config,
+                                    halves=self.tracking)
             self.subcircuit(guard)
-            self.X('write_drive_guard', guard.NAME, 'VDD', 'VSS', 'VDD', 'wen_far',
+            self.X('write_drive_guard', guard.NAME, 'VDD', 'VSS', 'VDD', *self._far('wen_far'),
                    'write_drive_observed', 'write_drive_ready')
             write_observed = 'write_drive_ready'
         self.X('write_ready_nor', ready.NAME, 'VDD', 'VSS', 'we_bar', write_observed, 'write_ready_bar')
@@ -1591,7 +1726,18 @@ class TIME_CONTROL(BaseSubcircuit):
         observer = _control_inverter(self.nmos_model, self.pmos_model, *self.control_config.widths("observer"),
                         length=self.control_config.devices.gate_length_m, num='_rwl_precharge', control_config=self.control_config)
         self.subcircuit(observer)
-        self.X('rwl_precharge_guard', observer.NAME, 'VDD', 'VSS', 'rwl', 'rwl_pre_bar')
+        if self.tracking_wordline:
+            # Off = both halves' folded tracking wordlines low AND the riser to the
+            # tracking cells low (it follows the first fold to fall, the gate's AND).
+            folds = self._both('none')
+            both = self._and_gate(TrackingWordlineOffAnd, self.control_config.widths('enable_inverter'))
+            self.subcircuit(folds)
+            self.subcircuit(both)
+            self.X('rwl_precharge_guard', observer.NAME, 'VDD', 'VSS', 'rwl', 'rwl_riser_low')
+            self.X('rwl_folds_released', folds.NAME, 'VDD', 'VSS', 'rwl_fold', 'rwl_fold_left', 'rwl_folds_low')
+            self.X('rwl_off', both.NAME, 'VDD', 'VSS', 'rwl_riser_low', 'rwl_folds_low', 'rwl_pre_bar')
+        else:
+            self.X('rwl_precharge_guard', observer.NAME, 'VDD', 'VSS', 'rwl', 'rwl_pre_bar')
         self.wordline_off = 'rwl_pre_bar'
         if not self.precharge_guard_stages:
             return
@@ -1763,15 +1909,22 @@ class TIME_CONTROL(BaseSubcircuit):
             # following write's drivers still wait for the PRE-off settling,
             # which is at least as long as this guard (validated), so its
             # reset is not on the recovery path.
-            inverter = self._unit_inverter('_iso_released')
-            self.subcircuit(inverter)
-            self.X('iso_released', inverter.NAME, 'VDD', 'VSS', 'iso_ready', 'iso_released')
+            if self.tracking:
+                # Released means both halves' far ISO low, not the first half to fall.
+                released = self._both('none')
+                self.subcircuit(released)
+                self.X('iso_released', released.NAME, 'VDD', 'VSS', *self._far('iso_far'), 'iso_released')
+            else:
+                inverter = self._unit_inverter('_iso_released')
+                self.subcircuit(inverter)
+                self.X('iso_released', inverter.NAME, 'VDD', 'VSS', 'iso_ready', 'iso_released')
         guard = IsolationOffGuard(self.nmos_model, self.pmos_model,
                                   stages=self.isolation_guard_stages,
                                   access_load=self.control_config.guards.isolation_access_load_units,
-                                  settling_tau=0., control_config=self.control_config)
+                                  settling_tau=0., control_config=self.control_config,
+                                  halves=self.tracking)
         self.subcircuit(guard)
-        self.X('isolation_guard', guard.NAME, 'VDD', 'VSS', 'VDD', 'iso_far',
+        self.X('isolation_guard', guard.NAME, 'VDD', 'VSS', 'VDD', *self._far('iso_far'),
                'isolation_observed', 'iso_ready')
 
     def _add_precharge(self) -> None:
@@ -1803,7 +1956,8 @@ class TIME_CONTROL(BaseSubcircuit):
             released = self._and_gate(SenseReleasedAnd, cfg.widths('enable_inverter'))
             for sub in (release, gate, released):
                 self.subcircuit(sub)
-            self.X('sense_released', released.NAME, 'VDD', 'VSS', 'read_done_n', 'sen_far_bar', 'sense_released')
+            self.X('sense_released', released.NAME, 'VDD', 'VSS', 'read_done_n',
+                   'sen_far_none' if self.tracking else 'sen_far_bar', 'sense_released')
             self.X('precharge_gate', gate.NAME, 'VDD', 'VSS', 'access_phase', 'recovered', 'write_done_bar',
                    'precharge_gate')
             self.X('pre_unbuf', release.NAME, 'VDD', 'VSS', 'precharge_gate', self.wordline_off, 'sense_released',
@@ -1840,9 +1994,20 @@ class TIME_CONTROL(BaseSubcircuit):
                                stages=self.enable_off_guard_stages,
                                access_load=self.control_config.guards.enable_off_access_load_units,
                                settling_tau=0., control_config=self.control_config)
-        self.subcircuit(far)
+        if not self.tracking:
+            self.subcircuit(far)   # before the guard: deck order fixes per-device sampling order
         self.subcircuit(guard)
-        self.X('far_enables_off', far.NAME, 'VDD', 'VSS', 'sen_far', 'wen_far', 'far_enables_off')
+        if self.tracking:
+            # All four far enable ends low: a both-low NOR per enable, then their AND.
+            none = self._both('none')
+            both = self._and_gate(TrackingEnablesOffAnd, self.control_config.widths('enable_inverter'))
+            self.subcircuit(none)
+            self.subcircuit(both)
+            self.X('sen_far_released', none.NAME, 'VDD', 'VSS', *self._far('sen_far'), 'sen_far_none')
+            self.X('wen_far_released', none.NAME, 'VDD', 'VSS', *self._far('wen_far'), 'wen_far_none')
+            self.X('far_enables_off', both.NAME, 'VDD', 'VSS', 'sen_far_none', 'wen_far_none', 'far_enables_off')
+        else:
+            self.X('far_enables_off', far.NAME, 'VDD', 'VSS', 'sen_far', 'wen_far', 'far_enables_off')
         self.X('enable_off_guard', guard.NAME, 'VDD', 'VSS', 'local_enables_off',
                'far_enables_off', 'enables_off', 'far_enables_ready')
 
@@ -1861,7 +2026,7 @@ class TIME_CONTROL(BaseSubcircuit):
         cfg = self.control_config
         nor = lambda cls: cls(self.nmos_model, self.pmos_model, *cfg.widths('nor'), cfg.devices.gate_length_m)
         read_guard = ReadCompletionGuard(self.nmos_model, self.pmos_model, stages=self.read_completion_stages,
-                                         access_load=1., control_config=cfg)
+                                         access_load=1., control_config=cfg, halves=self.tracking)
         write_guard = WriteCompletionGuard(self.nmos_model, self.pmos_model, stages=self.write_completion_stages,
                                            access_load=1., control_config=cfg)
         restore_guard = ReplicaRestoreGuard(self.nmos_model, self.pmos_model, stages=self.restore_stages,
@@ -1875,14 +2040,16 @@ class TIME_CONTROL(BaseSubcircuit):
         recovery = self._and_gate(RecoveredSetAnd, cfg.widths('enable_inverter'))
         combine = CompletionNor(self.nmos_model, self.pmos_model, *cfg.widths('nor'), cfg.devices.gate_length_m)
         gate = nor(CompletionGateNor)
-        fired_obs = _control_inverter(self.nmos_model, self.pmos_model, *cfg.widths('observer'),
-                                      length=cfg.devices.gate_length_m, num='_read_fired_observer', control_config=cfg)
+        fired_obs = (self._both('all') if self.tracking else
+                     _control_inverter(self.nmos_model, self.pmos_model, *cfg.widths('observer'),
+                                       length=cfg.devices.gate_length_m, num='_read_fired_observer', control_config=cfg))
         fired_inv = self._unit_inverter('_read_fired')
         fired_latch = ReadFiredNor(self.nmos_model, self.pmos_model, *STRONG_NOR_WIDTHS, cfg.devices.gate_length_m)
         for sub in (read_guard, write_guard, restore_guard, hit, done, fast, end, read_complete, write_complete,
                     recovery, combine, gate, fired_obs, fired_inv, fired_latch):
             self.subcircuit(sub)
-        self.X('read_observe', read_guard.NAME, 'VDD', 'VSS', 'VDD', 'sen_far', 'read_observed', 'read_resolved')
+        self.X('read_observe', read_guard.NAME, 'VDD', 'VSS', 'VDD', *self._far('sen_far'), 'read_observed',
+               'read_resolved')
         self.X('write_observe', write_guard.NAME, 'VDD', 'VSS', 'VDD', 'rwl', 'write_observed', 'write_resolved')
         # read_end: set by resolution, cleared only after read_done is cleared,
         # so s_en (read_done & iso_ready & !read_end) cannot glitch at the reset.
@@ -1904,7 +2071,9 @@ class TIME_CONTROL(BaseSubcircuit):
         # s_en pulse has ended at FF -40 C, and a plain AND of the pulse then
         # never completed the read (256x256 post-layout, first read hung
         # until the next write).
-        self.X('read_fired_observer', fired_obs.NAME, 'VDD', 'VSS', 'sen_far', 'sen_far_bar')
+        # With tracking, fired means both halves' far s_en high (sen_far_bar = !both);
+        # the released side (sense_released) reads the both-low sen_far_none instead.
+        self.X('read_fired_observer', fired_obs.NAME, 'VDD', 'VSS', *self._far('sen_far'), 'sen_far_bar')
         self.X('read_fired', fired_inv.NAME, 'VDD', 'VSS', 'sen_far_bar', 'read_fired')
         self.X('read_fired_set', fired_latch.NAME, 'VDD', 'VSS', 'read_fired', 'read_fired_held',
                'read_fired_held_bar')

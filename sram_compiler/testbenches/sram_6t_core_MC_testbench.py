@@ -153,7 +153,8 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
                  q_init_val=0, sim_path='sim', enable_waveform=True,
                  mc_seed=None, xyce_options=None, t_max_step=None, next_row=None,
                  driver_sizes=None, timing_config=None, variation_mode=None, temperature=None,
-                 interconnect=None, select_every=1, clock_duty: float = 0.5):
+                 interconnect=None, select_every=1, clock_duty: float = 0.5, mux_ratio: int = 2,
+                 tracking: bool = False, tracking_wordline: bool = False):
         """
                蒙特卡洛测试平台初始化
                参数:
@@ -199,6 +200,9 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
             interconnect=interconnect,
             select_every=select_every,
             clock_duty=clock_duty,
+            mux_ratio=mux_ratio,
+            tracking=tracking,
+            tracking_wordline=tracking_wordline,
         )
         self.sram_cell_type=sram_cell_type
         # enable_mc is an alias for mc (backward compatibility with experiment.py)
@@ -402,15 +406,15 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
         if name in ('WEB', 'CSB'):
             return {'WEB': 'we_in', 'CSB': 'ce_in'}[name]
         if match[2] is not None:
-            return f'addr_in[{int(match[2]) + 1}]'
-        return f'wd_in[{int(match[3]) // 2}]'
+            return f'addr_in[{int(match[2]) + self.col_bits}]'
+        return f'wd_in[{int(match[3]) // self.mux_ratio}]'
 
     def _rename_fakeram_probes(self, simulator) -> None:
         """Point the native measures, prints and initial conditions at FakeRAM pins."""
         def probe(node: str) -> str:
             # A printed column register is its word's register.
             column = re.fullmatch(r'(?i)DIN_dff(\d+)', node)
-            return f'DIN_dff{int(column[1]) // 2}' if column else self.fakeram_node(node)
+            return f'DIN_dff{int(column[1]) // self.mux_ratio}' if column else self.fakeram_node(node)
 
         def rename(text: str) -> str:
             return re.sub(r'V\(([^()]+)\)', lambda m: f'V({probe(m[1])})', str(text))
@@ -423,7 +427,7 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
                 return self.text
         simulator.circuit.raw_spice = rename(simulator.circuit.raw_spice)
         simulator._measures = [_Renamed(rename(m)) for m in simulator._measures]
-        data_bits = self.num_cols // 2
+        data_bits = self.num_cols // self.mux_ratio
         renamed = {}
         for key, value in simulator._initial_condition.items():
             node = re.fullmatch(r'V\((.+)\)', key, re.I)
@@ -842,11 +846,14 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
         sizes = self.driver_sizes
         if not (sizes.precharge_off_guard and sizes.replica_precharge_guard):
             raise ValueError('The precharge safety measures need the replica and precharge-off guards')
-        # The centre-driven wordline has a far end on each half.
+        # The centre-driven wordline has a far end on each half (one in an unsplit array).
         probes = {'FAR': f'{self.arr_inst_prefix}:WL{self.target_row}_far',
                   'FAR_LEFT': f'{self.arr_inst_prefix}:WL{self.target_row}_far_left',
                   'LOCAL': self.cell_probe('WL')}
-        peak = 'MAX(MAX(ABS(V({FAR})),ABS(V({FAR_LEFT}))),ABS(V({LOCAL})))'.format(**probes)
+        if not self.split:
+            del probes['FAR_LEFT']
+        peak = ('MAX(MAX(ABS(V({FAR})),ABS(V({FAR_LEFT}))),ABS(V({LOCAL})))' if self.split else
+                'MAX(ABS(V({FAR})),ABS(V({LOCAL})))').format(**probes)
         for cycle, kind, data, following, next_kind, next_data in access_cycles(
                 operation,self.select_every,self_timed=sizes.access_speedup):
             if following is None and not sizes.access_speedup:
@@ -865,16 +872,20 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
 
     def _check_distributed_precharge(self, measurements, operation):
         self.validate_distributed_precharge(measurements, operation, float(self.vdd),
-                                            select_every=self.select_every,self_timed=self.driver_sizes.access_speedup)
+                                            select_every=self.select_every,self_timed=self.driver_sizes.access_speedup,
+                                            split=self.split)
 
     @staticmethod
-    def validate_distributed_precharge(measurements, operation, vdd, select_every=1, cycles=None, self_timed: bool = False):
-        """Refuse unsafe/incomplete samples while preserving their raw measures."""
+    def validate_distributed_precharge(measurements, operation, vdd, select_every=1, cycles=None, self_timed: bool = False,
+                                       split: bool = True):
+        """Refuse unsafe/incomplete samples while preserving their raw measures.
+
+        ``split``: the array's wordlines have a left far end (column-split floorplan)."""
         names = [f'VWL_PRE_{location}_{cycle}'
                  for cycle, kind, data, following, next_kind, next_data
                  in access_cycles(operation, select_every, cycles,self_timed)
                  if following is not None or self_timed
-                 for location in ('FAR', 'FAR_LEFT', 'LOCAL', 'PEAK')]
+                 for location in (('FAR', 'FAR_LEFT', 'LOCAL', 'PEAK') if split else ('FAR', 'LOCAL', 'PEAK'))]
         values = measurements.reindex(columns=names).to_numpy(dtype=float)
         valid = np.isfinite(values).all(axis=1) & (np.abs(values) <= .1 * vdd).all(axis=1)
         if measurements.empty or not valid.all():
@@ -886,7 +897,8 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
 
     def _add_interconnect_print(self, simulator):
         """Export physical wire endpoints and sense inputs for waveform scoring."""
-        probes = ['RWL', 'RWL_far', 'RWL_far_left', self.sense_input_probe('IN'), self.sense_input_probe('INB')]
+        probes = ['RWL', 'RWL_far', *(('RWL_far_left',) if self.split else ()), 'RWL_return_far', 'RWL_riser_far',
+                  self.sense_input_probe('IN'), self.sense_input_probe('INB')]
         probes += ['XTIME_CONTROL:access_request', 'XTIME_CONTROL:pre_off_ready',
                    'XTIME_CONTROL:wordline_request', 'XTIME_CONTROL:access_settled',
                    *(() if getattr(self.driver_sizes, 'recovery_overlap', False) else ('XTIME_CONTROL:write_window',)),
@@ -909,12 +921,13 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
         probes += [f'{self.replica_inst_prefix}:RBL_far', f'{self.replica_inst_prefix}:RBLB_far']
         for name, taps in self._control_taps.items():
             probes += [name, taps[0], taps[-1], self.control_tap(name)]
-            if name in self._COLUMN_CONTROLS:
+            if name in self._COLUMN_CONTROLS and self.split:
                 probes.append(f'{name}_line_far_left')
         for bit in range(max(1, ceil(log2(self.num_rows)))):
             probes += [f'A_dff{bit}', f'XDECODER:A{bit}_line_far']
         if self.operation in ('write', 'read&write'):
-            probes += ['CLK_BUF', 'XTIME_CONTROL:Xdff_buf_data:CLK_line_far', 'XTIME_CONTROL:Xdff_buf_data:CLK_line_far_left']
+            probes += ['CLK_BUF', 'XTIME_CONTROL:Xdff_buf_data:CLK_line_far',
+                       *(('XTIME_CONTROL:Xdff_buf_data:CLK_line_far_left',) if self.split else ())]
             for col in sorted({0, self.target_col, self.num_cols - 1}):
                 probes += [f'XTIME_CONTROL:Xdff_buf_data:CLK_line_tap{col}',
                            f'DIN{col}', f'DIN_dff{col}', f'DIN_buf{col}']
@@ -923,7 +936,8 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
                 probes += [self.periphery_tap(pin, col, role)
                            for role in ('precharge', 'write', 'sense')]
         for row in range(self.num_rows):
-            probes += [f'WL{row}', f'{self.arr_inst_prefix}:WL{row}_far', f'{self.arr_inst_prefix}:WL{row}_far_left']
+            probes += [f'WL{row}', f'{self.arr_inst_prefix}:WL{row}_far',
+                       *((f'{self.arr_inst_prefix}:WL{row}_far_left',) if self.split else ())]
         for col in range(self.num_cols):
             for pin in ('BL', 'BLB'):
                 probes += [f'{pin}{col}', f'{self.arr_inst_prefix}:{pin}{col}_far']
@@ -996,11 +1010,18 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
             init_cond[f'XTIME_CONTROL:A_reg{bit}'] = 0 @ u_V
             init_cond[f'A_dff{bit}'] = 0 @ u_V
         # Column register holds the target's mux input from the start.
-        odd = self.target_col % self.mux_in
-        init_cond['XTIME_CONTROL:col_reg'] = (self.vdd if odd else 0) @ u_V
-        init_cond['XTIME_CONTROL:col_reg_bar'] = (0 if odd else self.vdd) @ u_V
-        init_cond['SEL1'] = (self.vdd if odd else 0) @ u_V
-        init_cond['SEL0'] = (0 if odd else self.vdd) @ u_V
+        column = self.target_col % self.mux_in
+        if self.mux_in == 2:
+            odd = column
+            init_cond['XTIME_CONTROL:col_reg'] = (self.vdd if odd else 0) @ u_V
+            init_cond['XTIME_CONTROL:col_reg_bar'] = (0 if odd else self.vdd) @ u_V
+        else:
+            for j in range(self.col_bits):
+                bit = column >> j & 1
+                init_cond[f'XTIME_CONTROL:col_reg{j}'] = (self.vdd if bit else 0) @ u_V
+                init_cond[f'XTIME_CONTROL:col_reg_bar{j}'] = (0 if bit else self.vdd) @ u_V
+        for k in range(self.mux_in)[::-1]:
+            init_cond[f'SEL{k}'] = (self.vdd if k == column else 0) @ u_V
         init_cond['cs_bar'] = self.vdd @ u_V   # cs_bar初始化为高电平
         # Slave node of the CS flip-flop (cs = ~qint).  Without this the slave latch
         # powers up in a random state; when it comes up "selected" the start-up clamp
@@ -1020,7 +1041,7 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
             # consistently instead of letting DC Newton choose their state.
             for col in range(self.num_cols):
                 init_cond[f'DIN_buf{col}'] = 0 @ u_V
-            for col in range(self.num_cols // 2):
+            for col in range(self.num_cols // self.mux_ratio):
                 # At clk=0 the master is transparent with DIN=0; the slave
                 # holds zero. Initialize every feedback node consistently.
                 prefix = f'XTIME_CONTROL:Xdff_buf_data:Xdff_{col}'

@@ -131,13 +131,18 @@ class DriverSizes:
     restore_stages: int = 0
     replica_cell_type: str = ''
     interface: str = 'fakeram'
+    # V2.3.2: columns per sense amplifier (2:1, 4:1 or 8:1), decoded from the low address bits.
+    mux_ratio: int = 2
 
     def to_dict(self):
         """JSON-ready experiment metadata, including the result's evidence source."""
         return asdict(self)
 
-    def validate_for(self, sram_config, cell_type, mux, context=None):
-        """Allow cell candidates, but reject changed geometry or periphery."""
+    def validate_for(self, sram_config, cell_type, mux, context=None, mux_ratio=None):
+        """Allow cell candidates, but reject changed geometry or periphery
+        (mux_ratio None: the caller does not choose the ratio)."""
+        if mux and mux_ratio is not None and mux_ratio != self.mux_ratio:
+            raise ValueError("Frozen driver sizes belong to a different column mux ratio")
         if self.source == 'postlayout':
             from .postlayout import validate_driver
             validate_driver(self, sram_config, cell_type, mux, context)
@@ -389,9 +394,9 @@ FAKERAM_REVISION = 'fakeram-v2.3.1-write-clear'
 def _require_fakeram(mux: bool, compact_control: bool, access_speedup: bool) -> None:
     """The macro has one interface (V2.3.1 FakeRAM: clk, ce_in, we_in, addr_in
     with the column bit, wd_in/rd_out of cols/2 bits, select-gated writes, one
-    latch per bit); it needs the 2:1 mux and compact self-timed control."""
+    latch per bit); it needs a column mux (2:1, 4:1 or 8:1) and compact self-timed control."""
     if not (mux and compact_control and access_speedup):
-        raise ValueError('The FakeRAM macro requires the 2:1 mux and compact self-timed control')
+        raise ValueError('The FakeRAM macro requires a column mux and compact self-timed control')
 
 
 def _mux_select_units(sram_config) -> float:
@@ -653,7 +658,11 @@ def _stage_policy(options: dict, rows: int, cols: int, access_speedup: bool = Fa
     return stages
 
 
-def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, physical_context=None):
+MUX_RATIOS = (2, 4, 8)
+
+
+def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, physical_context=None,
+                         mux_ratio=2):
     """Return immutable scales/loads without mutating configuration or simulating.
 
     ``lookup`` (default) takes integer size classes from ``fakeram_sizing_lookup.json``,
@@ -683,6 +692,10 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
         raise ValueError("mux must be a boolean")  # noqa: TRY004 -- normalized configuration errors
     if mux and cols % 2:
         raise ValueError("Column mux requires an even number of columns (fan-in 2)")
+    if isinstance(mux_ratio, bool) or mux_ratio not in MUX_RATIOS:
+        raise ValueError(f"mux_ratio must be one of {MUX_RATIOS}")
+    if mux and mux_ratio > 2 and cols % (2 * mux_ratio):
+        raise ValueError(f"{mux_ratio}:1 column mux needs a multiple of {2 * mux_ratio} columns (two halves)")
     options = dict(_mapping(getattr(cfg, "sizing", {}) if sizing is None else sizing))
     unknown = options.keys() - {
         "mode", "parasitic_factor", "wd_floor_margin", "k_w", "pre_min",
@@ -801,7 +814,7 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
     # precharge and write-driver enables have one. TIME_CONTROL has no RC wrapper.
     rc_wl_units = 2 * rc_input_units / 1.25
     rc_sa_units = 2 * rc_input_units
-    num_sa = cols // (2 if mux else 1) + 1
+    num_sa = cols // (mux_ratio if mux else 1) + 1
     sa = sram_config.senseamp
     sa_n_units = round(_positive('SA NMOS width', sa.nmos_width.value) / 0.36e-6, 12)
     sa_iso_units = round(2 * (4 / 3) * _positive('SA PMOS width', sa.pmos_width.value) / 0.36e-6, 12)
@@ -849,7 +862,7 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
         # One select line: per mux group the SEL inverter and two NMOS pass
         # gates of the column mux, plus the gated write-driver NAND inputs of
         # its parity, with one local RC section per tap.
-        sel_load=(cols // 2) * (_mux_select_units(sram_config) + gated_input + rc_input_units),
+        sel_load=(cols // mux_ratio) * (_mux_select_units(sram_config) + gated_input + rc_input_units),
     )
     periphery = _peripheral_inputs(sram_config)
     pdk = _pdk_inputs(cfg)
@@ -906,6 +919,8 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
         "version": RULE_VERSION, "control_architecture": architecture, "cell_type": cell_type,
         "cell": _circuit_inputs(getattr(sram_config, cell_type.lower())),
         "periphery": periphery, "pdk": pdk, "rows": rows, "cols": cols, "mux": mux,
+        # 2:1 keeps its pre-V2.3.2 identity.
+        **({"mux_ratio": mux_ratio} if mux_ratio != 2 else {}),
         "mode": mode, "parasitic_factor": p, "wd_floor_margin": margin,
         "k_w": k_w, "pre_min": pre_min, "scales": scales,
         "path_options": path_options,
@@ -922,7 +937,7 @@ def resolve_driver_sizes(sram_config, *, cell_type=None, mux=None, sizing=None, 
         baseline["lookup"] = {"lookup_version": lookup.get("lookup_version"), "sha256": lookup["sha256"],
                               "row_class": row_class, "column_class": col_class}
     result = DriverSizes(
-        rows=rows, cols=cols, cell_type=cell_type, mux=mux, **scales, loads=loads,
+        rows=rows, cols=cols, cell_type=cell_type, mux=mux, mux_ratio=mux_ratio, **scales, loads=loads,
         control_architecture=architecture,
         source="lookup" if mode == "lookup" else "rule",
         size_class=size_class, extrapolated=extrapolated,

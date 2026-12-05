@@ -1,8 +1,10 @@
 # XRAM working conventions
 
-XRAM is an open-source SRAM compiler for transistor-level 6T and 10T arrays providing full LEF and LIB files for SRAM IP like a commercial SRAM Compiler, such as MC2 and ARM Artisan. It continues the SRAM compiler of OpenYield from V2.2.7; the sizing optimizers and yield estimators stay in OpenYield. The compiler version is **V2.3.0**. The [root tutorial](README.md) and subdirectory READMEs explain usage, and [docs/CHANGELOG.md](docs/CHANGELOG.md) carries release details. Code and scripts used during developing new features are described in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+XRAM is an open-source SRAM compiler for transistor-level 6T and 10T arrays providing full LEF and LIB (The LIB should compatible with FrakRAM and Synopsys DC) files for SRAM IP like a commercial SRAM Compiler, such as MC2 and ARM Artisan. It continues the SRAM compiler of OpenYield from V2.2.7; the sizing optimizers and yield estimators stay in OpenYield. The compiler version is **V2.3.0**. The [root tutorial](README.md) and subdirectory READMEs explain usage, and [docs/CHANGELOG.md](docs/CHANGELOG.md) carries release details. Code and scripts used during developing new features are described in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 The [FreePDK45 workflow](sram_compiler/layout/README.md) covers component layouts, TIME_CONTROL and the default compact-cell, column-split bank.
+
+The reference design is produced by MC2 with TSMC28nm. Its netlist is available at `/proj/workarea/user5/LP_SRAM/sram_6t/cdl_and_sim/cdl/compiler/ts1n28hpcphvtb512x32m4swbaso_120a.spi` and layout is at `/proj/workarea/user5/LP_SRAM/sram_6t/layout/ts1n28hpcphvtb512x32m4swbaso_120a.gds`.
 
 ## Architecture
 
@@ -22,7 +24,8 @@ The supported timing envelope is 512 rows by 512 columns; `timing_lookup.json` a
 - Preserve supplied evidence, including `docs/data/*.csv` and `docs/qualification/*.json`. Record solver, model, seed, RC, and equivalent-mode provenance with results.
 - Keep ad hoc scripts under ignored `dev/`; regression and waveform Python scripts under ignored `tests/` stay local. The `tests/spice/*.json` case manifests remain tracked. A fresh clone does not include the local Python test runner.
 - Commit with Conventional Commits, run `git diff --check`, and review the final diff.
-- Designing SRAM layout starts from bitcell first, then readout/write peripherals, next row decoder/WL drivers, the last timing controller. We prefer a column split, decoder/WL driver centered, squared controller right next to decoder and readout/write peripheral, pessimistic replica row/column strategy to track the critical path, where the reference floorplan is available at `/proj/workarea/user5/LP_SRAM/sram_6t/layout/ts1n28hpcplvtb512x32m4s_120a.gds`.
+- Designing SRAM layout starts from bitcell first, then readout/write peripherals, next row decoder/WL drivers, the last timing controller. We prefer a symmetric column split with the decoder/WL driver centered when 64 <= rows <= cols (V2.3.2; other arrays keep one column span right of a left-edge decoder), squared controller right next to decoder and readout/write peripheral, pessimistic replica row/column to track the worst-case critical path.
+- Check the PNG format layout everytime we change the layout implementation to better understand  floorplan/placement/routing from the layout generator.
 
 ## Environment
 
