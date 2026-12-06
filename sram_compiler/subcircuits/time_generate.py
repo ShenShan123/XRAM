@@ -643,6 +643,7 @@ class PrechargeAccessAnd(AND2):
 
 
 TRACKING_WRITE_STAGES = 2   # V2.3.2 T5: fixed settle stages after the observed tracker flip (decision 16)
+TRACKING_DECODE_STAGES = 2  # V2.3.2 T4: fixed settle stages after the dummy decode path (decision 15)
 
 
 class TrackingAllNand(PNAND2):
@@ -1175,7 +1176,8 @@ class TIME_CONTROL(BaseSubcircuit):
                  mux: int = 2,
                  tracking: bool = False,
                  tracking_wordline: bool = False,
-                 tracking_write: bool = False) -> None:
+                 tracking_write: bool = False,
+                 tracking_decode: bool = False) -> None:
         """
         recovery_overlap: with access_speedup, a capture may follow access
                   completion before bitline recovery ends; PRE release, the
@@ -1363,6 +1365,16 @@ class TIME_CONTROL(BaseSubcircuit):
         if tracking_write and not (recovery_overlap and replica_precharge_guard):
             raise ValueError('Write tracking needs the overlapped-recovery controller and its wordline feedback')
         self.tracking_write = tracking_write
+        # V2.3.2 T4 (decision 15): ports dec_launch (a copy of the access-phase
+        # register through the address buffer, out to the dummy decode path)
+        # and dec_track (the path's folded-back end) after the T5 port.
+        # access_settled is dec_track settled for TRACKING_DECODE_STAGES; the
+        # wordline setup chain (wordline_setup_stages) is not built.
+        if type(tracking_decode) is not bool:
+            raise ValueError('tracking_decode must be boolean')
+        if tracking_decode and not (access_speedup and recovery_overlap):
+            raise ValueError('Decode tracking needs the overlapped-recovery controller (access_phase launch)')
+        self.tracking_decode = tracking_decode
         # V2.3.1 FakeRAM interface: active-high ce_in/we_in (inverted to the
         # internal csb/web); the low log2(mux) address bits select the mux
         # input (V2.3.2; addr_in[0] alone for 2:1), the rest are row bits,
@@ -1440,6 +1452,8 @@ class TIME_CONTROL(BaseSubcircuit):
             nodes.extend(('rwl_fold', 'rwl_fold_left'))
         if self.tracking_write:
             nodes.append('wtrack_q')
+        if self.tracking_decode:
+            nodes.extend(('dec_launch', 'dec_track'))
         return nodes
 
     def _both(self, kind: str):
@@ -1663,11 +1677,24 @@ class TIME_CONTROL(BaseSubcircuit):
                         (self.control_config.devices.unit_inverter.nmos_width_m * scale, self.control_config.devices.unit_inverter.pmos_width_m * scale))
         gate = self._and_gate(ParallelWordlineAnd if self.access_speedup else WordlineSetupAnd, output_sizes)
         delay = WordlineSetupDelay(self.nmos_model,self.pmos_model,
-                    stages=self.wordline_setup_stages,
+                    stages=TRACKING_DECODE_STAGES if self.tracking_decode else self.wordline_setup_stages,
                     control_config=self.control_config)
         self.subcircuit(delay)
         self.subcircuit(gate)
+        if self.tracking_decode:
+            # T4: the launch register copies access_phase and drives the address buffer the
+            # row bits use; the dummy decode path's return settles into access_settled.
+            phase = Dff(self.nmos_model, self.pmos_model, control_config=self.control_config, async_clear=True)
+            buffer = TaperedBuffer('ADDRESS_BUFFER', drive_scale=self.sizing.addr_scale,
+                                   nmos_model=self.nmos_model, pmos_model=self.pmos_model,
+                                   effort_based=self.effort_buffers, load_units=self.sizing.addr_fanout_units,
+                                   control_config=self.control_config)
+            self.subcircuit(phase)
+            self.subcircuit(buffer)
+            self.X('dec_track_reg', phase.NAME, 'VDD', 'VSS', 'phase_select', 'dec_track_q', 'clk_buf', 'access_done')
+            self.X('dec_track_buf', buffer.NAME, 'VDD', 'VSS', 'dec_track_q', 'dec_launch')
         self.X('wordline_setup_delay', delay.NAME, 'VDD', 'VSS',
+               'dec_track' if self.tracking_decode else
                self.access_source if self.access_speedup else 'wordline_start', 'access_settled')
         inputs = (self.access_request, 'access_settled')
         if self.recovery_overlap:

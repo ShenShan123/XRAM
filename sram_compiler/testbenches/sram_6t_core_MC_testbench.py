@@ -154,7 +154,8 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
                  mc_seed=None, xyce_options=None, t_max_step=None, next_row=None,
                  driver_sizes=None, timing_config=None, variation_mode=None, temperature=None,
                  interconnect=None, select_every=1, clock_duty: float = 0.5, mux_ratio: int = 2,
-                 tracking: bool = False, tracking_wordline: bool = False, tracking_write: bool = False):
+                 tracking: bool = False, tracking_wordline: bool = False, tracking_write: bool = False,
+                 tracking_decode: bool = False):
         """
                蒙特卡洛测试平台初始化
                参数:
@@ -204,6 +205,7 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
             tracking=tracking,
             tracking_wordline=tracking_wordline,
             tracking_write=tracking_write,
+            tracking_decode=tracking_decode,
         )
         self.sram_cell_type=sram_cell_type
         # enable_mc is an alias for mc (backward compatibility with experiment.py)
@@ -920,6 +922,8 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
         if not self.driver_sizes.compact_control:
             probes.append('XTIME_CONTROL:s_en_bar')
         probes += [f'{self.replica_inst_prefix}:RBL_far', f'{self.replica_inst_prefix}:RBLB_far']
+        if self.tracking_decode:
+            probes += ['DEC_LAUNCH', 'DEC_TRACK', 'XTIME_CONTROL:dec_track_q', 'XTIME_CONTROL:access_settled']
         if self.tracking_write:
             probes += ['WTRACK_WL', 'WTRACK_QT', 'WTRACK_Q_far', 'XWTRACK_COLUMN:QO',
                        'XTIME_CONTROL:write_resolved', 'XWTRACK_COLUMN:XTRACKER:Q', 'XWTRACK_COLUMN:XTRACKER:QB',
@@ -1001,11 +1005,14 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
         """Deterministic start-up state of the control path (shared by read / write)."""
         n_bits = ceil(log2(self.num_rows)) if self.num_rows > 1 else 1
         if self.driver_sizes.access_speedup:
-            init_cond['XTIME_CONTROL:access_phase'] = 0 @ u_V
-            prefix = 'XTIME_CONTROL:Xaccess_phase'
-            init_cond[f'{prefix}:z2'] = 0 @ u_V
-            for node in ('D_b', 'z1', 'z3', 'z4', 'z5', 'QB'):
-                init_cond[f'{prefix}:{node}'] = self.vdd @ u_V
+            # T4's launch register (dec_track_reg) copies the access-phase register.
+            for output, register in (('access_phase', 'Xaccess_phase'),) + (
+                    (('dec_track_q', 'Xdec_track_reg'),) if self.tracking_decode else ()):
+                init_cond[f'XTIME_CONTROL:{output}'] = 0 @ u_V
+                prefix = f'XTIME_CONTROL:{register}'
+                init_cond[f'{prefix}:z2'] = 0 @ u_V
+                for node in ('D_b', 'z1', 'z3', 'z4', 'z5', 'QB'):
+                    init_cond[f'{prefix}:{node}'] = self.vdd @ u_V
             if not getattr(self.driver_sizes, 'recovery_overlap', False):
                 init_cond['XTIME_CONTROL:read_held'] = 0 @ u_V
                 init_cond['XTIME_CONTROL:read_held_bar'] = self.vdd @ u_V

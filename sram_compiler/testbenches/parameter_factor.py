@@ -928,6 +928,7 @@ class TimeControlFactory:
                  tracking: bool = False,
                  tracking_wordline: bool = False,
                  tracking_write: bool = False,
+                 tracking_decode: bool = False,
                  ):
 
         self.sel_load = sel_load
@@ -935,6 +936,7 @@ class TimeControlFactory:
         self.tracking = tracking
         self.tracking_wordline = tracking_wordline
         self.tracking_write = tracking_write
+        self.tracking_decode = tracking_decode
         self.interconnect = interconnect
         self.nmos_model = nmos_model
         self.pmos_model = pmos_model
@@ -1025,6 +1027,7 @@ class TimeControlFactory:
             tracking=self.tracking,
             tracking_wordline=self.tracking_wordline,
             tracking_write=self.tracking_write,
+            tracking_decode=self.tracking_decode,
         )
     
 class Sram10TCellFactory:

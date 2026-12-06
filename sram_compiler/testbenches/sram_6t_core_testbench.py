@@ -37,6 +37,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                  tracking: bool = False,
                  tracking_wordline: bool = False,
                  tracking_write: bool = False,
+                 tracking_decode: bool = False,
                  ):
         # 保存配置对象引用
         self.sram_config = sram_config  #包含所有子电路参数
@@ -91,6 +92,13 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         if type(tracking_write) is not bool:
             raise ValueError('tracking_write must be boolean')
         self.tracking_write = tracking_write
+        # V2.3.2 T4 (decision 15): a dummy decode path whose return, settled for
+        # two stages, opens the wordline setup instead of the setup chain.
+        if type(tracking_decode) is not bool:
+            raise ValueError('tracking_decode must be boolean')
+        if tracking_decode and sweep_decoder:
+            raise ValueError('tracking_decode needs fixed decoder sizes (no decoder sweep)')
+        self.tracking_decode = tracking_decode
         # V2.3.2 floorplan: only arrays with 64 <= rows <= cols split their
         # columns around a centre decoder; the others are driven from the left edge.
         # T1 and T3 track each half, so they need the split.
@@ -225,6 +233,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             tracking=self.tracking,
             tracking_wordline=self.tracking_wordline,
             tracking_write=self.tracking_write,
+            tracking_decode=self.tracking_decode,
         ).create()
         circuit.subcircuit(time_control)   # Add to main circuit
         
@@ -283,6 +292,8 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             control_connections.extend(('RWL_return_far', 'RWL_returnL_far'))
         if self.tracking_write:
             control_connections.append('WTRACK_Q_far')
+        if self.tracking_decode:
+            control_connections.extend(('DEC_LAUNCH', 'DEC_TRACK'))
 
         # Instantiate the TIME_CONTROL block (instance XTIME_CONTROL)
         circuit.X(
@@ -502,6 +513,22 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         for pin in ('WTBL', 'WTBLB'):
             add_tapped_line(circuit, f'{pin}_periph', pin, 3, self.interconnect.wire(
                 'peripheral_bitline' if pin == 'WTBL' else 'peripheral_bitline_bar'))
+        return circuit
+
+    def create_decode_tracking(self, circuit: Circuit):
+        """T4 dummy decode path (decision 15): the decoder's own slices and widths,
+        launched by TIME_CONTROL (DEC_LAUNCH) and returned to it (DEC_TRACK)."""
+        from sram_compiler.subcircuits.decoder import DecodeTrackingPath
+        cfg = self.sram_config.decoder
+        path = DecodeTrackingPath(
+            cfg.nmos_model.value[0], cfg.pmos_model.value[0], cfg.nmos_model.value[0], cfg.pmos_model.value[0],
+            num_rows=self.num_rows,
+            inv_pmos_width=cfg.pmos_width.value[1], inv_nmos_width=cfg.nmos_width.value[1],
+            nand_pmos_width=cfg.pmos_width.value[0], nand_nmos_width=cfg.nmos_width.value[0],
+            length=cfg.length.value, w_rc=self.w_rc, pi_res=self.pi_res, pi_cap=self.pi_cap,
+            output_scale=self.driver_sizes.dec_inv, interconnect=self.interconnect)
+        circuit.subcircuit(path)
+        circuit.X('DEC_TRACK_PATH', path.NAME, 'VDD', 'VSS', 'DEC_LAUNCH', 'DEC_TRACK')
         return circuit
 
     def create_decoder(self, circuit: Circuit):
@@ -1372,6 +1399,8 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         self.create_replica_wordline(circuit)
         if self.tracking_write:
             self.create_write_tracking(circuit)
+        if self.tracking_decode:
+            self.create_decode_tracking(circuit)
         # Create the TIME_CONTROL block for timing control
         self.create_time_control_circuit(circuit, operation)
         self.add_cs_startup_clamp(circuit)

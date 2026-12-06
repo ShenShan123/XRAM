@@ -6,9 +6,10 @@ right of a left-edge decoder with the plain controller (2.1). Tracking
 placement, T1 (folded tracking wordline) and T3 (per-half control-bar
 observation) are implemented in netlist and layout, opt-in (`tracking`,
 `tracking_wordline`) and only on split arrays. T2 is done: one replica K per
-row class, frozen in the lookup (2.6). T5 (write tracking) is an opt-in netlist
-prototype with schematic evidence only (2.9). T6 is measured, and its 512-row
-result conflicts with decision 12 (2.10, open). The T1+T3 post-layout evidence (section 4) was taken on
+row class, frozen in the lookup (2.6). T4 (dummy decode path, 2.8) and T5
+(write tracking, 2.9) are opt-in netlist prototypes with schematic evidence
+only. T6 is measured, and its 512-row result conflicts with decision 12 (2.10,
+open). The T1+T3 post-layout evidence (section 4) was taken on
 32×32, 512×32 and 32×512, which are now unsplit: it stays as the record of
 T1/T3, not of a shipped floorplan. Split shapes keep their decks and layouts
 except where K changed; unsplit shapes keep their clock entries, and section
@@ -220,6 +221,100 @@ in 32 rip-ups, but costs +10.6 % macro area). Since 32×32 is unsplit (decision
 removed; the placement rule and `FOLD_TAP_X` stay for split arrays.
 `TRACKING_MIN_FRAME` was removed for lack of evidence. Macro area: 6T 2 597.7 µm² against 2 516.3 placement-only
 (+3.2 %), 10T 5 699.2 against 5 555.3 (+2.6 %).
+
+### 2.8 T4: dummy decode path (`TIME_CONTROL(tracking_decode=True)`, decision 15; netlist only)
+
+Without T4, `access_settled` is the access phase delayed by `wordline_setup_stages`
+(2 at 32 rows, 118 at 512 rows). Post-layout that chain, not the decoder, sets
+`wl_en`. On the 6T 512×32 macro at FF −40 °C (first-read pattern, 7.0 ns
+diagnostic period, `outputs/v232/t4/pl_6T_512x32_p7`, `dev/v232/decoder_reserve.py`),
+the decoder settles 211–317 ps after the phase. `access_settled` rises at 1 203 ps
+and `wl_en` at 1 285 ps. Decision 15's margin (`wl_en` minus the last decoder
+output within 0.1 VDD) is +968 ps, and every access holds (selected ≥ 0.5 VDD,
+others ≤ 0.1 VDD while `wl_en` is high). So the chain already meets the criterion
+at FF, by about 1 ns. T4 is a speed item this round; decision 12 keeps the
+clocks. At SF −40 °C (same macro and pattern) the decoder settles 271–391 ps,
+`access_settled` rises at 1 505 ps and `wl_en` at 1 609 ps: margin +1 219 ps,
+every access held. FF and SF −40 °C are the only corners run post-layout. The
+slowest output is an unselected row next to the selected one: its top-level
+complement arrives last and decays through the enable ANDs.
+
+The netlist is opt-in and off by default. Flag-off decks are identical on 6T
+16×4, 32×32, 64×132, 512×32 and 10T 32×32, 128×256, and the T5 decks are
+unchanged. Flag-on decks build on 6T 16×4, 32×32, 64×132 (split), 512×32 and
+10T 32×32; only 6T 32×32 and 512×32 were simulated.
+
+- **Launch.** `dec_track_reg` copies the access-phase register (same cell, D,
+  clock and clear, with the same initial state) and drives `dec_launch` through
+  the row address buffer. `access_phase` itself cannot launch: `A_dff` trails it
+  by 20–47 ps post-layout, more than two settle stages at FF.
+- **Path.** `DecodeTrackingPath` (`decoder.py`) uses the decoder's own slices and
+  widths on trunks of the layout's lengths:
+  - the cascade's top-level address trunk to its farthest slice tap, then an
+    inverter into the top-level slice's complement input (INV, AND3, enable
+    AND2);
+  - per further level, an enable trunk as long as the producing slice's span
+    (the full height below one top-level slice; 64 rows at the last level of
+    512 rows);
+  - a two-stage driver (×8) and a full-height fold-back to the controller
+    (`dec_track`).
+- **Gate.** `dec_track`, settled for `TRACKING_DECODE_STAGES` (2), is
+  `access_settled`; the setup chain is not built.
+
+Floorplan, not built: a band holds exactly one 3-to-8 slice, so a dummy slice
+inside the decoder would cost a chain column or an extra band. The dummy is
+controller-local instead: its gates sit in the controller frame, and the launch
+and fold-back trunks take two M5 slots (600 nm) in the decoder's left region,
+with no band change. The layout contract rejects a flag-on deck
+(`XDEC_TRACK_PATH` is an unexpected instance): **no layout, no post-layout run.**
+
+Schematic results (FineSim, unchanged scorer, `XRAM-snap-t4c`, `outputs/v232/t4c`;
+flag-off references in `outputs/v232/t4/dr_*`, except the 512×32 SS chain
+`wl_en` from `outputs/v232/t5c/off_6T_512x32`; times from the access phase;
+margin = `wl_en` − the last decoder output within 0.1 VDD, valid only with the
+hold check; `t45_table.py`):
+
+| Shape, corner, pattern | Scorer | Decoder settle, max (ps): chain → T4 | `wl_en` (ps): chain → T4 | Margin, min (ps): chain → T4 | All held |
+| --- | --- | --- | --- | --- | --- |
+| 6T 32×32, 19-case gate | 19/19 | — | — | T4 80–376 | yes |
+| 6T 32×32, FF −40 °C, first read | pass | 99 → 102 | 150–263 → 182–261 | 51 → 81 | yes |
+| 6T 32×32, SF −40 °C, first read | pass | 126 → 129 | 196–340 → 238–338 | 70 → 109 | yes |
+| 6T 32×32, SS, mixed | pass | 310 → 322 | 600–1 032 → 697–1 026 | 291 → 376 | yes |
+| 6T 512×32, FF −40 °C, first read | pass | 425 → 441 | 625–626 → 811–814 | 200 → 372 | yes |
+| 6T 512×32, SF −40 °C, first read | pass | 527 → 543 | 807–808 → 1 030–1 032 | 281 → 487 | yes |
+| 6T 512×32, SS, mixed | pass | no flag-off probe → 1 290 | 2 345–2 347 → 2 760–2 761 | — → 1 471 | yes |
+| Negative control: dummy trunks removed (`dectrack_notrunk`), 512×32, FF −40 °C, first read | pass: **does not fail** | — → 441 | → 624–627 | → +185 | yes |
+| Negative control: dummy bypassed from its launch pin (`dectrack_bypass`), same case | **FAIL** (460 checks: unselected wordlines on) | — | → 166–295 | → 0 (not valid: hold fails) | **no** (4 of 9) |
+
+What these runs show:
+
+- **Function.** With T4 every access holds and the 32×32 gate passes; `wl_en`
+  follows the dummy, not a stage count.
+- **Not faster in schematic.** At 512 rows T4 opens `wl_en` later than the
+  chain: +186 ps (FF −40 °C), +223 ps (SF −40 °C) and +415 ps (SS). At 32
+  rows only reads move (earliest `wl_en` 32–97 ps later); the writes' `wl_en`
+  (SS 1 020–1 026 ps) is set by another input of the wordline gate, with or
+  without T4. The dummy carries the layout's trunks (top-level enable trunks
+  at full height, the fold-back), which the schematic decoder does not model:
+  its inter-level enables are bare nodes. So the schematic cannot rank T4
+  against the chain. Post-layout the chain's `access_settled` comes at
+  1 203 ps at FF (decoder 317 ps); whether the dummy is faster there is
+  untested.
+- **Tracking is loose.** Without its trunks the dummy still lags the decoder by
+  185 ps at FF −40 °C. On every access of that trace `dec_track` rises 572 ps
+  after the phase (the decoder settled at 441 ps), `access_settled` 11 ps later
+  and `wl_en` 42 ps after that: `access_settled` binds. The dummy's own launch
+  inverter and return driver sit on top of the decoder's slices. Trunk removal
+  is therefore not a discriminating control. Bypassing the decode levels
+  (`dectrack_bypass`, `wl_en` at 166–295 ps) fails the scorer: unselected
+  wordlines open on 4 of 9 accesses. So the dummy path is what holds `wl_en`
+  back, with 185 ps of fixed overhead plus its trunks above the decoder.
+  The margin column is valid only with the hold check: `decoder_reserve.py`
+  caps the settle time at the `wl_en` rise, and an output that starts moving
+  only after `wl_en` rises counts as settled. The bypass shows +20 to +146 ps
+  margins on accesses that fail the hold check.
+- **Criterion untested.** Decision 15's criterion (post-layout, every corner)
+  needs the dummy's layout.
 
 ### 2.9 T5: write tracking column (`tracking_write=True`, decision 16; netlist only)
 
@@ -526,8 +621,12 @@ control has not failed at the widths tested.
   4 ps early at SF −40 °C and 7 ps early at FF −40 °C). Decide whether a write
   timeout is needed (none today). Move the line-driver sizing out of the
   topology file.
-- T4 (decision 15): not built this round. T6 (decision 17): the open conflict
-  in 2.10.
+- T4 (2.8): layout of the controller-local dummy (gates in the controller
+  frame, two M5 trunk slots in the decoder's left region) and decision 15's
+  post-layout criterion at every corner. The dummy's fixed overhead (185 ps
+  above the decoder at FF −40 °C, schematic) and the return driver's sizing
+  (`RETURN_SCALE`, kept in `decoder.py` for this prototype). T6 (decision 17):
+  the open conflict in 2.10.
 - 10T 32×32 unsplit needs 7.00 ns against its 6.50 ns entry; the other unsplit
   10T classes and most unsplit 6T classes are unverified (4.1). Clock tables
   unchanged until the V2.3.2 clock round.
@@ -556,7 +655,9 @@ Checks on the final tree: the local unittest (494 tests) reports 35 failures and
 the remaining failures come from the committed cleanup of legacy modes and lookup
 files, none from tracking or layout code. Two `test_distributed_defaults` tests
 on 2×3 arrays no longer error because small arrays are unsplit again. Split
-shapes keep their decks and layouts (GDS XOR, 2.1).
+shapes keep their decks and layouts (GDS XOR, 2.1). With T4 and T5 in the tree
+(`XRAM-snap-t4c`) the unittest reports the same 35 failures and 2 586 errors,
+with the same failing test IDs.
 
 ## 7. Tools (local, under `dev/v232/`)
 
@@ -567,7 +668,8 @@ margin from a trace), `tap_check.py` (which end each observation taps),
 `frame_dump.py` (controller frame pins and obstacles without routing),
 `edges_compare.py` / `calibrate_profile.py` (RC profile fit), `schematic_fs.py`
 (FineSim on the schematic deck with patches; `--tracking-write`, `--wtrack-near`,
-`--patch wtrack_stuck`), `wtrack_lead.py` (T5 tracker lead per write),
+`--tracking-decode`, `--decoder-reserve`, `--patch wtrack_stuck`,
+`dectrack_notrunk`, `dectrack_bypass`), `wtrack_lead.py` (T5 tracker lead per write),
 `restore_stage.py` (restore guard and margin per cycle), `t45_table.py` (T4/T5
 result rows), `decoder_reserve.py` / `setup_path.py` (decoder settle against
 `wl_en`, setup-path edges).

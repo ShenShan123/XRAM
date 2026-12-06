@@ -269,3 +269,76 @@ class DECODER_CASCADE(BaseSubcircuit):
                        *output_nodes
                        )
             self.decoders_by_level.append(level_decoders)
+
+
+RETURN_SCALE = 8   # T4 fold-back driver: the decoder inverter widths x 8 (sizing policy kept with the prototype)
+
+
+class DecodeTrackingPath(BaseSubcircuit):
+    """V2.3.2 T4 (opt-in ``tracking_decode``, decision 15): a dummy decode path.
+
+    The decoder's slowest output is the one whose top-level complement arrives
+    last and then passes every enable AND (outputs/v232/t4). The dummy repeats
+    that path with the decoder's own slices, one per level, on trunks of the
+    layout's lengths: LAUNCH (a copy of the registered, buffered address edge
+    from TIME_CONTROL) runs on the cascade's top-level address trunk to its
+    farthest slice tap, is inverted, and enters the top-level slice through its
+    complement (INV, AND3, enable AND2). Each further level's slice takes the
+    previous output as its enable over a trunk as long as the producing slice's
+    span (the farthest consumer slice of a predecode output; the full height
+    below a single top-level slice). The last output, through a two-stage
+    driver, folds back over the full height to the controller (``TRACK_far``):
+    a controller-local dummy needs that return (two trunk slots in layout, no
+    band change). Unused slice inputs are tied low, so output 0 is selected.
+    """
+    NODES = ('VDD', 'VSS', 'LAUNCH', 'TRACK_far')
+
+    def __init__(self, nmos_model_inv, pmos_model_inv, nmos_model_nand, pmos_model_nand, num_rows=16,
+                 inv_pmos_width=0.27e-6, inv_nmos_width=0.09e-6,
+                 nand_pmos_width=0.27e-6, nand_nmos_width=0.18e-6,
+                 length=0.05e-6,
+                 w_rc=False, pi_res=100 @ u_Ohm, pi_cap=0.001 @ u_pF,
+                 output_scale=1.0,
+                 interconnect=None) -> None:
+        self.NAME = f'DECODE_TRACKING_PATH_{num_rows}'
+        self.interconnect = resolve_interconnect(interconnect)
+        n_bits = ceil(log2(num_rows)) if num_rows > 1 else 1
+        levels = ceil(n_bits / 3.0)
+        groups = [0] * levels
+        groups[-1] = ceil(num_rows / 8.0)
+        for level in range(levels - 2, -1, -1):
+            groups[level] = ceil(groups[level + 1] / 8.0)
+        super().__init__(nmos_model_inv, pmos_model_inv, nand_nmos_width, nand_pmos_width, length,
+                         w_rc=w_rc, pi_res=pi_res, pi_cap=pi_cap)
+        base = self.interconnect.wire('decoder_address')
+        span = lambda rows: replace(base, pitch_m=base.pitch_m * rows)   # one pitch covers `rows` rows
+        inverter = Pinv(nmos_model=nmos_model_inv, pmos_model=pmos_model_inv,
+                        nmos_width=inv_nmos_width, pmos_width=inv_pmos_width, length=length)
+        driver = Pinv(nmos_model=nmos_model_inv, pmos_model=pmos_model_inv, nmos_width=inv_nmos_width * RETURN_SCALE,
+                      pmos_width=inv_pmos_width * RETURN_SCALE, length=length, num=f'_DEC_TRACK_X{RETURN_SCALE}')
+        self.subcircuit(inverter)
+        self.subcircuit(driver)
+        # The cascade's top-level address trunk: one tap per top-level slice; the dummy takes the last.
+        launch = add_tapped_line(self, 'LAUNCH_line', 'LAUNCH', groups[0], span(num_rows / groups[0]))
+        self.X('INV_LAUNCH', inverter.name, 'VDD', 'VSS', launch[-1], 'A_fall')
+        enable = 'VDD'
+        for level in range(levels):
+            last = level == levels - 1
+            slice_ = DECODER3_8(nmos_model_inv=nmos_model_inv, pmos_model_inv=pmos_model_inv,
+                                nmos_model_nand=nmos_model_nand, pmos_model_nand=pmos_model_nand,
+                                inv_pmos_width=inv_pmos_width, inv_nmos_width=inv_nmos_width,
+                                nand_pmos_width=nand_pmos_width, nand_nmos_width=nand_nmos_width,
+                                length=length, w_rc=w_rc, pi_res=pi_res, pi_cap=pi_cap,
+                                output_scale=output_scale if last else 1.0,
+                                interconnect=self.interconnect, row_span=num_rows / groups[level])
+            self.subcircuit(slice_)
+            if level:
+                add_tapped_line(self, f'EN{level}_line', enable, 1, span(num_rows / groups[level - 1]))
+                enable = f'EN{level}_line_far'
+            address = 'A_fall' if level == 0 else 'VSS'
+            self.X(f'DEC_{level}', slice_.NAME, 'VDD', 'VSS', enable, address, 'VSS', 'VSS',
+                   f'OUT{level}', *[f'NC_{level}_{k}' for k in range(1, 8)])
+            enable = f'OUT{level}'
+        self.X('RETURN_INV', inverter.name, 'VDD', 'VSS', enable, 'RETURN_B')
+        self.X('RETURN_DRV', driver.name, 'VDD', 'VSS', 'RETURN_B', 'RETURN')
+        add_tapped_line(self, 'TRACK', 'RETURN', 1, span(num_rows))
