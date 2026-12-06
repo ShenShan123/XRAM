@@ -226,8 +226,9 @@ removed; the placement rule and `FOLD_TAP_X` stay for split arrays.
 
 Without T4, `access_settled` is the access phase delayed by `wordline_setup_stages`
 (2 at 32 rows, 118 at 512 rows). Post-layout that chain, not the decoder, sets
-`wl_en`. On the 6T 512×32 macro at FF −40 °C (first-read pattern, 7.0 ns
-diagnostic period, `outputs/v232/t4/pl_6T_512x32_p7`, `dev/v232/decoder_reserve.py`),
+`wl_en`. On the 6T 512×32 macro at FF −40 °C (Calibre R+C+CC, FineSim,
+first-read pattern, 7.0 ns diagnostic period, `outputs/v232/t4/pl_6T_512x32_p7`,
+`dev/v232/decoder_reserve.py`),
 the decoder settles 211–317 ps after the phase. `access_settled` rises at 1 203 ps
 and `wl_en` at 1 285 ps. Decision 15's margin (`wl_en` minus the last decoder
 output within 0.1 VDD) is +968 ps, and every access holds (selected ≥ 0.5 VDD,
@@ -242,7 +243,8 @@ complement arrives last and decays through the enable ANDs.
 The netlist is opt-in and off by default. Flag-off decks are identical on 6T
 16×4, 32×32, 64×132, 512×32 and 10T 32×32, 128×256, and the T5 decks are
 unchanged. Flag-on decks build on 6T 16×4, 32×32, 64×132 (split), 512×32 and
-10T 32×32; only 6T 32×32 and 512×32 were simulated.
+10T 32×32; only 6T 32×32 and 512×32 were simulated. T4 and T5 together build
+on 6T 32×32 (not simulated).
 
 - **Launch.** `dec_track_reg` copies the access-phase register (same cell, D,
   clock and clear, with the same initial state) and drives `dec_launch` through
