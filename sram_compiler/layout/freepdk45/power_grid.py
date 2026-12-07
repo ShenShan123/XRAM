@@ -27,6 +27,9 @@ constrains the controller router:
 * over each half-array's bottom well-strap row, an M8 VDD strap merged into
   the half's vertical M8 VDD strap and stacked onto the bitcells' VDD M2
   lines every fourth column (V2.2.9 512x256 fix, `array_vdd_straps`);
+* on FakeRAM macros, the shared sense/precharge VDD rail fed through
+  multi-cut via1/via2 into its M4 bar and dropped on M6 from the array VDD
+  strap every fourth column (V2.3.2, `precharge_vdd_feed`);
 * on measured 10T macros, M8/M9 peripheral buses with distributed taps
   to the DIN, write-driver, sense and precharge supply rails;
 * on FakeRAM macros of the 512-column class, an M2-M5 VSS shunt over every decoder band
@@ -800,6 +803,11 @@ def add_grid(b, bm: dict, left_trunks: dict, root: dict, macro_box: tuple, frame
         # FakeRAM macros only (write_vss_feeds): legacy 256-column macros keep
         # their V2.3.0 layouts.
         report['control_bar_straps'] = control_bar_straps(g, bm)
+    if bm.get('write_vss_feeds'):
+        # FakeRAM macros (every V2.3.2 macro); legacy macros keep their V2.3.0 grid.
+        # After the buses and PRE straps, so their tracks stay as they were.
+        report['precharge_vdd_feed'] = precharge_vdd_feed(g, bm, core_y0 + 147.5,
+                                                          dict(left=left['VDD'], right=right['VDD']))
     if bm.get('write_vss_feeds') and bm['cols'] >= DECODER_SHUNT['min_cols'] and rail_ys:
         # FakeRAM macros only, after every other grid element.
         report['decoder_vss_shunt'] = decoder_vss_shunt(g, bm, xs, rail_ys, core_trunks['left'])
@@ -1240,6 +1248,193 @@ def array_vdd_straps(g: Grid, bm: dict, core_y0: float, left_vdd: tuple, right_v
                 out['stacks'] += 1
             else:
                 skip(f'{side} stack')
+    return out
+
+
+# V2.3.2 (decision 18): precharge VDD feed. via1/via2 are 88 ohm per cut in the
+# kit deck (via3 and up 0 ohm); cut pitch = 70 nm cut + 80 nm via spacing.
+PRECHARGE_FEED = dict(cut_pitch=150., min_via1_per_slot=4, min_via23_per_slot=2,
+                      drop_offsets=(0., 25., -25., 50., -50., 100., -100., 150., -150., 200., -200.))
+
+
+def _stitch23(g: Grid, net: str, x0: float, x1: float, y: float, pitch: float) -> int:
+    """via2 + via3 cuts at y along x0..x1 from an M2 strip to an M4 bar, each through a
+    70 x 140 nm M3 pad, where M2 and M4 enclose the cuts and M3 and both cut layers clear."""
+    y = round(y / 2.5) * 2.5
+    added, x = 0, x0
+    while x <= x1:
+        cut = g.box(x - 35., y - 35., x + 35., y + 35.)
+        pad = g.box(x - 35., y - 70., x + 35., y + 70.)
+        if ((cut.sized(u(35.), 0, 2) - g.at('m2', x, y)).is_empty() and (pad - g.at('m4', x, y)).is_empty()
+                and g.clear('m3', pad, net) and g.clear('v2', cut, net) and g.clear('v3', cut, net)):
+            g.draw('m3', pad, net)
+            g.draw('v2', cut)
+            g.draw('v3', cut)
+            added += 1
+            x += pitch
+        else:
+            x += 5.
+    return added
+
+
+def _bus_drop(g: Grid, x: float, rail_y: float, bus_y: float, dry: bool = False) -> int:
+    """M4 bar -> M8 bus at x: an M6 jog (M4-M6 stack at the rail, M6-M8 at the bus), or,
+    where the M6 PRE strap crosses the band (256+ columns), an M5 line (M4-M5 / M5-M8).
+    The bus-end pads and cuts are checked before anything is drawn. Returns the
+    drop's metal (6 or 5), 0 if neither fits. `dry` checks the line and the bus end
+    only and draws nothing (the rail stack does not depend on the bus height)."""
+    def clear_at(layer: str, size: float) -> bool:
+        return g.clear(layer, g.box(x - size / 2, bus_y - size / 2, x + size / 2, bus_y + size / 2), 'VDD')
+    if not (clear_at('m7', PAD[7][0]) and clear_at('v6', CUT[6]) and clear_at('v7', CUT[7])):
+        return 0
+    for metal in (6, 5):
+        half = PAD[metal][0] / 2
+        line = g.box(x - half, rail_y - half, x + half, bus_y + half)
+        if metal == 5 and not (clear_at('m6', PAD[6][0]) and clear_at('v5', CUT[5])):
+            continue
+        if not g.clear(f'm{metal}', line, 'VDD'):
+            continue
+        if dry:
+            return metal
+        if g.stack('VDD', x, rail_y, 4, metal):
+            g.draw(f'm{metal}', line, 'VDD')
+            if not g.stack('VDD', x, bus_y, metal, 8):
+                raise ValueError(f'Precharge VDD bus stack failed after its checks at {(x, bus_y)} nm')
+            return metal
+    return 0
+
+
+def precharge_vdd_feed(g: Grid, bm: dict, strap_y: float, vdd_straps: dict | None = None) -> dict:
+    """Feed the shared sense/precharge VDD rail from the M8 array VDD strap (V2.3.2, decision 18).
+
+    Post-layout, the bitline restore after PRE turns on followed the local VDD,
+    not the precharge devices: on the unsplit 6T 512x32 macro (FF -40 C) the
+    sense-group VDD sagged to 0.82 V and recovered with a ~540 ps time constant.
+    Pins to the precharge sources measured 36.8 ohm (unsplit 6T 32x32 34.4,
+    split 18.9): each slot pair's 70 nm M1 rail reaches its M4 bar through one
+    via1 + via2 (2 x 88 ohm), and the bar runs to the right root trunk alone.
+    Here an M2 strip over the rail takes via1 cuts along it and via2/via3 cuts
+    up to the bar wherever M3 is free, and at every array VDD stack site
+    (`array_vdd_straps`, every fourth column) an M6 drop joins the bar to the
+    strap's M6 pad through an M4-M6 stack in the bitline-drop M5 gaps.
+    A span without that strap (10T banks) gets its own M8 bus between the
+    precharge band and the core, joined to the half's vertical M8 VDD strap
+    (`vdd_straps`), with one M6 drop per four columns (M5 where the M6 PRE
+    strap crosses the band).
+    Too few cuts, or drops at fewer than three quarters of a span's sites, is an error,
+    not a skip.
+    """
+    W = bm['core_pitch_nm']['column']
+    rail_y = bm['periphery_bands_nm']['precharge'][0]
+    if rail_y not in bm['supply_bars_nm']['VDD']:
+        raise ValueError(f'No VDD bar on the precharge rail at {rail_y} nm')
+    pitch = PRECHARGE_FEED['cut_pitch']
+    out = dict(rail_y_nm=rail_y, m2_strip_um=0., via1=0, via23=0, drops=0, drop_sites=0, skipped={})
+
+    def check_span(side: str, sites_before: int, drops_before: int) -> None:
+        """Each span drops at three quarters of its sites (a global count once hid a half without any)."""
+        sites, drops = out['drop_sites'] - sites_before, out['drops'] - drops_before
+        if sites and drops * 4 < sites * 3:
+            raise ValueError(f'{side} precharge VDD drops: {drops} of {sites} sites')
+    for side, x0, nc in _spans(bm):
+        # The right (or only) periphery starts with the tracking pair at the array origin: two
+        # pitches before the data on 6T, 2650 nm on 10T (its tracking slots keep the 6T pitch).
+        xa = bm['array_origin_nm'][0] if side == 'right' else x0
+        xb = x0 + nc * W
+        slots = round((xb - xa) / (2 * W))
+        anchors = [(x - 35., rail_y - 70., x + 35., rail_y + 70.)
+                   for x in (xa + 2 * W * k for k in range(slots + 1))]
+        out['m2_strip_um'] += g.fill('VDD', 'm2', xa, xb, rail_y - 35., rail_y + 35., 70., anchors) / 1000.
+        v1 = g.stitch('VDD', xa + 35., xb - 35., rail_y, pitch)
+        v23 = _stitch23(g, 'VDD', xa + 35., xb - 35., rail_y, pitch)
+        if v1 < PRECHARGE_FEED['min_via1_per_slot'] * slots or v23 < PRECHARGE_FEED['min_via23_per_slot'] * slots:
+            raise ValueError(f'{side} precharge VDD rail takes only {v1} via1 / {v23} via2 cuts over {slots} slots')
+        out['via1'] += v1
+        out['via23'] += v23
+        before, drops_before = out['drop_sites'], out['drops']
+        for c in range(MESH_PITCH - 1, nc, MESH_PITCH):
+            centre = x0 + c * W + W / 2
+            # The strap stack's M6 pad sits 20 nm toward the column centre (array_vdd_straps).
+            mine = g.own.get(('VDD', 'm6'), pya.Region())
+            pads = [x for x in (centre + 92.5 - 20., centre - 92.5 + 20.)
+                    if not (mine & g.box(x - 2.5, strap_y - 2.5, x + 2.5, strap_y + 2.5)).is_empty()]
+            if not pads:
+                continue
+            out['drop_sites'] += 1
+            xp, half = pads[0], PAD[6][0] / 2
+            for dx in PRECHARGE_FEED['drop_offsets']:
+                xd = xp + dx
+                drop = (g.box(min(xp, xd) - half, strap_y - half, max(xp, xd) + half, strap_y + half)
+                        + g.box(xd - half, rail_y - half, xd + half, strap_y + half)).merged()
+                if not g.clear('m6', drop, 'VDD'):
+                    continue
+                if g.stack('VDD', xd, rail_y, 4, 6):
+                    g.draw('m6', drop, 'VDD')
+                    out['drops'] += 1
+                    break
+            else:
+                # 256+ columns: the M6 PRE strap (control_bar_straps) crosses the band.
+                # The strap stack sits in a bitline-drop M5 gap; drop on M5 there instead.
+                half5 = PAD[5][0] / 2
+                drop = g.box(xp - half5, rail_y - half5, xp + half5, strap_y + half5)
+                if g.clear('m5', drop, 'VDD') and g.stack('VDD', xp, rail_y, 4, 5):
+                    g.draw('m5', drop, 'VDD')
+                    out['drops'] += 1
+                    out['m5_drops'] = out.get('m5_drops', 0) + 1
+                else:
+                    out['skipped'][f'{side} drop'] = out['skipped'].get(f'{side} drop', 0) + 1
+        if any(o.get('side') == side for o in out.get('buses', [])) or out['drop_sites'] > before:
+            check_span(side, before, drops_before)
+            continue
+        # No array VDD strap over this span: an M8 bus of its own.
+        if not vdd_straps or side not in vdd_straps:
+            raise ValueError(f'{side} span has no array VDD strap and no vertical strap for a precharge bus')
+        # The bus spans the half's data and its vertical strap (beside the centre decoder for a
+        # split bank's left half, past the right core for the right half).
+        sx0, sx1 = vdd_straps[side]
+        bx0, bx1 = min(xa, sx0), max(xb, sx1)
+        top = bm['periphery_bands_nm']['precharge'][1]
+        ceiling = bm['core_geometry']['origin_y_nm'] - 400. - STRAP[8] / 2
+        half8, w7 = STRAP[8] / 2, PAD[7][0] / 2
+        windows = []
+        for c in range(MESH_PITCH - 1, nc, MESH_PITCH):
+            lo, hi = x0 + (c - MESH_PITCH + 1) * W, x0 + (c + 1) * W
+            mid = round((lo + hi) / 2 / 5) * 5.
+            windows.append([x for x in sorted((mid + 25. * k for k in range(-int((hi - lo) / 50), int((hi - lo) / 50) + 1)),
+                                              key=lambda x: abs(x - mid)) if lo + 200. <= x <= hi - 200.])
+
+        def fits(y: float) -> bool:
+            """Three quarters of the windows can drop to a bus at y (stops once that is out of reach)."""
+            misses = 0
+            for sites in windows:
+                if not any(_bus_drop(g, x, rail_y, y, dry=True) for x in sites):
+                    misses += 1
+                    if misses * 4 > len(windows):
+                        return False
+            return True
+        # The bus-end stacks' M7 pads need the same track clear along the span, and the drops
+        # must land: a track just above the band can sit on the M6 PRE strap's detours, where
+        # neither drop fits (10T 128x256 left half: 0 of 32 at 12910 nm).
+        bus_y = next((y for y in (round((top + 500. + 50. * k) / 5) * 5. for k in range(200))
+                      if y <= ceiling and g.clear('m8', g.box(bx0, y - half8, bx1, y + half8), 'VDD')
+                      and g.clear('m7', g.box(xa, y - w7, xb, y + w7), 'VDD') and fits(y)), None)
+        if bus_y is None:
+            raise ValueError(f'No clear M8 track with drops for the {side} precharge VDD bus')
+        g.draw('m8', g.box(bx0, bus_y - half8, bx1, bus_y + half8), 'VDD')
+        out.setdefault('buses', []).append(dict(side=side, bus_y_nm=bus_y, bus_nm=[bx0, bx1]))
+        for sites in windows:
+            out['drop_sites'] += 1
+            metal = next((m for m in (_bus_drop(g, x, rail_y, bus_y) for x in sites) if m), 0)
+            if metal:
+                out['drops'] += 1
+                if metal == 5:
+                    out['m5_drops'] = out.get('m5_drops', 0) + 1
+            else:
+                out['skipped'][f'{side} bus drop'] = out['skipped'].get(f'{side} bus drop', 0) + 1
+        check_span(side, before, drops_before)
+    if not out['drops']:
+        raise ValueError('No precharge VDD drop')
+    out['m2_strip_um'] = round(out['m2_strip_um'], 1)
     return out
 
 

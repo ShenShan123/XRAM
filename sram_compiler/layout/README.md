@@ -236,6 +236,24 @@ extracted netlist an NMOS bulk pin joins the rail nodes of its p-well through
 sub-ohm resistors (57 µm apart in the decoder, up to 286 µm in the periphery
 bands), so rail resistance inside a well is understated; the pad holds no
 devices and extracts as metal.
+FakeRAM macros (V2.3.2) feed the shared sense/precharge VDD rail from the M8
+array VDD strap (`precharge_vdd_feed`). Without it, each slot pair's M1 rail
+reached its M4 bar through one via1 + via2 (2 × 88 Ω). Post-layout, the
+bitline restore then followed the sagging local VDD (6T 512×32 FF −40 °C:
+0.82 V, τ ≈ 540 ps; pins to precharge sources 36.8 Ω).
+- An M2 strip over the rail takes via1 cuts along it, and via2/via3 cuts up to
+  the bar wherever M3 is free.
+- At every array VDD stack site, an M6 drop joins the bar to the strap. Where
+  the 256+-column M6 PRE strap crosses, the drop is an M5 line instead.
+- 10T banks, which have no array VDD strap, get an M8 bus between the
+  precharge band and the core. The bus spans the half's periphery and its
+  vertical M8 VDD strap, with one drop per four columns.
+- The feed runs after the write VSS buses and PRE straps. Too few cuts or
+  drops is an error.
+
+The pins-to-precharge resistance falls to 3.9 Ω (6T 32×32), 6.8 Ω (6T
+512×32) and 6.07 Ω (10T 32×32). The 512×32 FF −40 °C restore margin goes from
+−635 … −674 ps to +240 … +261 ps.
 Rail and bus fills are drawn in 200 nm chunks; a remainder below 70 nm is drawn
 only to extend a filled chunk (a lone remainder was a 5–65 nm sliver at
 16×64–16×256).
