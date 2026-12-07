@@ -4,7 +4,7 @@ Compacted 2026-12-05 (section and decision numbers kept); the full text, with
 the routing, frame-bisect and calibration detail, is at
 `git show 6d29ec5:docs/design/timing/TRACKING_CONTROL_V2_3_2.md`.
 
-**Status (2026-12-05)**
+**Status (2026-12-06)**
 
 - Floorplan (2.1, decision 13): arrays with 64 ≤ rows ≤ cols split their
   columns around a centre decoder; every other array keeps one column span
@@ -14,9 +14,18 @@ the routing, frame-bisect and calibration detail, is at
   post-layout evidence (4.2) is on 32×32, 512×32 and 32×512, now unsplit: a
   record of T1/T3, not of a shipped floorplan.
 - T2 is done: one replica K per row class in the lookup (2.6).
-- T4 (2.8) and T5 (2.9) are opt-in netlists with schematic evidence only; the
-  layout contract rejects them.
-- T6 is measured (2.10); its 512-row result conflicts with decision 12 (open).
+- T4 (2.8) is an opt-in netlist with schematic evidence only, and the layout
+  contract rejects it. Its layout is deferred to the next round (decision 23).
+- T5 (2.9) is deleted (decisions 24 and 26): the TSMC 28 nm reference has no
+  write tracking (1).
+- T6 (2.10) and the supply (2.11, decision 18): a precharge VDD feed cuts the
+  supply resistance to the precharge devices 5–9×. Post-layout at FF −40 °C
+  and the existing stage counts:
+  - 6T 512-row restore margin: −635 … −674 → +240 … +261 ps (16 stages), so
+    the 57-stage conflict with decision 12 does not arise;
+  - 10T 32-row restore margin: −30 … +37 → +229 … +293 ps (2 stages).
+- The round closed on 2026-12-06 (decision 25). Mux 4:1/8:1 layout, density,
+  calibration and the clock round are the next round (6).
 - Split shapes keep their decks and layouts except where K changed. Unsplit
   shapes keep their clock entries; 4.1 lists the re-verified ones (10T 32×32
   fails its 6.50 ns entry).
@@ -33,6 +42,33 @@ and same-layer metal only (no LVS net trace): `TRKBL` (M2) spans the array
 height in the `TRKNORX2` column between decoder and right array; `TKBL_TRKPRE`,
 `TRKBL` and `TRKWL` labels sit in the centre strap row next to the controller;
 `WL_TK[0/1]` and `TRK_VHI/VLO` suggest a selectable number of tracking cells.
+
+**No write tracking in the reference (checked 2026-12-06).** Sources: the
+CDL `LP_SRAM/sram_6t/cdl_and_sim/cdl/compiler/ts1n28hpcphvtb512x32m4swbaso_120a.spi`
+and the GDS cell names of the matching layout.
+
+- **Read-only tracking cell.** In `TKBL_BCELL_SD` the storage node is tied
+  through `TIEH`, so the cell can only discharge `BL_TK` through its `WL_TK`
+  pass gate. Nothing writes it.
+- **One tracking bitline.** `TRACKING_SB` has 64 `TRKNORX2` pairs, one per
+  two data rows' wordlines. `WL_TK` drives 8 of them (`XTRKNORX2_0`–`7`,
+  16 cells); the other 56 tie it to `TIEL`. `TKBL_TRKPRE` precharges `TRKBL`.
+- **Reset and sense.** In `RESETD_884_M4_SB`:
+  - the controller-delayed `RTKB` fires the tracking wordline driver
+    (`BLTRKWLDRV`);
+  - SAE (`WLP_SAE`) needs `TRKBL` falling, `RTKB` and the latched
+    write-enable pin `WEBXL3A` together in one NMOS stack, so it is
+    mode-gated. That pin's polarity was not traced;
+  - the clock reset `RSTCK` is `TRKBL` falling AND its copy delayed by
+    `RESETD_WTSEL_SB_NEW`, where pins `WTSEL[1:0]` select the delay.
+    `WTSEL[2]` selects a shorter path from `RTKB`.
+  - Nothing in `RSTCK` is gated by WEB. The write's extra time is a
+    pin-selected delay after the read tracking bitline, not a sensed write.
+- **No other candidates.** The only other `*WT*` block is `AWTD_M4_SB`, a
+  two-inverter buffer of the `AWT` input pin. The GDS tracking cells are all
+  bitline, wordline or precharge cells: `TKBL_*`, `MCB_TKBL*`,
+  `HALF_TRKBL_SB_SD`, `TRKNOR*`, `TRKWL_BLK_L/R`, `TKBL_TRKPRE_*` and
+  `YEDGE_TK`.
 
 ## 2. What V2.3.2 implements
 
@@ -226,52 +262,44 @@ flag-off references `outputs/v232/t4/dr_*` and, for 512×32 SS,
   decoder's slices, so trunk removal is not a discriminating control.
 - **Criterion untested**: decision 15 needs the dummy's layout.
 
-### 2.9 T5: write tracking column (`tracking_write=True`, decision 16; netlist only)
+### 2.9 T5: write tracking column (deleted, decisions 24 and 26; history)
 
-- **Column**: a data-column bitline pair (WTBL/WTBLB) in the tracking pair's
-  second slot, passive loads and one tracker cell of the array's cell type in
-  the top row (far from the periphery).
-- **Reset and write**: while its wordline is low, a minimum inverter turns on a
-  reset NMOS that holds Q at 0; a replica write driver (the data column's, same
-  precharge and mux loads) writes 1 on every write, so Q always rises, the
-  slower edge. A first version without reset (target register + XOR) had a
-  direction-dependent lead (9 against 29 ps at SS 32×32).
-- **Wordline**: a row driver gives AND(`wl_en` at the tracker row's tap,
-  tracking riser). The riser alone was 12 ps (SF −40 °C) and 22 ps
-  (FF −40 °C) early on 6T 512×32: it misses the `wl_en` spine.
-- **Return and completion**: a minimum inverter observes Q and a line driver
-  (observer widths × ceil(rows / 32), sizing kept in `write_tracking.py`)
-  returns it down the column; the minimum observer alone took 358–695 ps at SS
-  over 512 rows. `write_resolved` = tracking wordline AND returned Q, settled
-  for `TRACKING_WRITE_STAGES` (2), replacing `write_completion_stages`.
-- **Identity.** Flag-off decks are identical (6T 16×4, 32×32, 64×132, 512×32;
-  10T 32×32, 128×256); flag-on decks build on 6T 32×32, 64×132 (split), 512×32
-  and 10T 32×32. The layout contract rejects `XWTRACK_*`.
+T5 (decision 16) was an opt-in netlist (`TIME_CONTROL(tracking_write=True)`,
+committed in 2383770). The column was a data-column bitline pair in the tracking
+pair's second slot with one self-resetting tracker cell in the top row. A
+replica write driver wrote 1 into it on every write. Its wordline was
+AND(`wl_en` at its row, tracking riser), and its Q returned through a line
+driver; settled for two stages, it replaced `write_completion_stages`. The
+design text is at `git show a01f980:docs/design/timing/TRACKING_CONTROL_V2_3_2.md`.
 
-Schematic (FineSim, unchanged scorer, `XRAM-snap-t5c`, `outputs/v232/t5c`; lead =
-tracker Q at mid-rail minus the last data cell's flip; `dev/v232/wtrack_lead.py`,
-`t45_table.py`):
+The TSMC reference has no write tracking (1), so T5 left the round. The code
+was then deleted: `write_tracking.py`, the testbench, MC-testbench, factory
+and TIME_CONTROL hooks, and the local `schematic_fs` options. Decks without
+the flag are byte-identical before and after the deletion: 6T 16×4, 32×32,
+64×132 and 512×32; 10T 32×32 and 128×256; the T4 deck on 6T 32×32; and 6T
+32×32 at 4:1 (`outputs/v232/t5del`).
 
-| Shape (clock, ns) | Cases | Tracker after every data cell (min lead, ps) | Latest `write_resolved` from CLK, fixed chain → T5 (ps) | Write-check margin, fixed → T5 (ps) |
+Why it was dropped: the lead (tracker Q at mid-rail minus the last data cell's
+flip) went negative on tall and wide shapes. Runs used a FineSim schematic and
+the unchanged scorer; `t5c`, `t5d` and `t5e` are under `outputs/v232/`.
+
+| Shape (clock, ns) | Corner | Min lead, no load (ps) | Row-matched load ×1.25 | ×2.0 |
 | --- | --- | --- | --- | --- |
-| 6T 32×32 (6.45) | 19/19 | yes (19.6 FF −40 °C … 75.6 SS) | SS 1 519 → 1 715, SF 511 → 578, FF 399 → 449 | SS 411 → 602, FF 111 → 159 |
-| 10T 32×32 (6.50) | 5/5 mixed corners | yes (19.9 FF … 76.3 SS) | SS 1 701 → 1 929, SF 576 → 652, FF 449 → 506 | SS 337 → 563, FF 92 → 150 |
-| 6T 512×32 (14.70) | SS, SF −40 °C, FF −40 °C mixed: 3/3 | SS yes (107); **SF −40 °C no (−4.1), FF −40 °C no (−7.3)**, both on row-511 writes | SS 3 550 → 3 414; SF 1 210, FF 952 (no flag-off run) | SS 1 086 → 948; SF 337, FF 274 |
-| 6T 32×32, replica driver writes 0 (`wtrack_stuck`) | SS, FF mixed: **fail** | the tracker never sets | none: the write wordline stays on into the next cycle; the next write lands in two rows | — |
-| 6T 512×32, tracker in row 0 (`--wtrack-near`, negative control) | FF −40 °C mixed: scorer pass | **no (−38.1 on row-511 writes)**, as required | FF 891 | FF 212 |
+| 6T 32×32 (6.45), 19 cases | all | +19.6 … +75.6 | — | — |
+| 6T 512×32 (14.70) | FF / SF −40 °C | **−7.3 / −4.1** (SS +107) | — | not run |
+| 6T 256×128 (13.00) | FF / SF −40 °C | **−13.7 / −14.8** | −0.5 / +1.5 | +5.9 / +9.4 |
+| 6T 512×128 (19.50) | FF / SF −40 °C | **−24.9** / — | — | **−2.0** / +6.6 |
+| 6T 256×128, calibrated RC | FF −40 °C | — | — | **−44.4**, scorer fails 12 checks |
 
-- **Cost.** At 32 rows T5 completes writes 50–196 ps (6T) and 57–228 ps (10T)
-  later than the per-class fixed chain; the data margin there comes from the
-  fixed return-and-guard path, not from the 20–76 ps tracker lead. At 512 rows
-  T5 is 136 ps earlier at SS, with less write-check margin (1 086 → 948 ps).
-- **512 rows.** The far tracker sets 4 ps (SF −40 °C) and 7 ps (FF −40 °C)
-  before the last row-511 data cell (72 ps after it on row-0 writes): its
-  wordline has the far `wl_en` but not the data row's RC to its far column. In
-  row 0 it is 38 ps early, so the far position recovers 31 ps. The scorer
-  passes even then: it cannot see a misplaced tracker.
-- **No fallback.** A tracker that never sets holds the write wordline into the
-  next cycle.
-- **Coverage.** Lead is measured only on 32-column shapes.
+- **Calibrated run.** The same calibrated case without T5
+  (`outputs/v232/cal/off_6T_256x128`) passes. The 12 failures were T5's:
+  driver release after the wordline was −59 ps with T5 against −6.5 without.
+- **Predictions missed.** The ×2.0 predictions were 512×128 FFc +10 … +18
+  and calibrated 0 … +4. The slower tracker wordline also slows the tracker's
+  own flip.
+- **Never built.** The 3.0× scale the user chose on 2026-12-06 was never built.
+- **Patch.** The load change is at
+  `outputs/v232/t5e/t5_row_load_decision22.patch`.
 
 ### 2.10 T6: restore tail per class at FF −40 °C (decision 17)
 
@@ -292,13 +320,104 @@ every bitline, the RBL included, crawls from 0.83 to 0.96 VDD together for
 about 1.1 ns at FF (1.5 ns at SS): a supply- and RC-limited tail that a fixed
 chain must cover where gates are fastest.
 
-**Conflict, open for a user decision:** 57 more stages cost about 2.0 ns at SS,
-where 6T 512×32 already reaches `recovered` at 13.98 ns of its 14.70 ns entry,
-so sizing the 512-row tail (decision 17) changes the 512-row clock, which
-decision 12 holds. The lookup stays unchanged; the shortfall is recorded beside
-the 512-column supply sag (6). The 10T 32-row step (+3 stages) changes the
-controller netlist and layout, and that shape already needs 7.00 ns against
-6.50 ns (4.1): it waits for the 10T clock round.
+**The 512-row conflict (resolved by the supply).**
+
+- 57 more stages would cost about 2.0 ns at SS. 6T 512×32 already reaches
+  `recovered` at 13.98 ns of its 14.70 ns entry, so that sizing would change a
+  clock that decision 12 holds.
+- Decision 18 put the supply first, and the measurement showed the tail is
+  supply. With ideal VDD/VSS the margin is +280 … +306 ps at 16 stages, and
+  with the precharge VDD feed (2.11) it is +240 … +261 ps.
+- The 6T 512-row class keeps its 16 stages, and the lookup is unchanged.
+- The 10T 32-row margin turns positive too: +234 … +297 ps with an ideal
+  supply and +229 … +293 ps with the feed. Its +3 stages are not needed.
+
+### 2.11 Precharge VDD feed (`power_grid.precharge_vdd_feed`, decision 18)
+
+**Diagnosis** (`outputs/v232/pl6`, 6T 512×32, FF −40 °C):
+
+- The restore tail is the local VDD, not the bitline RC. The sense-group VDD
+  sags to 0.82 V about 100 ps after PRE turns on and recovers with
+  τ ≈ 540 ps, and every bitline follows it within millivolts.
+- R_eff is the resistance from the supply pins to the precharge sources
+  (`XPRECHARGE_*:s`), solved on the DSPF supply net with
+  `dev/v232/supply_r.py`. It is 36.8 Ω on 6T 512×32 (unsplit 6T 32×32 34.4,
+  split 18.9; unsplit 10T 32×32 55.0, spread 24.8–71.7). Each slot pair's
+  70 nm M1 rail reaches its M4 bar through one via1 + via2 (2 × 88 Ω), and the
+  bar runs alone to the right root trunk.
+
+**Ceiling.** `postlayout_run --ideal-supply` ties every VDD/VSS extraction
+node to the ideal source on the unchanged layout4 macros:
+
+- 6T 512×32 FFc: the margin goes from −635 … −674 to +280 … +306 ps. The
+  bitlines reach 0.96 VDD about 150 ps after far PRE turns on (was about
+  1.14 ns).
+- 10T 32×32 FFc: the margin goes from −30 … +37 to +234 … +297 ps.
+- 10T 32×32 SS hold at 6.50 ns **still fails** with ideal supply: the idle
+  admit in cycle 3 is still late. Its 7.00 ns need (4.1) is controller timing,
+  not supply.
+
+**Feed.**
+
+- An M2 strip over the precharge VDD rail takes via1 cuts along its length.
+  Via2/via3 cuts reach the M4 bar wherever M3 is free.
+- At each array VDD stack site (every fourth column), an M6 drop joins the bar
+  to the M8 strap's M6 pad. Where the M6 PRE strap crosses the band (256+
+  columns), the drop is an M5 line instead.
+- Spans without an array VDD strap (10T banks) get their own M8 bus between
+  the precharge band and the core. The bus spans the periphery and the half's
+  vertical M8 VDD strap and joins that strap, with one drop per four columns.
+- A bus takes the lowest clear M8/M7 track where at least 3/4 of its windows
+  can drop. The first r7g build took the lowest clear track only, and on 10T
+  128×256 that left the left-half bus over M6 where no drop fits: 0 of 32
+  drops. The global "half the sites" check let it pass.
+- The feed runs after the write VSS buses and the PRE straps, so their tracks
+  are unchanged.
+- Too few cuts, or drops at fewer than 3/4 of any one span's sites, raises an
+  error.
+
+Macro builds and trees:
+
+- The measured 6T macros were built from `XRAM-snap-r7e`, and 6T 64×132 and
+  32×256 from `r7f`. Rebuilt from `XRAM-snap-r7g` (the final feed code), all
+  four 6T shapes are XOR 0, so their evidence carries over.
+- The 10T macros come from `r7g`. 10T 128×256 is rebuilt from `r7h` (bus
+  height fix) and verified separately (see the table).
+
+| Macro (feed) | DRC / LVS | R_eff Ω: before → feed | Restore margin FF −40 °C (ps): before → feed | Scorer |
+| --- | --- | --- | --- | --- |
+| 6T 32×32 (6.45 ns) | 0 / CORRECT | 34.4 → 3.9 | +83 … +153 → +191 … +279 | FFc pass |
+| 6T 512×32 (14.70 ns) | 0 / CORRECT | 36.8 → 6.8 | −635 … −674 → **+240 … +261** | FFc pass (61 242 checks) |
+| 10T 32×32 (6.50 ns) | 0 / CORRECT | 55.0 → 6.07 (3.2–7.7) | −30 … +37 → +229 … +293 | FFc pass (26 842 checks) |
+| 10T 128×256 (`r7h`, 64 M5 drops) | 0 / CORRECT | `r7g` (left bus without drops) 5.79 → 4.49 (1.2–6.6); left half 6.75 → 4.13, right 4.83 | not simulated | — |
+| 6T 64×132 (split), 6T 32×256 (64 M5 drops) | 0 / CORRECT | not extracted | not simulated | — |
+
+Predictions were written before each run (`outputs/v232/sup/predictions.md`):
+
+- 512×32 came in at +240 … +261 against a predicted +100 … +250, just above
+  the top.
+- 32×32 grew about 100 ps, where the prediction said "slightly".
+- 10T 32×32 came in at +229 … +293 against a predicted +150 … +280.
+- On 10T 128×256 the undropped `r7g` left bus cost the left half 2.6 Ω, not
+  the predicted 15 Ω or more; the path that still fed it was not traced. In
+  each half the resistance falls toward the half's right edge. The `r7h`
+  mean, 4.49 Ω, is below the predicted 5 … 9 Ω.
+
+Peak supply compression in the scorer is 0.062 V (512×32; it was 0.074),
+0.064 V (6T 32×32) and 0.110 V (10T 32×32; it was 0.133).
+
+**6T 512×32 SS 125 °C mixed** on the feed macro (14.70 / 11.15 ns, compared
+with `pl6` by `pl_table.py`):
+
+- The scorer passes all 61 242 checks.
+- Every ordering margin is within 2 ps of before.
+- The sense margin (0.6 V) and hold (89 mV) are unchanged, and the access
+  time is 9 979 ps (+4).
+- `recovered` arrives 240 ps earlier: 13 739 against 13 979 ps.
+- The restore margin is +948 … +1 300 ps (was +188 … +383).
+
+This matches the prediction (positive at 16 stages, read deadline and sense
+margin within 5 %). Decision 17 therefore needs no extra 512-row stages.
 
 ## 3. Decisions (user)
 
@@ -332,22 +451,52 @@ controller netlist and layout, and that shape already needs 7.00 ns against
     decoder output settles (within 0.1 VDD of its final level) before `wl_en`
     rises, at every corner post-layout, and unselected wordlines stay below
     0.1 VDD. The V2.3.0 1.5× reserve rule is not the criterion.
-16. (2026-12-05) T5 is built: a tracking cell at the far end of the tracking
+16. (2026-12-05; superseded by 24 and 26) T5 is built: a tracking cell at the far end of the tracking
     column that flips on every write, a replica write driver and a reset;
     write completion fires when the cell flips. Schematic with its hazard case
     and negative control first, then layout and post-layout; opt-in.
 17. (2026-12-05) T6 adds no circuit: the restore tail is sized per class at
     FF −40 °C from post-layout traces; the 512-column supply sag stays a
     power-grid item.
+18. (2026-12-05) The 512-row restore tail against decision 12: fix the supply
+    first (power grid), then re-measure the tail post-layout before sizing
+    anything.
+19. (2026-12-05; narrowed by 25) Round scope: every open item (T5 then T4 with layout and
+    post-layout, the clock round with the tables decision 12 froze, mux 4:1
+    and 8:1 layout, density and parasitic calibration).
+20. (2026-12-05; lapsed with 24) T5 has no write timeout: it relies on the
+    tracker always flipping (2.9, `wtrack_stuck`).
+21. (2026-12-05) Merge the round's branch into main and push when the round
+    is verified and committed.
+22. (2026-12-05; lapsed with 24) The T5 tracker's wordline gets a row-matched
+    dummy load (MOS capacitors beside the tracker; no row, no column, reads
+    unchanged), not a dummy wordline row, a far tracker column, a `wl_en`
+    return for the RWL or a criterion relaxed to the observed flip.
+23. (2026-12-06) T4 layout is deferred. The survey and its blockers (6) are
+    the next round's plan.
+24. (2026-12-06) "Check does the reference layout (TSMC28nm SRAM) have the
+    write tracking circuits? If it doesn't, remove T5 from this plan." It does
+    not (1). T5 leaves the round, together with the 3.0× load scale chosen the
+    same day, which was never built.
+25. (2026-12-06) Close the round now: commit the feed, the T5 closure and the
+    docs, merge to main and push. The next round takes mux 4:1/8:1 layout,
+    density, parasitic calibration and then the clock round.
+26. (2026-12-06) Delete the T5 opt-in code; decks without the flag must stay
+    byte-identical (2.9).
+27. (2026-12-06) 4:1/8:1 layout keeps the replica's full `COLUMNMUXN` netlist
+    and widens the tracking periphery: +1 slot at 4:1, +3 slots at 8:1.
 
 ## 4. Post-layout evidence (Calibre R+C+CC, FineSim, unchanged scorer)
 
 ### 4.1 Unsplit macros (the default floorplan below 64 rows or when rows > cols)
 
-Macros under `outputs/v232/layout4` (6T 32×32 and 16×4 from the final tree; 6T
-32×256, 32×512 and 10T 32×128 from the tree before the last via-enclosure check
-in `power_grid.Grid.stitch`, DRC clean). Runs under `outputs/v232/pl6`,
-`XRAM-snap-u2`, table clocks unless marked. PNG previews checked for every macro.
+Macros under `outputs/v232/layout4`. 6T 32×32 and 16×4 come from the tree of
+the time; 6T 32×256, 32×512 and 10T 32×128 come from the tree before the last
+via-enclosure check in `power_grid.Grid.stitch`. All are DRC clean. They
+predate the precharge VDD feed (2.11), and the reruns on feed macros are
+listed there; the 19/19 and 16/19 results here are pre-feed. Runs are under
+`outputs/v232/pl6` (`XRAM-snap-u2`), at table clocks unless marked. PNG
+previews were checked for every macro.
 
 | Macro | Area µm² (split, change) | DRC / LVS | Post-layout |
 | --- | --- | --- | --- |
@@ -370,7 +519,8 @@ Worst margins against the split placement-only macro (`pl4`, same clock):
 The 10T 32×32 cost is recovery, not function: every control bar now runs the
 full width from the left end, so at SS a read reaches `access_done` at CLK +
 4.49–4.50 ns (split 4.29) and `recovered` at 6.72–6.73 ns (6.36), after the
-6.50 ns period. The other unsplit 10T classes (32×64, 32×128, 64×32, 128×32,
+6.50 ns period. The ideal-supply ceiling (2.11) confirms that this need is
+control timing: the SS hold case still fails at 6.50 ns with ideal VDD/VSS. The other unsplit 10T classes (32×64, 32×128, 64×32, 128×32,
 128×64) and unsplit 6T classes other than 32×32 and 512×32 are not re-verified.
 
 ### 4.2 T1+T3 macros (split floorplan of the time; record)
@@ -464,45 +614,86 @@ No stage table has earned removal (a guard goes only when its hazard passes and
 its negative control fails): T3's hazard passes only at SS, and T1's negative
 control has not failed at the widths tested.
 
-## 6. Open items
+## 6. Open items (the next round, decision 25)
 
-- **T6 conflict** (2.10): the 512-row class needs about 57 more restore stages
-  at FF −40 °C (≈ +2.0 ns at SS) against decision 12; the 10T 32-row class +3
-  stages waits for its clock round; classes without an FF −40 °C post-layout
-  trace are unmeasured.
-- **T5** (2.9): give the tracker's wordline the data row's RC and measure the
-  lead on wider shapes; layout (separation slot, reset and observer devices and
-  line driver at the top edge, Q return track, wordline gate on the top band's
-  `wl_en`) and post-layout; whether a write timeout is needed; move the
-  line-driver sizing out of the topology file.
-- **T4** (2.8): layout of the controller-local dummy and decision 15's
-  post-layout criterion at every corner; its 185 ps fixed overhead and the
-  return driver's sizing (`RETURN_SCALE` in `decoder.py`).
-- **Clocks** (decision 12: tables unchanged until the V2.3.2 clock round): 10T
-  32×32 unsplit needs 7.00 ns against 6.50 ns, other unsplit classes are
-  unverified (4.1); the tracking variant costs 0.2–0.3 ns (6T) and 0.5–0.6 ns
-  (10T) per cycle at SS (4.2); a published 512-row clock needs a `wl_en` return.
-- **Supply**: the 512-column sag (straps, shunts).
-- **Mux 4:1 and 8:1**: netlist decodes the low address bits 1-of-N (schematic
-  gates pass); the layout accepts only 2:1.
-- **Density**: 10T 32×32 unsplit +13.2 % (record a routed unsplit frame); the
-  separation slot, trunk distance and left return column (2.2).
-- **Parasitic calibration**: junction geometry, controller wire C, top-level
-  nets, supply drop; then the calibrated profile becomes evidence.
+- **Mux 4:1 and 8:1 layout** (decision 27). The netlist decodes the low
+  address bits 1-of-N and its schematic gates pass, but the layout accepts
+  only 2:1. A 2026-12-06 survey and probe (worktree `XRAM-mux`, decks
+  `outputs/v232/mux`) found the work items:
+  - **Groups.** A group must span N/2 pair slots: one SA per group, and
+    SA_IN/SA_INB joined across slots. Today `compact_center` uses one index
+    (`groups = cols // 2`) for both groups and pair slots.
+  - **Select bars.** N select bars are needed per band, at distinct heights,
+    in the sense mux row and the write NAND row.
+  - **Trunks.** 8 or 12 control trunks at a 300 nm pitch do not fit the
+    6-trunk window: on 6T 32×32 the window ends 450 nm from the channel
+    crossing. The controller frame loses 0.6 µm (4:1) or 1.8 µm (8:1) of its
+    25.8 µm width.
+  - **Replica.** The replica `COLUMNMUXN` needs N/2 slot widths.
+  - **Ports.** `full_source` ports assume `cols // 2` data bits and one column
+    bit; the 4:1 deck has `addr_in[0..6]`, 8 data bits and SEL0–3.
+  - **Remaining 2:1 assumptions.** Controller `DRIVES`, the views (depth,
+    width), the contract, and tests that name `XCOLUMNMUX2_0`/SEL0/SEL1.
+  - Decode placement in TIME_CONTROL (4 → 12 select units at 4:1) is
+    untested: the controller does not place on its own without the bank's pin
+    plan.
+- **T4 layout** (decision 23). The 2026-12-06 survey found these blockers:
+  - The controller placer takes only TIME_CONTROL, so the dummy decode path
+    (about 360 MOS, three decoder slices) must move inside TIME_CONTROL in the
+    netlist.
+  - Its launch and fold-back trunks need hairpin M5 tracks through the decoder
+    pad. These conflict with the 512-column VSS shunt and the split bank's M6
+    wordlines.
+  - The controller pad grows by about 80 µm².
+  - In schematic, T4 opens `wl_en` 186–415 ps later than today's chain, while
+    the chain meets decision 15 by about 1 ns post-layout (FF and SF −40 °C,
+    512×32).
+  - Still open: decision 15's criterion at every corner, the 185 ps fixed
+    overhead, and `RETURN_SCALE` in `decoder.py`.
+- **Clocks** (decision 12: tables unchanged until the clock round, after the
+  layouts above):
+  - 10T 32×32 unsplit needs 7.00 ns against its 6.50 ns entry. This is
+    controller timing, not supply (2.11).
+  - Other unsplit classes are unverified (4.1).
+  - The feed changed every macro's power grid. Only the shapes in 2.11 are
+    re-verified, and classes without an FF −40 °C trace are unmeasured.
+  - The tracking variant costs 0.2–0.3 ns (6T) and 0.5–0.6 ns (10T) per cycle
+    at SS (4.2).
+  - A published 512-row clock needs a `wl_en` return.
+- **Density:** 10T 32×32 unsplit is +13.2 % (record a routed unsplit frame).
+  Also open are the separation slot, the trunk distance and the left return
+  column (2.2).
+- **Parasitic calibration:** junction geometry, controller wire C, top-level
+  nets and supply drop; after that, the calibrated profile becomes evidence.
+  The calibrated profile at 6T 256×128 FFc (13.00 ns) passes the scorer
+  (`outputs/v232/cal`).
 
-Checks on the final tree: the local unittest (494 tests) reports 35 failures and
-2 586 errors (before this round 35 and 2 590), the same failing IDs with T4 and
-T5 (`XRAM-snap-t4c`); none fails that passed before.
+Checks on the final tree (`XRAM-snap-r7h`, 2026-12-06): the local unittest
+suite (494 tests) reports 35 failures and 2 586 errors. These are the same
+2 597 failing IDs as on `XRAM-snap-t4c` (T4 + T5), so nothing that passed
+before fails. All of them predate this round.
 
 ## 7. Tools (local, under `dev/v232/`)
 
-`source.py` (source deck), `postlayout_run.py` and `pl_queue.sh` (post-layout
-cases, sequential queue), `pl_table.py` (before/after margins), `restore_cov.py`
-and `restore_stage.py` (restore margin and guard per cycle), `tap_check.py`
-(which end each observation taps), `frame_dump.py` (controller frame without
-routing), `edges_compare.py` / `calibrate_profile.py` (RC profile fit),
-`schematic_fs.py` (FineSim on the schematic deck; `--tracking-write`,
-`--wtrack-near`, `--tracking-decode`, `--decoder-reserve`, patches
-`wtrack_stuck`, `dectrack_notrunk`, `dectrack_bypass`), `wtrack_lead.py` (T5
-lead per write), `t45_table.py` (T4/T5 rows), `decoder_reserve.py` /
-`setup_path.py` (decoder settle against `wl_en`).
+`source.py` (source deck; `--mux-ratio=N`), `postlayout_run.py` and
+`pl_queue.sh` (post-layout cases, sequential queue), `pl_table.py`
+(before/after margins), `restore_cov.py` and `restore_stage.py` (restore
+margin and guard per cycle), `tap_check.py` (which end each observation taps),
+`frame_dump.py` (controller frame without routing), `edges_compare.py` /
+`calibrate_profile.py` (RC profile fit), `schematic_fs.py` (FineSim on the
+schematic deck; `--tracking-decode`, `--decoder-reserve`, patches
+`dectrack_notrunk`, `dectrack_bypass`), `t45_table.py` (T4 rows),
+`decoder_reserve.py` / `setup_path.py` (decoder settle against `wl_en`).
+The T5 tools `wtrack_lead.py` and `wtrack_arrivals.py` only read the
+recorded T5 traces. For the supply:
+
+- `restore_supply.py`: per-cycle local supply and the slowest bitline.
+- `supply_r.py`: R_eff on a DSPF supply net; `reff_bins.py`: the same
+  solve with the precharge loads grouped by column index.
+- `supply_whatif.py`: DSPF resistance what-if.
+- `short_locate.py`: traces a net on a clean GDS and lists the added shapes
+  touching it, to locate an LVS short.
+- `build_macro.sh` / `verify_macro.sh`: build a macro, then run
+  DRC/LVS/extraction.
+- `postlayout_run.py --ideal-supply` / `--prepare-only`: the ceiling run, and
+  decks without simulation.
