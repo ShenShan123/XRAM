@@ -154,7 +154,7 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
                  mc_seed=None, xyce_options=None, t_max_step=None, next_row=None,
                  driver_sizes=None, timing_config=None, variation_mode=None, temperature=None,
                  interconnect=None, select_every=1, clock_duty: float = 0.5, mux_ratio: int = 2,
-                 tracking: bool = False, tracking_wordline: bool = False, tracking_write: bool = False,
+                 tracking: bool = False, tracking_wordline: bool = False,
                  tracking_decode: bool = False):
         """
                蒙特卡洛测试平台初始化
@@ -204,7 +204,6 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
             mux_ratio=mux_ratio,
             tracking=tracking,
             tracking_wordline=tracking_wordline,
-            tracking_write=tracking_write,
             tracking_decode=tracking_decode,
         )
         self.sram_cell_type=sram_cell_type
@@ -924,11 +923,6 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
         probes += [f'{self.replica_inst_prefix}:RBL_far', f'{self.replica_inst_prefix}:RBLB_far']
         if self.tracking_decode:
             probes += ['DEC_LAUNCH', 'DEC_TRACK', 'XTIME_CONTROL:dec_track_q', 'XTIME_CONTROL:access_settled']
-        if self.tracking_write:
-            probes += ['WTRACK_WL', 'WTRACK_QT', 'WTRACK_Q_far', 'XWTRACK_COLUMN:QO',
-                       'XTIME_CONTROL:write_resolved', 'XWTRACK_COLUMN:XTRACKER:Q', 'XWTRACK_COLUMN:XTRACKER:QB',
-                       'XWTRACK_COLUMN:WTBL_far', 'XWTRACK_COLUMN:WTBLB_far', *(f'{pin}_periph_tap{k}'
-                       for pin in ('WTBL', 'WTBLB') for k in range(3))]
         for name, taps in self._control_taps.items():
             probes += [name, taps[0], taps[-1], self.control_tap(name)]
             if name in self._COLUMN_CONTROLS and self.split:
@@ -988,12 +982,6 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
             init_cond[f'BLB{col}'] = self.vdd @ u_V
         init_cond['RBL'] = self.vdd @ u_V
         init_cond['RBLB'] = self.vdd @ u_V
-        if self.tracking_write:
-            init_cond['WTBL'] = self.vdd @ u_V
-            init_cond['WTBLB'] = self.vdd @ u_V
-            # The tracker starts reset (Q = 0), as its wordline is low.
-            init_cond['XWTRACK_COLUMN:XTRACKER:Q'] = 0 @ u_V
-            init_cond['XWTRACK_COLUMN:XTRACKER:QB'] = self.vdd @ u_V
         if sense:
             for sa in range(self.num_cols // self.mux_in):
                 # One sense amp per mux group; both nodes follow the precharged inputs.

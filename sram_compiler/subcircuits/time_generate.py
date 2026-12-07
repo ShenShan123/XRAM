@@ -642,7 +642,6 @@ class PrechargeAccessAnd(AND2):
     NAME = "PRECHARGE_ACCESS_AND"
 
 
-TRACKING_WRITE_STAGES = 2   # V2.3.2 T5: fixed settle stages after the observed tracker flip (decision 16)
 TRACKING_DECODE_STAGES = 2  # V2.3.2 T4: fixed settle stages after the dummy decode path (decision 15)
 
 
@@ -1176,7 +1175,6 @@ class TIME_CONTROL(BaseSubcircuit):
                  mux: int = 2,
                  tracking: bool = False,
                  tracking_wordline: bool = False,
-                 tracking_write: bool = False,
                  tracking_decode: bool = False) -> None:
         """
         recovery_overlap: with access_speedup, a capture may follow access
@@ -1355,19 +1353,9 @@ class TIME_CONTROL(BaseSubcircuit):
         if tracking_wordline and not (recovery_overlap and replica_precharge_guard):
             raise ValueError('The tracking wordline needs the overlapped-recovery controller and its wordline feedback')
         self.tracking_wordline = tracking_wordline
-        # V2.3.2 T5 (decision 16): port wtrack_q (the write tracker's Q as
-        # returned down the column; the tracker resets to Q = 0 while its
-        # wordline is low and every write sets it) after the T1 ports. Write completion is the observed
-        # flip through TRACKING_WRITE_STAGES, armed by the tracking wordline
-        # (rwl); write_completion_stages is not used.
-        if type(tracking_write) is not bool:
-            raise ValueError('tracking_write must be boolean')
-        if tracking_write and not (recovery_overlap and replica_precharge_guard):
-            raise ValueError('Write tracking needs the overlapped-recovery controller and its wordline feedback')
-        self.tracking_write = tracking_write
         # V2.3.2 T4 (decision 15): ports dec_launch (a copy of the access-phase
         # register through the address buffer, out to the dummy decode path)
-        # and dec_track (the path's folded-back end) after the T5 port.
+        # and dec_track (the path's folded-back end) after the T1 ports.
         # access_settled is dec_track settled for TRACKING_DECODE_STAGES; the
         # wordline setup chain (wordline_setup_stages) is not built.
         if type(tracking_decode) is not bool:
@@ -1450,8 +1438,6 @@ class TIME_CONTROL(BaseSubcircuit):
             nodes.extend(('pre_far_left', 'iso_far_left', 'sen_far_left', 'wen_far_left'))
         if self.tracking_wordline:
             nodes.extend(('rwl_fold', 'rwl_fold_left'))
-        if self.tracking_write:
-            nodes.append('wtrack_q')
         if self.tracking_decode:
             nodes.extend(('dec_launch', 'dec_track'))
         return nodes
@@ -2070,9 +2056,8 @@ class TIME_CONTROL(BaseSubcircuit):
         nor = lambda cls: cls(self.nmos_model, self.pmos_model, *cfg.widths('nor'), cfg.devices.gate_length_m)
         read_guard = ReadCompletionGuard(self.nmos_model, self.pmos_model, stages=self.read_completion_stages,
                                          access_load=1., control_config=cfg, halves=self.tracking)
-        write_guard = WriteCompletionGuard(self.nmos_model, self.pmos_model,
-                                           stages=TRACKING_WRITE_STAGES if self.tracking_write else
-                                           self.write_completion_stages, access_load=1., control_config=cfg)
+        write_guard = WriteCompletionGuard(self.nmos_model, self.pmos_model, stages=self.write_completion_stages,
+                                           access_load=1., control_config=cfg)
         restore_guard = ReplicaRestoreGuard(self.nmos_model, self.pmos_model, stages=self.restore_stages,
                                             access_load=1., control_config=cfg)
         hit = self._and_gate(WriteHitAnd, cfg.widths('enable_inverter'))
@@ -2094,13 +2079,7 @@ class TIME_CONTROL(BaseSubcircuit):
             self.subcircuit(sub)
         self.X('read_observe', read_guard.NAME, 'VDD', 'VSS', 'VDD', *self._far('sen_far'), 'read_observed',
                'read_resolved')
-        if self.tracking_write:
-            # T5: the tracker's returned Q settled for TRACKING_WRITE_STAGES, armed by the
-            # tracking wordline (rwl); it drops when the write WL ends and the tracker resets.
-            self.X('write_observe', write_guard.NAME, 'VDD', 'VSS', 'rwl', 'wtrack_q', 'write_resolved',
-                   'wtrack_settled')
-        else:
-            self.X('write_observe', write_guard.NAME, 'VDD', 'VSS', 'VDD', 'rwl', 'write_observed', 'write_resolved')
+        self.X('write_observe', write_guard.NAME, 'VDD', 'VSS', 'VDD', 'rwl', 'write_observed', 'write_resolved')
         # read_end: set by resolution, cleared only after read_done is cleared,
         # so s_en (read_done & iso_ready & !read_end) cannot glitch at the reset.
         self.X('read_end_set', end.NAME, 'VDD', 'VSS', 'read_resolved', 'read_end', 'read_end_bar')

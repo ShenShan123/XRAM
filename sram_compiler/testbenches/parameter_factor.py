@@ -927,7 +927,6 @@ class TimeControlFactory:
                  mux: int = 2,
                  tracking: bool = False,
                  tracking_wordline: bool = False,
-                 tracking_write: bool = False,
                  tracking_decode: bool = False,
                  ):
 
@@ -935,7 +934,6 @@ class TimeControlFactory:
         self.mux = mux
         self.tracking = tracking
         self.tracking_wordline = tracking_wordline
-        self.tracking_write = tracking_write
         self.tracking_decode = tracking_decode
         self.interconnect = interconnect
         self.nmos_model = nmos_model
@@ -1026,7 +1024,6 @@ class TimeControlFactory:
             mux=self.mux,
             tracking=self.tracking,
             tracking_wordline=self.tracking_wordline,
-            tracking_write=self.tracking_write,
             tracking_decode=self.tracking_decode,
         )
     
