@@ -922,7 +922,7 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
             probes.append('XTIME_CONTROL:s_en_bar')
         probes += [f'{self.replica_inst_prefix}:RBL_far', f'{self.replica_inst_prefix}:RBLB_far']
         if self.tracking_decode:
-            probes += ['DEC_LAUNCH', 'DEC_TRACK', 'XTIME_CONTROL:dec_track_q', 'XTIME_CONTROL:access_settled']
+            probes += ['XTIME_CONTROL:dec_launch', 'XTIME_CONTROL:dec_track', 'XTIME_CONTROL:dec_track_q', 'XTIME_CONTROL:access_settled']
         for name, taps in self._control_taps.items():
             probes += [name, taps[0], taps[-1], self.control_tap(name)]
             if name in self._COLUMN_CONTROLS and self.split:

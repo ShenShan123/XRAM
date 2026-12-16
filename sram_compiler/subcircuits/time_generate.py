@@ -1175,7 +1175,8 @@ class TIME_CONTROL(BaseSubcircuit):
                  mux: int = 2,
                  tracking: bool = False,
                  tracking_wordline: bool = False,
-                 tracking_decode: bool = False) -> None:
+                 tracking_decode: bool = False,
+                 decode_path=None) -> None:
         """
         recovery_overlap: with access_speedup, a capture may follow access
                   completion before bitline recovery ends; PRE release, the
@@ -1353,16 +1354,20 @@ class TIME_CONTROL(BaseSubcircuit):
         if tracking_wordline and not (recovery_overlap and replica_precharge_guard):
             raise ValueError('The tracking wordline needs the overlapped-recovery controller and its wordline feedback')
         self.tracking_wordline = tracking_wordline
-        # V2.3.2 T4 (decision 15): ports dec_launch (a copy of the access-phase
-        # register through the address buffer, out to the dummy decode path)
-        # and dec_track (the path's folded-back end) after the T1 ports.
-        # access_settled is dec_track settled for TRACKING_DECODE_STAGES; the
-        # wordline setup chain (wordline_setup_stages) is not built.
+        # V2.3.2 T4 (decision 15): decode_path (a DecodeTrackingPath, required
+        # with tracking_decode) is instance dec_track_path inside TIME_CONTROL,
+        # so the controller placer owns it: dec_launch (a copy of the
+        # access-phase register through the address buffer) drives it and
+        # dec_track is its folded-back end. access_settled is dec_track settled
+        # for TRACKING_DECODE_STAGES; the wordline setup chain is not built.
         if type(tracking_decode) is not bool:
             raise ValueError('tracking_decode must be boolean')
         if tracking_decode and not (access_speedup and recovery_overlap):
             raise ValueError('Decode tracking needs the overlapped-recovery controller (access_phase launch)')
+        if tracking_decode != (decode_path is not None):
+            raise ValueError('decode_path is required with tracking_decode and only then')
         self.tracking_decode = tracking_decode
+        self.decode_path = decode_path
         # V2.3.1 FakeRAM interface: active-high ce_in/we_in (inverted to the
         # internal csb/web); the low log2(mux) address bits select the mux
         # input (V2.3.2; addr_in[0] alone for 2:1), the rest are row bits,
@@ -1438,8 +1443,6 @@ class TIME_CONTROL(BaseSubcircuit):
             nodes.extend(('pre_far_left', 'iso_far_left', 'sen_far_left', 'wen_far_left'))
         if self.tracking_wordline:
             nodes.extend(('rwl_fold', 'rwl_fold_left'))
-        if self.tracking_decode:
-            nodes.extend(('dec_launch', 'dec_track'))
         return nodes
 
     def _both(self, kind: str):
@@ -1679,6 +1682,8 @@ class TIME_CONTROL(BaseSubcircuit):
             self.subcircuit(buffer)
             self.X('dec_track_reg', phase.NAME, 'VDD', 'VSS', 'phase_select', 'dec_track_q', 'clk_buf', 'access_done')
             self.X('dec_track_buf', buffer.NAME, 'VDD', 'VSS', 'dec_track_q', 'dec_launch')
+            self.subcircuit(self.decode_path)
+            self.X('dec_track_path', self.decode_path.NAME, 'VDD', 'VSS', 'dec_launch', 'dec_track')
         self.X('wordline_setup_delay', delay.NAME, 'VDD', 'VSS',
                'dec_track' if self.tracking_decode else
                self.access_source if self.access_speedup else 'wordline_start', 'access_settled')

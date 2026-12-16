@@ -228,6 +228,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             tracking=self.tracking,
             tracking_wordline=self.tracking_wordline,
             tracking_decode=self.tracking_decode,
+            decode_path=self.create_decode_tracking() if self.tracking_decode else None,
         ).create()
         circuit.subcircuit(time_control)   # Add to main circuit
         
@@ -284,8 +285,6 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             control_connections.extend(f'{name}_retL_far' for name in ('PRE', 'sa_iso', 's_en', 'w_en'))
         if self.tracking_wordline:
             control_connections.extend(('RWL_return_far', 'RWL_returnL_far'))
-        if self.tracking_decode:
-            control_connections.extend(('DEC_LAUNCH', 'DEC_TRACK'))
 
         # Instantiate the TIME_CONTROL block (instance XTIME_CONTROL)
         circuit.X(
@@ -464,9 +463,9 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                 circuit.X(f'RWL_LOAD_{col}', dummy.NAME, 'VDD', 'VSS', 'VDD', 'VDD', node)
         return circuit
 
-    def create_decode_tracking(self, circuit: Circuit):
+    def create_decode_tracking(self):
         """T4 dummy decode path (decision 15): the decoder's own slices and widths,
-        launched by TIME_CONTROL (DEC_LAUNCH) and returned to it (DEC_TRACK)."""
+        placed inside TIME_CONTROL (dec_launch out, dec_track back)."""
         from sram_compiler.subcircuits.decoder import DecodeTrackingPath
         cfg = self.sram_config.decoder
         path = DecodeTrackingPath(
@@ -476,9 +475,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             nand_pmos_width=cfg.pmos_width.value[0], nand_nmos_width=cfg.nmos_width.value[0],
             length=cfg.length.value, w_rc=self.w_rc, pi_res=self.pi_res, pi_cap=self.pi_cap,
             output_scale=self.driver_sizes.dec_inv, interconnect=self.interconnect)
-        circuit.subcircuit(path)
-        circuit.X('DEC_TRACK_PATH', path.NAME, 'VDD', 'VSS', 'DEC_LAUNCH', 'DEC_TRACK')
-        return circuit
+        return path
 
     def create_decoder(self, circuit: Circuit):
         decoder_config = self.sram_config.decoder    #从总config类里提取decoder部分参数
@@ -1337,8 +1334,6 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         # Create Replica Column 
         self.create_replica_column(circuit)
         self.create_replica_wordline(circuit)
-        if self.tracking_decode:
-            self.create_decode_tracking(circuit)
         # Create the TIME_CONTROL block for timing control
         self.create_time_control_circuit(circuit, operation)
         self.add_cs_startup_clamp(circuit)
