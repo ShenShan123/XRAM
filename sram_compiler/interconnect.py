@@ -212,6 +212,8 @@ class InterconnectConfig:
     cell_type: str | None = None
     rows: int | None = None
     cols: int | None = None
+    # V2.3.2 round 8: device terms of the named profile (sram_compiler.calibration).
+    devices: dict | None = None
 
     def __post_init__(self):
         if self.mode not in ('per_net', 'distributed'):
@@ -311,6 +313,11 @@ class InterconnectConfig:
                                                   for cell, v in pitches.items()})
             if self.cell_type is not None and self.cell_type not in self.pitch_um:
                 raise ValueError(f'Profile {self.profile} has no pitch for {self.cell_type}')
+        if self.devices is not None:
+            from sram_compiler.calibration import validate
+            if not isinstance(self.profile, str) or not self.profile.strip():
+                raise ValueError('Calibrated device terms need a profile name')
+            object.__setattr__(self, 'devices', validate(_mapping(self.devices)))
 
     def for_cell(self, cell_type, rows=None, cols=None):
         """Bind a calibrated profile to the cell whose pitch its routes scale with (and the shape
@@ -360,7 +367,7 @@ def resolve_interconnect(options=None):
     if isinstance(options, InterconnectConfig):
         return options
     values = _mapping(options)
-    unknown = values.keys() - {'mode', 'cell_pin_rc', 'wl', 'bl', 'calibrated_profile', 'calibrated_profile_sha256', 'reference_profile', 'reference_profile_sha256', 'routes', 'net_models', 'power_models', 'profile', 'route_models', 'pitch_um', 'cell_type', 'rows', 'cols'}
+    unknown = values.keys() - {'mode', 'cell_pin_rc', 'wl', 'bl', 'calibrated_profile', 'calibrated_profile_sha256', 'reference_profile', 'reference_profile_sha256', 'routes', 'net_models', 'power_models', 'profile', 'route_models', 'pitch_um', 'cell_type', 'rows', 'cols', 'devices'}
     if unknown:
         raise ValueError(f'Unknown interconnect options: {sorted(unknown)}')
     for key in ('wl', 'bl'):

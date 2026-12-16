@@ -475,3 +475,14 @@ route_models:
       r_per_um: 4.1615
       c_per_load_f: 1.788e-16
       source: '10T: fold-back + riser, 32x32'
+# Device terms (V2.3.2 round 8, sram_compiler.calibration): junction geometry like the extracted layout's
+# and TIME_CONTROL net C per terminal, least-squares on the controller nets (DSPF total C with coupling) of
+# 6T 32x32, 64x132, 32x512 and 10T 32x32 (dev/v232r8/fit_ctrl_c.py); held-out 6T 512x32 and 64x128 4:1
+# totals come within 0.95 and 1.00 of their extractions.
+devices:
+  junction_extension_um: 0.14
+  controller_net_c:
+    gate_f: 5.36e-17
+    signal_diffusion_f: 5.813e-17
+    internal_diffusion_f: 1.608e-16
+    signal_fixed_f: 1.121e-15

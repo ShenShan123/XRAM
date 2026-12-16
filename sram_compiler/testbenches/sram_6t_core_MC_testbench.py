@@ -290,6 +290,15 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
                 # Replace original included model lib with new path 替换为包含随机变量的模型文件
                 circuit._includes[0] = self.create_mc_model_file()
 
+        devices = getattr(self.interconnect, 'devices', None)
+        if devices:
+            # The named profile's device terms (junction geometry, controller
+            # net C) apply to the emitted deck, before per-device variation.
+            from sram_compiler.calibration import apply_device_terms
+            calibrated = Circuit(circuit.title)
+            calibrated.raw_spice = apply_device_terms(str(circuit), devices).split('\n', 1)[1]
+            circuit = calibrated
+
         if self.variation_mode == 'per-device':
             # Specialize before returning the circuit, so direct deck exporters
             # and run_mc_simulation use exactly the same independent devices.
