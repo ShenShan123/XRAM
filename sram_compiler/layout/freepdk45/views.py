@@ -21,7 +21,7 @@ import klayout.db as db
 
 ROOT = Path(__file__).resolve().parents[3]
 GATE_F_PER_UM = 1.0e-15
-BLOCKS = {'6T': 'overlapped_recovery_fakeram', '10T': 'overlapped_recovery_fakeram_10t'}
+CELL_TYPES = {'6T': 'SRAM_6T_CELL', '10T': 'SRAM_10T_CELL'}
 
 
 def macro_name(cell: str, rows: int, cols: int, mux: int = 2) -> str:
@@ -36,13 +36,12 @@ def class_reference(cell: str, rows: int, cols: int, lookup: Path | None = None,
     """The FakeRAM timing block's budgets (reference PVT) for this macro: its
     exact anchor, else the joint class of its row and column classes, as the
     compiler resolves the macro's clock (sizing.timing.resolve_timing)."""
-    from sram_compiler.sizing.timing import _completion_time, _within, load_timing_lookup
-    if mux != 2:
-        raise ValueError(f'No FakeRAM {cell} clock for a {mux}:1 column mux (the timing tables carry 2:1 only)')
+    from sram_compiler.sizing.timing import _completion_time, _within, fakeram_block, load_timing_lookup
     table = load_timing_lookup(str(lookup or ROOT / 'sram_compiler/sizing/layout_timing_lookup.json'))
-    block = table.get(BLOCKS[cell])
+    name = fakeram_block(CELL_TYPES[cell], mux)
+    block = table.get(name)
     if block is None:
-        raise ValueError(f'No {BLOCKS[cell]} timing block: no FakeRAM clock for {cell}')
+        raise ValueError(f'No {name} timing block: no FakeRAM clock for {cell} at {mux}:1')
     shape = f'{rows}x{cols}'
     if shape in block.get('exact_shapes', []):
         entry = block['anchors'][shape]

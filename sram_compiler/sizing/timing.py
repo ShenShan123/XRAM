@@ -151,9 +151,12 @@ def load_timing_lookup(path=None):
             overlap = table['overlapped_recovery']
             _validate_completion_ladders(overlap)
             _validate_exact_anchors(overlap)
-        for name, cell in {**_OVERLAP_BLOCKS, **_FAKERAM_BLOCKS}.items():
+        for name, cell in {**_OVERLAP_BLOCKS, **{k: c for k, (c, _) in _FAKERAM_BLOCKS.items()}}.items():
             if name in table and table[name].get('cell_type') != cell:
                 raise ValueError(f'{name} budgets must describe {cell}')
+        for name, (_, ratio) in _FAKERAM_BLOCKS.items():
+            if name in table and table[name].get('mux_ratio', 2) != ratio:
+                raise ValueError(f'{name} budgets must describe a {ratio}:1 column mux')
         for name in _FAKERAM_BLOCKS:
             if name in table:
                 # V2.3.1: FakeRAM-interface macros (per-bit latches, gated
@@ -177,7 +180,22 @@ def load_timing_lookup(path=None):
 
 _CELL_TYPES = ('SRAM_6T_CELL', 'SRAM_10T_CELL')
 _OVERLAP_BLOCKS = {'overlapped_recovery': 'SRAM_6T_CELL', 'overlapped_recovery_10t': 'SRAM_10T_CELL'}
-_FAKERAM_BLOCKS = {'overlapped_recovery_fakeram': 'SRAM_6T_CELL', 'overlapped_recovery_fakeram_10t': 'SRAM_10T_CELL'}
+# FakeRAM-interface clocks per cell and column-mux ratio (V2.3.2: the tables
+# carry the ratio; an N:1 macro takes only its own ratio's measured block).
+_FAKERAM_BLOCKS = {'overlapped_recovery_fakeram': ('SRAM_6T_CELL', 2),
+                   'overlapped_recovery_fakeram_10t': ('SRAM_10T_CELL', 2),
+                   'overlapped_recovery_fakeram_m4': ('SRAM_6T_CELL', 4),
+                   'overlapped_recovery_fakeram_10t_m4': ('SRAM_10T_CELL', 4),
+                   'overlapped_recovery_fakeram_m8': ('SRAM_6T_CELL', 8),
+                   'overlapped_recovery_fakeram_10t_m8': ('SRAM_10T_CELL', 8)}
+
+
+def fakeram_block(cell_type: str, mux_ratio: int = 2) -> str:
+    """Name of the FakeRAM timing block of a cell type and column-mux ratio."""
+    for name, key in _FAKERAM_BLOCKS.items():
+        if key == (cell_type, mux_ratio):
+            return name
+    raise ValueError(f'No FakeRAM timing block for {cell_type} at {mux_ratio}:1')
 _BOUNDS = {'row_classes': 'max_rows', 'column_classes': 'max_cols'}
 
 
@@ -407,7 +425,7 @@ def _envelope_table(table: dict, driver_sizes: Any) -> dict:
     every other request keeps the table's supported envelope."""
     if not getattr(driver_sizes, 'recovery_overlap', False):
         return table
-    name = next(k for k, cell in _FAKERAM_BLOCKS.items() if cell == driver_sizes.cell_type)
+    name = fakeram_block(driver_sizes.cell_type, getattr(driver_sizes, 'mux_ratio', 2))
     envelope = table.get(name, {}).get('envelope')
     return table if envelope is None else {'supported_envelope': envelope}
 
@@ -469,7 +487,7 @@ def resolve_timing(config, driver_sizes, context=None):
         return timing
     completion = table.get('self_timed') if driver_sizes.access_speedup and table['schema'] == 2 else None
     if getattr(driver_sizes, 'recovery_overlap', False):
-        name = next(k for k, cell in _FAKERAM_BLOCKS.items() if cell == driver_sizes.cell_type)
+        name = fakeram_block(driver_sizes.cell_type, getattr(driver_sizes, 'mux_ratio', 2))
         completion = table.get(name) if table['schema'] == 2 else None
         if completion is None:
             raise ValueError(f'Overlapped-recovery clocks need an {name} budget table; use fixed diagnostic timing')
