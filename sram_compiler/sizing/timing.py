@@ -163,6 +163,8 @@ def load_timing_lookup(path=None):
                 # writes) carry their own measured budgets and baseline.
                 _validate_completion_ladders(table[name])
                 _validate_exact_anchors(table[name])
+                if table[name].get('coverage') == 'exact' and not table[name].get('exact_shapes'):
+                    raise ValueError(f'{name} covers only exact shapes but lists none')
                 envelope = table[name].get('envelope')
                 last = dict(max_rows=table[name]['row_classes'][-1]['max_rows'],
                             max_cols=table[name]['column_classes'][-1]['max_cols'])
@@ -431,6 +433,10 @@ def _envelope_table(table: dict, driver_sizes: Any) -> dict:
 
 
 def _within(block: dict, rows: int, cols: int) -> bool:
+    if block.get('coverage') == 'exact':
+        # V2.3.2 FakeRAM blocks publish only the shapes confirmed post-layout
+        # (exact_shapes); their classes bound the anchors and resolve nothing.
+        return f'{rows}x{cols}' in block.get('exact_shapes', [])
     if block.get('coverage') == 'classes':
         # Every class member is covered down to the block's narrowest probed
         # width: inside a class the narrowest member has the thinnest
