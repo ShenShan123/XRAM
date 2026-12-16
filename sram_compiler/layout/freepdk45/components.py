@@ -81,11 +81,13 @@ class Component:
         return '\n'.join([*lines, f'.ends {name}', ''])
 
 
-def read_component(deck, instance, allow_passives=False):
+def read_component(deck, instance, allow_passives=False, keep_wire=None):
     """Resolve a compiler instance without collapsing its formal port ties.
 
     Wiring RC is removed within each definition. Intentional passives,
     unresolved sweep expressions and unknown MOS parameters fail explicitly.
+    keep_wire(definition, element) True removes a wiring resistor without
+    joining its nodes: the caller draws that wire as metal between them.
     """
     scope = parse_file(deck)
     for name in instance.split('/'):
@@ -104,7 +106,7 @@ def read_component(deck, instance, allow_passives=False):
             return cache[id(sub)]
         nets = Nets()
         for t in sub.lines:
-            if t[0][0].upper() == 'R' and WIRE_R.match(t[0]):
+            if t[0][0].upper() == 'R' and WIRE_R.match(t[0]) and not (keep_wire and keep_wire(sub.name, t[0])):
                 nets.union(t[1], t[2])
         canonical = {}
         formal_ports = set(sub.pins)

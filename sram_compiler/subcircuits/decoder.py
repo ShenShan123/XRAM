@@ -274,6 +274,32 @@ class DECODER_CASCADE(BaseSubcircuit):
 RETURN_SCALE = 8   # T4 fold-back driver: the decoder inverter widths x 8 (sizing policy kept with the prototype)
 
 
+def _tracking_groups(num_rows: int) -> list[int]:
+    """Slices per decode level of DecodeTrackingPath, top level first."""
+    n_bits = ceil(log2(num_rows)) if num_rows > 1 else 1
+    levels = ceil(n_bits / 3.0)
+    groups = [0] * levels
+    groups[-1] = ceil(num_rows / 8.0)
+    for level in range(levels - 2, -1, -1):
+        groups[level] = ceil(groups[level + 1] / 8.0)
+    return groups
+
+
+def decode_tracking_trunks(num_rows: int) -> dict[str, tuple[str, str, float, float]]:
+    """Trunks of DecodeTrackingPath(num_rows), for a layout that draws them as metal.
+
+    Ladder prefix -> (driver node, receiver node, rows from the driver to the
+    receiver, rows the line runs past it), node names local to the path.
+    """
+    groups = _tracking_groups(num_rows)
+    pitch = num_rows / groups[0]
+    trunks = {'LAUNCH_line': ('LAUNCH', f'LAUNCH_line_tap{groups[0] - 1}', (groups[0] - .5) * pitch, .5 * pitch)}
+    for level in range(1, len(groups)):
+        trunks[f'EN{level}_line'] = (f'OUT{level - 1}', f'EN{level}_line_far', num_rows / groups[level - 1], 0.)
+    trunks['TRACK'] = ('RETURN', 'TRACK_far', float(num_rows), 0.)
+    return trunks
+
+
 class DecodeTrackingPath(BaseSubcircuit):
     """V2.3.2 T4 (opt-in ``tracking_decode``, decision 15): a dummy decode path.
 
@@ -302,12 +328,8 @@ class DecodeTrackingPath(BaseSubcircuit):
                  interconnect=None) -> None:
         self.NAME = f'DECODE_TRACKING_PATH_{num_rows}'
         self.interconnect = resolve_interconnect(interconnect)
-        n_bits = ceil(log2(num_rows)) if num_rows > 1 else 1
-        levels = ceil(n_bits / 3.0)
-        groups = [0] * levels
-        groups[-1] = ceil(num_rows / 8.0)
-        for level in range(levels - 2, -1, -1):
-            groups[level] = ceil(groups[level + 1] / 8.0)
+        groups = _tracking_groups(num_rows)
+        levels = len(groups)
         super().__init__(nmos_model_inv, pmos_model_inv, nand_nmos_width, nand_pmos_width, length,
                          w_rc=w_rc, pi_res=pi_res, pi_cap=pi_cap)
         base = self.interconnect.wire('decoder_address')

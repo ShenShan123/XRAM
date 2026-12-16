@@ -17,7 +17,7 @@ from __future__ import annotations
 from math import ceil, floor
 from pathlib import Path
 from typing import Optional, Sequence, Union
-import hashlib, json, shutil
+import hashlib, json, re, shutil
 
 from .components import Component, Instance, CellView, read_component
 from .full_source import flatten, column_mux
@@ -34,6 +34,7 @@ from .macro_control import Planner, bank_conductor, snap, GRID
 from .power_grid import add_grid
 from .router import RoutingError
 from sram_compiler.interconnect import column_split
+from sram_compiler.subcircuits.decoder import decode_tracking_trunks
 
 MIN_COLUMN_FRAME = 20600.          # smallest routed controller frame; larger sources use the fit search
 OVERLAP_MIN_FRAME = 24500.         # ... for overlapped-recovery controllers: their ~215 band units at
@@ -60,6 +61,11 @@ FRAME_ATTEMPTS = 4                 # frame candidates tried, by estimated area, 
 DRIVE_SPACE = 300.
 ROUTER_LAYERS = ('m4', 'm5', 'm6', 'm7', 'm8', 'm9')
 M10_HALF, M10_SPACE = 402.5, 800.
+# V2.3.2 T4 (decision 15): the dummy decode path's trunks are M5 hairpins in
+# the decoder's left pad at its trunk pitch; their wire models stay apart.
+T4_PATH = 'DECODE_TRACKING_PATH_'
+T4_WIRE = re.compile(r'^Rwire_(?:LAUNCH_line|EN\d+_line|TRACK)_', re.I)
+T4_PITCH = 300.
 
 
 def _imported(ly: pya.Layout, directory: Path, m: dict) -> Builder:
@@ -68,8 +74,82 @@ def _imported(ly: pya.Layout, directory: Path, m: dict) -> Builder:
     return cell
 
 
+def _dummy_wire(definition: str, element: str) -> bool:
+    """T4: a dummy decode path trunk, drawn as a hairpin between its ends."""
+    return definition.upper().startswith(T4_PATH) and bool(T4_WIRE.match(element))
+
+
+def _read_controller(deck: Union[str, Path]) -> Component:
+    return read_component(deck, 'XTIME_CONTROL', allow_passives=True, keep_wire=_dummy_wire)
+
+
+def _dummy_trunks(tc: Component, rows: int) -> list[tuple[str, str, str, float, float]]:
+    """(trunk, driver net, receiver net, rows to the receiver, rows past it) of
+    the T4 dummy decode path inside TIME_CONTROL; empty without one."""
+    found = [i for i in tc.children if i.component.name.upper().startswith(T4_PATH)]
+    if not found:
+        return []
+    if len(found) > 1:
+        raise ValueError('TIME_CONTROL holds more than one dummy decode path')
+    inst = found[0]
+    ports = dict(zip(inst.component.ports, inst.nodes))
+    net = lambda n: ports.get(n, f'{inst.name}/{n}')
+    return [(name, net(d), net(r), to, past) for name, (d, r, to, past) in decode_tracking_trunks(rows).items()]
+
+
+def _dummy_pad(trunks: list) -> float:
+    """Decoder left pad that holds the T4 hairpin tracks (two per trunk, one
+    more for a line that runs past its receiver)."""
+    return T4_PITCH * (1 + sum(2 + (past > 0) for *_, past in trunks)) if trunks else 0.
+
+
+def _dummy_hairpins(P: Planner, bank: Builder, bm: dict, trunks: list, foot_y: float,
+                    frame_x: float) -> tuple[dict, dict, list]:
+    """Draw the T4 trunks as M5 hairpins in the decoder's left pad.
+
+    Each trunk rises from its driver's foot to half its driver-to-receiver
+    length, turns and returns to its receiver's foot; a line that runs past
+    its receiver (LAUNCH) continues from that foot up a third track. Tracks
+    sit at the decoder's 300 nm trunk pitch on the router grid, leftward from
+    the first decoder trunk. Returns the feet {net: (x, y)}, receiver aliases
+    {receiver: driver} and link records.
+    """
+    pitch = bm['core_pitch_nm']['row']
+    dx0, _, dx1, top = bm['decoder_bbox_nm']
+    window = pya.Box(u(dx0), u(foot_y - 300.), u(dx1), u(top))
+    nm = bank.cell.layout().dbu * 1000
+    m5 = ((pya.Region(bank.cell.begin_shapes_rec_overlapping(bank.li('m5'), window)) + P.drawn['m5'])
+          & pya.Region(window)).merged()
+    if m5.is_empty():
+        raise ValueError('T4: no decoder M5 trunk above the controller')
+    # The first trunk's riser may snap 50 nm left: the nearest foot keeps 300 nm to it.
+    first = min(pg.bbox().left for pg in m5.each()) * nm + 72.5
+    x = frame_x + floor((first - T4_PITCH - GRID - frame_x) / GRID) * GRID
+    feet, alias, links = {}, {}, []
+    for name, driver, receiver, to, past in trunks:
+        leg, stub = to * pitch / 2, past * pitch
+        tracks = [x - T4_PITCH * k for k in range(2 + (past > 0))]
+        x = tracks[-1] - T4_PITCH
+        high = foot_y + max(leg, stub)
+        if high > top - 300.:
+            raise ValueError(f'T4 trunk {name} ({to * pitch:.0f} nm) exceeds the decoder height')
+        for tx in tracks:
+            strip = pya.Region(pya.Box(u(tx - 212.5), u(foot_y - 212.5), u(tx + 212.5), u(high + 212.5)))
+            if tx - 212.5 < dx0 or not (strip & m5).is_empty():
+                raise ValueError(f'T4 trunk {name}: no clear M5 track at x = {tx:.0f} (decoder pad too narrow)')
+        xd, xr = tracks[0], tracks[1]
+        P.wire(driver, 'm5', [(xd, foot_y), (xd, foot_y + leg), (xr, foot_y + leg), (xr, foot_y)])
+        if past > 0:
+            P.wire(driver, 'm5', [(xr, foot_y), (tracks[2], foot_y), (tracks[2], foot_y + stub)])
+        feet[driver], feet[receiver] = (xd, foot_y), (xr, foot_y)
+        alias[receiver] = driver
+        links.append(dict(dummy_trunk=name, driver=driver, receiver=receiver, x_nm=tracks,
+                          route=f'M5 hairpin {to * pitch:.0f} nm' + (f' + {stub:.0f} nm past the receiver' if past else '')))
+    return feet, alias, links
+
+
 def _register_slot(layout, deck):
-    tc = read_component(deck, 'XTIME_CONTROL', allow_passives=True)
+    tc = _read_controller(deck)
     registers = [(p, c, m) for p, c, m in units(tc) if p.startswith('Xdff_buf_data/')]
     latch = read_component(deck, 'XD_LATCH_0')
     buffer = read_component(deck, 'XRD_BUF_0')
@@ -560,6 +640,15 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     ends_by_net = ({n: {'upper': p} for n, p in bp.items() if n in tc.ports and p[2] == 'm5'})
     decoder_nets = {n: [('upper', *ends['upper'][:2])]
                     for n, ends in ends_by_net.items() if n in tc.ports}
+    # V2.3.2 T4: the dummy decode path's trunks rise beside the decoder's own
+    # (left-edge decoder only); both feet of each hairpin take decoder risers.
+    dummy, dummy_alias = _dummy_trunks(tc, rows), {}
+    if dummy:
+        if halves:
+            raise ValueError('The T4 dummy decode path is laid out beside a left-edge decoder only (unsplit arrays)')
+        feet, dummy_alias, dummy_links = _dummy_hairpins(P, bank, bm, dummy, bp['A_dff0'][1], frame_x)
+        decoder_nets.update({n: [('upper', x, y)] for n, (x, y) in feet.items()})
+        links.extend(dummy_links)
     cell_drop = COLUMN_CONTROL_DROP
     if ratio > 2:
         # N > 2: the select drive pins sit on their write-band bars (plan()),
@@ -808,7 +897,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
         for (half, tx, ty), (px, py, _) in zip(points, planned[net]):
             px += frame_x; py += y0
             P.wire(net, 'm5', riser(half, tx, ty))
-            endpoint(net, (px, py, 'm5')); endpoint(net, (tx, ty, 'm5'))
+            endpoint(net, (px, py, 'm5'), dummy_alias.get(net)); endpoint(net, (tx, ty, 'm5'), dummy_alias.get(net))
             links.append(dict(controller_port=net, half=half, route='M5 riser into the decoder', x_nm=px))
     # 6. Far-end returns: each bar's right end continues to a stack beside the
     #    VDD trunk, then M7 back; the mux output returns from the replica slot.
@@ -1018,12 +1107,15 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
                    + [dict(port=p, side='internal', x_nm=pins[p][0], y_nm=pins[p][1], layer=pins[p][2]) for p in ports if p not in macro_pins])
     bank_ports = tuple(bm['pins'])
     specs = {n: read_component(deck, n) for n in bm['included_instances']}
+    # T4: tc leaves the dummy trunks' wire models open (their ends are
+    # separate hairpin feet); the LVS source shorts them like every wire.
+    lvs_tc = read_component(deck, 'XTIME_CONTROL', allow_passives=True) if dummy else tc
     bc = Component(bm['primary'], bank_ports, (), tuple(Instance(n, tuple(source.instances[n]['pins'][p] for p in c.ports), c)
                                                      for n, c in specs.items()))
     latches = [Instance(f'{kind}_{k}', tuple(source.instances[f'{kind}_{k}']['pins'][p] for p in comp.ports), comp)
                for k in range(groups) for kind, comp in (('XD_LATCH', latch_c), ('XRD_BUF', buffer_c))]
     component = Component(b.name, ports, (), (Instance('XBANK', bank_ports, bc),
-        Instance('XTIME_CONTROL', tuple(formal[p] for p in tc.ports), tc),
+        Instance('XTIME_CONTROL', tuple(formal[p] for p in tc.ports), lvs_tc),
         *(Instance(n, tuple(source.instances[n]['pins'][p] for p in v.component.ports), v.component)
           for n, v in auxiliaries.items()), *latches))
     bank_pins, bank_fingers = expand(bm)
@@ -1160,7 +1252,8 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
     bank_dir = parts / 'bank'
     build_bank(deck, bank_dir, controller_channel=True)
     bm = json.loads((bank_dir / 'layout.json').read_text())
-    tc = read_component(deck, 'XTIME_CONTROL', allow_passives=True)
+    tc = _read_controller(deck)
+    dummy_pad = _dummy_pad(_dummy_trunks(tc, source.rows))
     share_completion, completion_source_order, _ = _centre_policy(tc, source.rows, source.cols)
     ten = bm.get('cell_type') == '10T'
     # Recorded frames were routed around column-split banks; an unsplit bank
@@ -1180,7 +1273,7 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
     recorded = (_10T_SHAPE_FRAMES.get((source.rows, source.cols), ())
                 if ten and split and 'pre_far_left' not in tc.ports else
                 _10T_UNSPLIT_FRAMES.get((source.rows, source.cols), ())
-                if ten and not split and column_mux(source.instances) == 2 else ())
+                if ten and not split and not dummy_pad and column_mux(source.instances) == 2 else ())
     for pad, gap, extra in recorded:
         # A changed 10T controller first tries the routed frames recorded for
         # its shape; the generic frame search remains the fallback.
@@ -1252,6 +1345,9 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
         previous = fit
         # Keep five routing-grid tracks beyond the placement minimum for escapes.
         pads = [fit + 5 * GRID if fit or overlap else 0.]
+        if dummy_pad:
+            # T4: the hairpin tracks need their own strip of the decoder pad.
+            pads = [max(fit + 5 * GRID, dummy_pad)]
         if room + pads[0] < 0:
             # A wider pad also gives the replica wordline driver its decoder row.
             pads.append(max(ceil(-room / GRID) * GRID, fit + 5 * GRID))
