@@ -7,7 +7,7 @@ setup/hold checks) but describes this macro's behaviour: a read latches
 mem[addr_in] into rd_out, which then holds through writes and deselected
 cycles until the next read (FakeRAM's model updates rd_out on every enabled
 cycle and drives X when deselected). Word ``w`` of row ``r`` and column bit
-``c`` is ``addr_in = {r, c}``: addr_in[0] selects the 2:1 mux input.
+``c`` is ``addr_in = {r, c}``: the low log2(N) bits select the N:1 mux input.
 ``<name>.bb.v`` is the port-only blackbox.
 """
 from __future__ import annotations

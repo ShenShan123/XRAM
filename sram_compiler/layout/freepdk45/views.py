@@ -24,16 +24,21 @@ GATE_F_PER_UM = 1.0e-15
 BLOCKS = {'6T': 'overlapped_recovery_fakeram', '10T': 'overlapped_recovery_fakeram_10t'}
 
 
-def macro_name(cell: str, rows: int, cols: int) -> str:
-    """FakeRAM-style <prefix>_<depth>x<width> (depth = 2 rows, width = cols / 2)."""
-    return f'openyield_sram{cell.lower()}_{2 * rows}x{cols // 2}'
+def macro_name(cell: str, rows: int, cols: int, mux: int = 2) -> str:
+    """FakeRAM-style <prefix>_<depth>x<width> (N:1 mux: depth = N rows, width = cols / N).
+
+    N > 2 appends m<N>: a 4:1 64x128 and a 2:1 128x64 macro are both 256x32.
+    """
+    return f'openyield_sram{cell.lower()}_{mux * rows}x{cols // mux}' + (f'm{mux}' if mux > 2 else '')
 
 
-def class_reference(cell: str, rows: int, cols: int, lookup: Path | None = None) -> dict:
+def class_reference(cell: str, rows: int, cols: int, lookup: Path | None = None, mux: int = 2) -> dict:
     """The FakeRAM timing block's budgets (reference PVT) for this macro: its
     exact anchor, else the joint class of its row and column classes, as the
     compiler resolves the macro's clock (sizing.timing.resolve_timing)."""
     from sram_compiler.sizing.timing import _completion_time, _within, load_timing_lookup
+    if mux != 2:
+        raise ValueError(f'No FakeRAM {cell} clock for a {mux}:1 column mux (the timing tables carry 2:1 only)')
     table = load_timing_lookup(str(lookup or ROOT / 'sram_compiler/sizing/layout_timing_lookup.json'))
     block = table.get(BLOCKS[cell])
     if block is None:
@@ -113,8 +118,9 @@ def generate(layout_dir: Path, output: Path, verify: Path | None = None, name: s
     ports = sorted({r['port'] for r in meta['macro_pins']} - {'VDD', 'VSS'})
     if not {'clk', 'ce_in', 'we_in'} <= set(ports) or not any(p.startswith('rd_out[') for p in ports):
         raise ValueError('Views follow the FakeRAM interface; build the macro with sizing.interface: fakeram')
-    name = name or macro_name(cell, rows, cols)
-    width, depth = cols // 2, 2 * rows
+    mux = meta.get('column_mux', 2)
+    name = name or macro_name(cell, rows, cols, mux)
+    width, depth = cols // mux, mux * rows
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     write_gds(layout_dir, output / f'{name}.gds', name)
@@ -124,16 +130,16 @@ def generate(layout_dir: Path, output: Path, verify: Path | None = None, name: s
     addr_width = sum(1 for p in ports if p.startswith('addr_in['))
     write_verilog(output, name, width, depth, addr_width)
     model = load_model(model_path)
-    reference = class_reference(cell, rows, cols)
+    reference = class_reference(cell, rows, cols, mux=mux)
     caps = pin_capacitance(verify, ports)
     written = []
     for pvt in pvts or sorted(model['cells'][cell]['pvts']):
-        view = pvt_view(model, cell, pvt, rows, cols, reference, caps, meta['macro_area_um2'], name)
+        view = pvt_view(model, cell, pvt, rows, cols, reference, caps, meta['macro_area_um2'], name, mux=mux)
         view['addr_width'] = addr_width
         path = write_lib(output / f'{name}_{pvt}.lib', view)
         written.append(path.name)
     digest = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
-    manifest = dict(macro=name, cell=cell, rows=rows, cols=cols, width=width, depth=depth,
+    manifest = dict(macro=name, cell=cell, rows=rows, cols=cols, column_mux=mux, width=width, depth=depth,
                     layout_sha256=meta.get('layout_sha256'), dspf_sha256=receipt.get('dspf_sha256'),
                     class_reference=reference, pin_capacitance_pf=caps, lef=lef, libs=written,
                     characterization=dict(model_sha256=digest(model_path or ROOT / 'sram_compiler/views/liberty_characterization.json'),

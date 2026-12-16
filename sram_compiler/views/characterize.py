@@ -43,19 +43,21 @@ def _interp2(xs: list[float], ys: list[float], table: list[list[float]], x: floa
 
 
 def pvt_view(model: dict, cell: str, pvt: str, rows: int, cols: int, reference: dict[str, float],
-             pins: dict[str, float], area_um2: float, name: str) -> dict[str, Any]:
+             pins: dict[str, float], area_um2: float, name: str, mux: int = 2) -> dict[str, Any]:
     """Liberty view dict (liberty.write_lib) for one macro at one PVT.
 
     reference: the macro class's access_ps / cycle_ps at the reference PVT
     (unmargined budgets), its tested clock_ns and the timing margin; pins:
     input capacitances (pF).
     """
+    if mux != 2:
+        raise ValueError(f'{cell} Liberty anchors are characterized at 2:1, not {mux}:1')
     anchors = model['cells'][cell]
     ref_pvt = model['reference_pvt']
     if pvt not in anchors['pvts']:
         raise ValueError(f'{cell} {pvt}: no passing characterization run')
     a, r = anchors['pvts'][pvt], anchors['pvts'][ref_pvt]
-    width, depth = cols // 2, 2 * rows
+    width, depth = cols // mux, mux * rows
     addr_width = max(1, math.ceil(math.log2(depth)))
     margin = reference.get('margin', 0.1)
     # Access: the class's reference access scaled by this PVT's anchor ratio,
