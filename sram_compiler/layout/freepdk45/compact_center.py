@@ -1119,6 +1119,13 @@ _10T_SHAPE_FRAMES = {
     (64, 64): ((3500., 0., 7000.),),
     (256, 256): ((0., 4500., 8000.),),
 }
+# V2.3.2 round 8: routed unsplit (left-decoder) 2:1 10T frames, (pad, gap, extra).
+# The generic search widens every 10T frame to 35.6 um (+13.2 % at 32x32);
+# 32x32 routes DRC/LVS-clean at 26.9 um (5 799.7 um2, -7.8 %); 25.1 um left
+# one Metal6.5 error in the controller routing (outputs/v232/r8/dens).
+_10T_UNSPLIT_FRAMES = {
+    (32, 32): ((500., 0., 6200.),),
+}
 
 
 def _source_area_frame(component: Component, rows: int, cols: int, ten: bool,
@@ -1157,7 +1164,8 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
     share_completion, completion_source_order, _ = _centre_policy(tc, source.rows, source.cols)
     ten = bm.get('cell_type') == '10T'
     # Recorded frames were routed around column-split banks; an unsplit bank
-    # (decoder at the left edge, V2.3.2) takes the generic frame search.
+    # (decoder at the left edge, V2.3.2) takes the generic frame search
+    # unless _10T_UNSPLIT_FRAMES records its 2:1 shape.
     split = bm.get('column_split', True)
     recipe = _source_area_frame(tc, source.rows, source.cols, ten, bm['schematic_identity']) if split else None
     if recipe is not None:
@@ -1170,7 +1178,9 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
     # Recorded frames were routed for controllers without per-half tracking (T3);
     # a tracking controller's extra gates and cross-frame pins take the generic search.
     recorded = (_10T_SHAPE_FRAMES.get((source.rows, source.cols), ())
-                if ten and split and 'pre_far_left' not in tc.ports else ())
+                if ten and split and 'pre_far_left' not in tc.ports else
+                _10T_UNSPLIT_FRAMES.get((source.rows, source.cols), ())
+                if ten and not split and column_mux(source.instances) == 2 else ())
     for pad, gap, extra in recorded:
         # A changed 10T controller first tries the routed frames recorded for
         # its shape; the generic frame search remains the fallback.
