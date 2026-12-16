@@ -616,6 +616,43 @@ control has not failed at the widths tested.
 
 ## 6. Open items (the next round, decision 25)
 
+Closure criteria for this round (written 2026-12-16 before the work):
+
+- **Mux 4:1 / 8:1 layout**: 2:1 decks byte-identical and 2:1 macros GDS XOR 0
+  against the feed builds; 4:1 and 8:1 macros DRC 0, LVS CORRECT and PNG
+  checked on split and unsplit, 6T and 10T, including one 256-column shape
+  and one 32-data-bit shape; post-layout cases that switch every select pass
+  the unchanged scorer, and a select negative control fails.
+- **T4 layout**: the dummy decode path inside TIME_CONTROL with flag-off
+  identity; decision 15 measured post-layout at every corner on 6T 512×32
+  with `held` true and the bypass control failing. If infeasible or slower,
+  the numbers go to the user (not closed by a doc edit).
+- **Density**: a routed unsplit 10T 32×32 frame recorded, with the area
+  change; separation slot, trunk distance and left return column measured.
+- **Calibration**: a named opt-in profile with acceptance numbers written
+  before the runs, including a 512-class shape.
+- **Clocks**: the tables carry a mux-ratio dimension; every published clock
+  is confirmed post-layout on the frozen tree (decision 4: every ratio).
+
+Calibration acceptance (written 2026-12-16 08:50, before any calibration run).
+The named opt-in profile `freepdk45_v232_calibrated` adds device terms to its
+route models: MOS junction geometry (0.14 µm end diffusion) and a per-terminal
+capacitance on TIME_CONTROL's internal nets, fitted on the extractions of the
+route fit set (6T 32×32, 64×132, 32×512; 10T 32×32). Held out: 6T 512×32 (the
+512-row class) and 6T 64×128 4:1. On every held-out case with a post-layout
+trace (512×32 SS and FF −40 °C mixed, post-feed macro; 64×128 4:1 SS and
+FF −40 °C walks):
+
+- (a) the 50 % edge times after CLK of `wl_en`, `s_en`, `sa_iso`, PRE and
+  `w_en` at the controller, rising and falling, in the first read and the
+  first write cycle: calibrated schematic over post-layout within 0.85–1.15
+  for every edge, median 0.95–1.05;
+- (b) the scorer verdict equals the post-layout verdict on every case;
+- (c) the default (uncalibrated) schematic's ratios are reported beside them.
+
+If (a) or (b) fails, the profile stays opt-in and is not evidence; the numbers
+are reported.
+
 - **Mux 4:1 and 8:1 layout** (decision 27). The netlist decodes the low
   address bits 1-of-N and its schematic gates pass, but the layout accepts
   only 2:1. A 2026-12-06 survey and probe (worktree `XRAM-mux`, decks
