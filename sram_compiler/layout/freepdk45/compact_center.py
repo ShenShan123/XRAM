@@ -25,7 +25,7 @@ from .dense_views import write_view, expand
 from .dense_aux import make_aux
 from .dense_slots import make_register_latch_slot
 from .compact_slots import GEOMETRY, WIDTH as SLOT_W
-from .compact_bank import build as build_bank, excluded_instances
+from .compact_bank import SELECT_CROSSING, build as build_bank, excluded_instances
 from .compact_array import FOLD_TRUNK_CLEAR
 from .lib import Builder, new_layout, pya, u
 from .time_control import make_control, units, centre_lanes_used, _centre_policy, _area_frame, SLICE_CAP
@@ -554,7 +554,10 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     left, right = bm['controller_channel_nm']
     middle = (left + right) / 2
     supply_site = right - 500. if bm.get('left_supply_trunks_nm') else middle
-    channel_sites = [(net, middle, y) for net, ys in bm['control_bars_nm'].items() for y in ys]
+    # Unsplit N > 2: a select bar crosses only the channel's right end (compact_bank).
+    select_site = right - SELECT_CROSSING / 2
+    channel_sites = [(net, select_site if not halves and ratio > 2 and net.startswith('SEL') else middle, y)
+                     for net, ys in bm['control_bars_nm'].items() for y in ys]
     channel_sites += [(net, supply_site, y) for net, y in bm['write_supplies']]
     channel_sites += [(net, supply_site, reg_y + y) for net, y in rs.supplies]
     channel_sites += [(net, supply_site, y) for net, ys in bm['supply_bars_nm'].items() for y in ys]

@@ -31,6 +31,7 @@ from sram_compiler.interconnect import column_split
 
 CONTROLS = ('PRE', 'w_en', 's_en', 'sa_iso', 'SEL0', 'SEL1')
 TRUNK_PITCH = 300.             # control trunks: M6 at cx - 150 - TRUNK_PITCH * i
+SELECT_CROSSING = 1000.        # N > 2, unsplit: M6 select crossings stop this far left of the channel's right edge
 
 
 def controls(ratio: int = 2) -> tuple:
@@ -530,6 +531,13 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
                 # TIME_CONTROL's drive pins land on each bar's M6 channel
                 # crossing, which a split bank's left-half bar provides.
                 left, right = dx - 200., channel_right(cx, ratio)
+                if ratio > 2 and net.startswith('SEL'):
+                    # N > 2: every select pin lands at the frame's right edge
+                    # (compact_center.plan), so only that end of its crossing
+                    # is drawn; 2N full crossings would wall off M6 over the
+                    # controller (8:1: two 2.4 um walls, which deadlocked
+                    # pins below them).
+                    left = right - SELECT_CROSSING
                 wire('m6', left, y, right, y)
                 via(4, right, y); via(5, right, y)
                 xs = xs + [right]
