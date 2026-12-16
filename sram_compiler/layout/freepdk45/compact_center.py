@@ -40,8 +40,10 @@ MIN_COLUMN_FRAME = 20600.          # smallest routed controller frame; larger so
 OVERLAP_MIN_FRAME = 24500.         # ... for overlapped-recovery controllers: their ~215 band units at
                                    # 16-32 rows took 150-250+ rip-ups (or none converged) in 22-23.6 um
                                    # frames and route in under 60 at 24.5 um
-MUX_FRAME_EXTRA = 1800.            # N > 2: more select trunks and units; 32x32 4:1/8:1 frames at 24.5 um
-                                   # (0.28 units/um2) did not route in 3 h; 26.3 um keeps 2:1's 0.26
+MUX_FRAME_EXTRA = {2: 0., 4: 1800., 8: 3600.}   # N:1 minimum-frame widening (more select trunks and
+                                   # units): 32x32 4:1 at 24.5 um (0.28 units/um2) did not route in 3 h and
+                                   # routes at 26.3 um (2:1's 0.26); 8:1 (+16 units) gets 28.1 um (6T 32x64
+                                   # routes in 28 rip-ups; 6T 32x32 stays congested, an open item)
 COLUMN_CONTROL_DROP = 0.           # align controller and data-register bottom edges
 
 
@@ -1355,7 +1357,7 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
             # A wider pad also gives the replica wordline driver its decoder row.
             pads.append(max(ceil(-room / GRID) * GRID, fit + 5 * GRID))
         min_frame = (max(OVERLAP_MIN_FRAME, minimum_frame) if overlap else minimum_frame) + (
-            MUX_FRAME_EXTRA if column_mux(source.instances) > 2 else 0.)
+            MUX_FRAME_EXTRA[column_mux(source.instances)])
         for pad in pads:
             extra = max(0. if pad else 5 * GRID, min_frame - width - pad)
             if width + pad + extra <= min_frame and not _fits(tc, width + pad + extra - 5 * GRID,
