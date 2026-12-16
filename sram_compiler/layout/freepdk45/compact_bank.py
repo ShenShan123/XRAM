@@ -256,6 +256,9 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
     # 6T: the mirrored tracking pair abuts the first data pair (REPLICA_SLOT_SHIFT);
     # 10T data pairs start 400 nm past the tracking slots, so no shift.
     rshift = 0. if ten else REPLICA_SLOT_SHIFT
+    # N > 2, 10T: the further tracking sense slots start 20 nm past the
+    # unshifted mirrored pair, so two slot-left M2 ends never face 60 nm apart.
+    tshift = REPLICA_SLOT_SHIFT if ten and half > 1 else 0.
     def column_x(column: int) -> float:
         return column * W if column < cols - span else rdx + (column - cols + span) * W
     terminals, fingers, placed, pins = {}, [], [], {}
@@ -411,12 +414,13 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
             # The shifted tracking pair leaves a gap before the first data
             # pair (N > 2: before the tracking group's next sense slot):
             # continue the slot's well bands across it.
-            if last and rshift and abs(x + view.width - (cx + SLOT_W - rshift)) < 1. and (half == 1 or view is srep):
+            if (last and (rshift or tshift) and abs(x + view.width - (cx + SLOT_W - rshift)) < 1.
+                    and (half == 1 or view is srep)):
                 for layer in ('nwell', 'pwell'):
                     for pg in pya.Region(view.builder.cell.begin_shapes_rec(view.builder.li(layer))).merged().each():
                         bb = pg.bbox()
                         y_lo, y_hi = bb.bottom * ly.dbu * 1000 + y0, bb.top * ly.dbu * 1000 + y0
-                        b.rect(layer, cx + SLOT_W - rshift - 2.5, y_lo, cx + SLOT_W + 2.5, y_hi)
+                        b.rect(layer, cx + SLOT_W - rshift - 2.5, y_lo, cx + SLOT_W + tshift + 2.5, y_hi)
             for net, y in view.supplies:
                 supply[net][y0 + y].append(x)
         for role in (('U',) if last else ('L', 'U')):
@@ -436,7 +440,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
     # N > 2: the tracking periphery's further sense slots (replica mux inputs
     # 2 .. N - 1, tied off) sit under the further tracking pitches.
     for j in range(1, half):
-        x = cx + j * SLOT_W
+        x = cx + j * SLOT_W + tshift
         s = place_slot(sreps[j], x, sa_y, {'M': 'XREPLICA_MUX'})
         for net, y in sreps[j].supplies:
             supply[net][sa_y + y].append(x)
