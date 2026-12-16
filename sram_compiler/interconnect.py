@@ -358,7 +358,12 @@ class InterconnectConfig:
         return True
 
     def to_dict(self):
-        return asdict(self)
+        values = asdict(self)
+        # A profile without device terms keeps its pre-round-8 identity
+        # (physical keys of frozen sizing and timing baselines).
+        if values['devices'] is None:
+            del values['devices']
+        return values
 
 
 def resolve_interconnect(options=None):
