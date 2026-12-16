@@ -1,4 +1,4 @@
-"""Compact bank with one decoder and a 2:1 mux, column-split when large and not tall.
+"""Compact bank with one decoder and an N:1 mux (2, 4, 8), column-split when large and not tall.
 
 An array with 64 rows and columns or more and no more rows than columns
 (`column_split`) splits into two full-row half-arrays beside one centre
@@ -9,6 +9,11 @@ column in its first slot beside the decoder, with the replica periphery pair
 mirrored under it. Wordlines cross the decoder (left half) and the tracking
 slots (right) on M6; bitlines drop locally on M5. TIME_CONTROL, the RWL
 driver and output latch remain external until compact_center integrates them.
+
+At N:1 a column group spans N/2 pair slots (one sense amplifier, word bit
+and output latch per group) and the tracking periphery N/2 slots (decision
+27): the replica's full COLUMNMUX{N} with its mux output joined across them,
+over N tracking-column pitches in the core.
 """
 from collections import defaultdict
 from pathlib import Path
@@ -20,11 +25,23 @@ from .compact_array import active_replica_rows, riser_net, tracking_wordline
 from .compact_decoder import make_decoder
 from .compact_slots import WIDTH as SLOT_W, make_sense_slot, make_precharge_slot, make_gated_write_slot
 from .dense_views import write_view
-from .full_source import FullSource, flatten
+from .full_source import FullSource, flatten, column_mux
 from .lib import Builder, new_layout, pya
 from sram_compiler.interconnect import column_split
 
 CONTROLS = ('PRE', 'w_en', 's_en', 'sa_iso', 'SEL0', 'SEL1')
+TRUNK_PITCH = 300.             # control trunks: M6 at cx - 150 - TRUNK_PITCH * i
+
+
+def controls(ratio: int = 2) -> tuple:
+    """Control trunks of an N:1 bank, in trunk order from the core edge."""
+    return CONTROLS[:4] + tuple(f'SEL{i}' for i in range(ratio))
+
+
+def channel_right(cx: float, ratio: int = 2) -> float:
+    """Right edge of the controller channel: one trunk pitch past the last
+    control trunk (cx - 2100 nm at 2:1)."""
+    return cx - TRUNK_PITCH * (len(controls(ratio)) + 1)
 
 
 def write_driver_prefix(inst) -> str:
@@ -101,33 +118,39 @@ def compact_contract(deck: Union[str, Path]) -> tuple[FullSource, str, dict[str,
     """Bind the muxed source to the compact physical plan."""
     source = flatten(deck)
     rows, cols = source.rows, source.cols
-    if rows < 8 or rows % 8 or rows > 512 or cols < 4 or cols % 4 or cols > 512:
-        raise ValueError('Compact bank supports 8-512 rows (multiples of 8) and 4-512 columns (multiples of 4)')
     inst = source.instances
-    groups = cols // 2
+    ratio = column_mux(inst)
+    step = max(4, 2 * ratio)
+    if rows < 8 or rows % 8 or rows > 512 or cols < step or cols % step or cols > 512:
+        raise ValueError(f'Compact {ratio}:1 bank supports 8-512 rows (multiples of 8) and {step}-512 columns '
+                         f'(multiples of {step})')
+    groups = cols // ratio
+    mux = f'XCOLUMNMUX{ratio}'
     wd = write_driver_prefix(inst)
     core = next((n for n in inst if n in (f'XSRAM_6T_CORE_{rows}x{cols}', f'XSRAM_10T_CORE_{rows}x{cols}')), '')
     names = [core, f'Xsram_{rows}x1_replica_column'] + [f'XRWL_LOAD_{c}' for c in range(cols - len(active_replica_rows(source)))]
     names += ['XDECODER'] + [f'XWL_DRV_{r}' for r in range(rows)]
     names += [f'{p}_{c}' for c in range(cols) for p in ('XPRECHARGE', wd, 'XDIN_BUF')]
-    names += [f'{p}_{g}' for g in range(groups) for p in ('XCOLUMNMUX2', 'XSENSEAMP')]
+    names += [f'{p}_{g}' for g in range(groups) for p in (mux, 'XSENSEAMP')]
     names += ['XPRECHARGE_RBL', 'XREPLICA_WDRV_LOAD', 'XREPLICA_MUX', 'XREPLICA_SENSEAMP']
     missing = [n for n in names if n not in inst]
     if missing:
-        raise ValueError(f'Compact bank requires a 2:1 column-mux deck; missing {missing[:4]}')
+        raise ValueError(f'Compact bank requires a FakeRAM column-mux deck; missing {missing[:4]}')
     top = {n for n in inst if '/' not in n}
     if top - set(names) - set(excluded_instances(inst)):
         raise ValueError(f'Unexpected source instances: {sorted(top - set(names) - set(excluded_instances(inst)))[:4]}')
     specs = {n: read_component(deck, n) for n in names}
     for g in range(groups):
-        m, sa = inst[f'XCOLUMNMUX2_{g}']['pins'], inst[f'XSENSEAMP_{g}']['pins']
-        want = dict(BL0=f'BL{2 * g}', BL1=f'BL{2 * g + 1}', BLB0=f'BLB{2 * g}', BLB1=f'BLB{2 * g + 1}',
-                    SEL0='SEL0', SEL1='SEL1', SA_IN=f'SA_IN{g}', SA_INB=f'SA_INB{g}')
+        m, sa = inst[f'{mux}_{g}']['pins'], inst[f'XSENSEAMP_{g}']['pins']
+        want = dict(SA_IN=f'SA_IN{g}', SA_INB=f'SA_INB{g}')
+        for i in range(ratio):
+            want.update({f'BL{i}': f'BL{ratio * g + i}', f'BLB{i}': f'BLB{ratio * g + i}', f'SEL{i}': f'SEL{i}'})
         if any(m[k] != v for k, v in want.items()) or sa['IN'] != m['SA_IN'] or sa['INB'] != m['SA_INB']:
             raise ValueError(f'Column group {g} differs from the compact mux plan')
     rm, rs = inst['XREPLICA_MUX']['pins'], inst['XREPLICA_SENSEAMP']['pins']
-    want = dict(BL0='RBL', BLB0='RBLB', BL1='VDD', BLB1='VDD', SEL0='VDD', SEL1='VSS',
-                SA_IN='RBL_MUX', SA_INB='RBLB_MUX')
+    want = dict(BL0='RBL', BLB0='RBLB', SEL0='VDD', SA_IN='RBL_MUX', SA_INB='RBLB_MUX')
+    want.update({f'{k}{i}': 'VDD' for i in range(1, ratio) for k in ('BL', 'BLB')})
+    want.update({f'SEL{i}': 'VSS' for i in range(1, ratio)})
     if any(rm[k] != v for k, v in want.items()) or (rs['IN'], rs['INB']) != ('RBL_MUX', 'RBLB_MUX'):
         raise ValueError('Replica mux differs from the compact plan')
     for c in range(cols):
@@ -136,24 +159,24 @@ def compact_contract(deck: Union[str, Path]) -> tuple[FullSource, str, dict[str,
             if (pins['BL'], pins['BLB']) != (f'BL{c}', f'BLB{c}'):
                 raise ValueError(f'{p}_{c} is not on its own column')
     for name, master in [('XPRECHARGE_RBL', 'XPRECHARGE_0'), ('XREPLICA_WDRV_LOAD', f'{wd}_0'),
-                         ('XREPLICA_MUX', 'XCOLUMNMUX2_0'), ('XREPLICA_SENSEAMP', 'XSENSEAMP_0')]:
+                         ('XREPLICA_MUX', f'{mux}_0'), ('XREPLICA_SENSEAMP', 'XSENSEAMP_0')]:
         if specs[name].identity != specs[master].identity:
             raise ValueError(f'{name} differs from its column physical master')
     if wd != 'XWRITEDRIVER':
         for c in range(cols):
-            if inst[f'{wd}_{c}']['pins']['SEL'] != f'SEL{c % 2}':
-                raise ValueError(f'{wd}_{c} is not gated by its column select SEL{c % 2}')
+            if inst[f'{wd}_{c}']['pins']['SEL'] != f'SEL{c % ratio}':
+                raise ValueError(f'{wd}_{c} is not gated by its column select SEL{c % ratio}')
         if inst['XREPLICA_WDRV_LOAD']['pins']['SEL'] != 'VDD':
             raise ValueError('The replica write load must be selected (SEL = VDD)')
-    for kind in ('XPRECHARGE', wd, 'XDIN_BUF', 'XCOLUMNMUX2', 'XSENSEAMP'):
+    for kind in ('XPRECHARGE', wd, 'XDIN_BUF', mux, 'XSENSEAMP'):
         ids = {specs[n].identity for n in specs if n.startswith(kind + '_')}
         if len(ids) != 1:
             raise ValueError(f'{kind} instances differ physically')
     replica_contract(source, specs, rows, cols)
-    controls = dict(PRE=inst['XPRECHARGE_0']['pins']['ENB'], w_en=inst[f'{wd}_0']['pins']['EN'],
-                    s_en=inst['XSENSEAMP_0']['pins']['EN'], sa_iso=inst['XSENSEAMP_0']['pins']['ISO'],
-                    SEL0='SEL0', SEL1='SEL1')
-    return source, core, specs, controls
+    nets = dict(PRE=inst['XPRECHARGE_0']['pins']['ENB'], w_en=inst[f'{wd}_0']['pins']['EN'],
+                s_en=inst['XSENSEAMP_0']['pins']['EN'], sa_iso=inst['XSENSEAMP_0']['pins']['ISO'],
+                **{f'SEL{i}': f'SEL{i}' for i in range(ratio)})
+    return source, core, specs, nets
 
 
 def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[float] = None,
@@ -166,9 +189,13 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
     ``decoder_pad`` widens the decoder's empty left region instead, so the
     spare lower decoder rows grow along with the channel.
     """
-    source, core_name, specs, controls = compact_contract(deck)
+    source, core_name, specs, cnets = compact_contract(deck)
     inst = source.instances
     rows, cols = source.rows, source.cols
+    ratio = column_mux(inst)
+    mux = f'XCOLUMNMUX{ratio}'
+    half = ratio // 2                           # pair slots per column group (and in the tracking periphery)
+    trunk_nets = controls(ratio)
     # V2.3.2: only a large array (rows, cols >= 64) no taller than wide splits around a centre decoder.
     split = column_split(rows, cols)
     span = cols // 2 if split else cols        # data columns right of the decoder
@@ -187,12 +214,21 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
     core_left = make_core(ly, source, specs, core_name, column_span=(0, cols // 2)) if split else None
     wd = write_driver_prefix(inst)
     write_slot = make_gated_write_slot
-    wslot = write_slot(ly, 'CMP_WRITE_SLOT', {'L': specs[f'{wd}_0'], 'U': specs[f'{wd}_1']},
-                       {'L': specs['XDIN_BUF_0'], 'U': specs['XDIN_BUF_1']})
+    # One slot type per input pair of a column group (k): selects 2k and 2k + 1;
+    # the group's first slot holds its amplifier and takes its word bit.
+    suffix = lambda k: f'_{k}' if k else ''
+    wslots = [write_slot(ly, 'CMP_WRITE_SLOT' + suffix(k), {'L': specs[f'{wd}_{2 * k}'], 'U': specs[f'{wd}_{2 * k + 1}']},
+                         {'L': specs[f'XDIN_BUF_{2 * k}'], 'U': specs[f'XDIN_BUF_{2 * k + 1}']},
+                         selects=(f'SEL{2 * k}', f'SEL{2 * k + 1}'), ratio=ratio, first=k == 0) for k in range(half)]
     wrep = write_slot(ly, 'CMP_WRITE_SLOT_RBL', {'U': specs['XREPLICA_WDRV_LOAD']},
-                      {'U': specs['XDIN_BUF_0']}, replica=True)
-    sslot = make_sense_slot(ly, 'CMP_SENSE_SLOT', specs['XCOLUMNMUX2_0'], specs['XSENSEAMP_0'])
-    srep = make_sense_slot(ly, 'CMP_SENSE_SLOT_RBL', specs['XREPLICA_MUX'], specs['XREPLICA_SENSEAMP'], replica=True)
+                      {'U': specs['XDIN_BUF_0']}, replica=True, ratio=ratio)
+    sslots = [make_sense_slot(ly, 'CMP_SENSE_SLOT' + suffix(k), specs[f'{mux}_0'], specs['XSENSEAMP_0'],
+                              inputs=(2 * k, 2 * k + 1), amp=k == 0) for k in range(half)]
+    sreps = [make_sense_slot(ly, 'CMP_SENSE_SLOT_RBL' + suffix(j), specs['XREPLICA_MUX'], specs['XREPLICA_SENSEAMP'],
+                             replica=True, inputs=(2 * j, 2 * j + 1), amp=j == 0) for j in range(half)]
+    wslot, sslot, srep = wslots[0], sslots[0], sreps[0]
+    if any(v.height != wslot.height for v in wslots + [wrep]) or any(v.height != sslot.height for v in sslots + sreps):
+        raise ValueError('Periphery slot types of one band differ in height')
     pslot = make_precharge_slot(ly, 'CMP_PRECHARGE_SLOT', {'L': specs['XPRECHARGE_0'], 'U': specs['XPRECHARGE_1']})
     prep = make_precharge_slot(ly, 'CMP_PRECHARGE_SLOT_RBL', {'U': specs['XPRECHARGE_RBL']}, replica=True)
     # Bands abut where facing rails share a net. Otherwise 425 nm keeps the
@@ -226,7 +262,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
 
     def wire(layer, x, y, xx, yy, w=None):
         if controller_channel and layer == 'm4' and y == yy and y < cy:
-            left, right = dx - 200., cx - 2100.
+            left, right = dx - 200., channel_right(cx, ratio)
             if min(x, xx) < left and max(x, xx) > right:
                 wire('m4', min(x, xx), y, left, y, w)
                 wire('m4', right, y, max(x, xx), y, w)
@@ -336,40 +372,51 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
     supply = defaultdict(lambda: defaultdict(list))
     stacks = defaultdict(list)       # bitline x -> slot pin ys
     pairs = cols // 2
+    m2_joins, m4_joins = defaultdict(list), defaultdict(list)    # N > 2: per group (tracking group 'R')
     for p in range(pairs + 1):
         last = p == pairs
         x = cx - rshift if last else column_x(2 * p)
         c = 2 * p
+        k, g = (c % ratio) // 2, c // ratio
         if last:
             w = place_slot(wrep, x, 0., {'U': 'XREPLICA_WDRV_LOAD', 'L': 'XREPLICA_WDRV_LOAD'}, mirror=True)
             s = place_slot(srep, x, sa_y, {'M': 'XREPLICA_MUX', 'A': 'XREPLICA_SENSEAMP'}, mirror=True)
             q = place_slot(prep, x, pc_y, {'U': 'XPRECHARGE_RBL', 'L': 'XPRECHARGE_RBL'}, mirror=True)
             views = ((wrep, 0.), (srep, sa_y), (prep, pc_y))
             pins['RBL_MUX'] = s['RBL_MUX'][0]      # TIME_CONTROL's replica sense input
+            group = 'R'
         else:
-            w = place_slot(wslot, x, 0., {'L': f'{wd}_{c}', 'U': f'{wd}_{c + 1}',
-                                          'LB': f'XDIN_BUF_{c}', 'UB': f'XDIN_BUF_{c + 1}'})
-            s = place_slot(sslot, x, sa_y, {'M': f'XCOLUMNMUX2_{p}', 'A': f'XSENSEAMP_{p}'})
+            w = place_slot(wslots[k], x, 0., {'L': f'{wd}_{c}', 'U': f'{wd}_{c + 1}',
+                                              'LB': f'XDIN_BUF_{c}', 'UB': f'XDIN_BUF_{c + 1}'})
+            s = place_slot(sslots[k], x, sa_y, {'M': f'{mux}_{g}', 'A': f'XSENSEAMP_{g}'} if k == 0
+                           else {'M': f'{mux}_{g}'})
             q = place_slot(pslot, x, pc_y, {'L': f'XPRECHARGE_{c}', 'U': f'XPRECHARGE_{c + 1}'})
-            views = ((wslot, 0.), (sslot, sa_y), (pslot, pc_y))
-            # One word bit: the U input is jumpered to the L input in the slot.
-            pins[inst[f'XDIN_BUF_{c}']['pins']['A']] = w['LB.A'][0]
-            pins[inst[f'XSENSEAMP_{p}']['pins']['Q']] = s['A.Q'][0]
-            pins[inst[f'XSENSEAMP_{p}']['pins']['QB']] = s['A.QB'][0]
-            for net in ('SEL0', 'SEL1'):
+            views = ((wslots[k], 0.), (sslots[k], sa_y), (pslot, pc_y))
+            group = g
+            if k == 0:
+                # One word bit: the U input is jumpered to the L input in the slot.
+                pins[inst[f'XDIN_BUF_{c}']['pins']['A']] = w['LB.A'][0]
+                pins[inst[f'XSENSEAMP_{g}']['pins']['Q']] = s['A.Q'][0]
+                pins[inst[f'XSENSEAMP_{g}']['pins']['QB']] = s['A.QB'][0]
+            for net in (f'SEL{c % ratio}', f'SEL{c % ratio + 1}'):
                 bars[net].add(s[net][0][:2])
                 if net in w:
                     # FakeRAM: the gated write drivers take the same selects.
                     bars[net].add(w[net][0][:2])
+            if 'LB.A:join' in w:
+                m4_joins[g].append(w['LB.A:join'][0])
+        for key in [kk for kk in s if kk.endswith(':join')]:
+            m2_joins[group, key].append(s[key][0])
         for view, y0 in views:
             # The shifted tracking pair leaves a gap before the first data
-            # pair: continue the slot's well bands across it.
-            if last and rshift and abs(x + view.width - (rdx - rshift)) < 1.:
+            # pair (N > 2: before the tracking group's next sense slot):
+            # continue the slot's well bands across it.
+            if last and rshift and abs(x + view.width - (cx + SLOT_W - rshift)) < 1. and (half == 1 or view is srep):
                 for layer in ('nwell', 'pwell'):
                     for pg in pya.Region(view.builder.cell.begin_shapes_rec(view.builder.li(layer))).merged().each():
                         bb = pg.bbox()
                         y_lo, y_hi = bb.bottom * ly.dbu * 1000 + y0, bb.top * ly.dbu * 1000 + y0
-                        b.rect(layer, rdx - rshift - 2.5, y_lo, rdx + 2.5, y_hi)
+                        b.rect(layer, cx + SLOT_W - rshift - 2.5, y_lo, cx + SLOT_W + 2.5, y_hi)
             for net, y in view.supplies:
                 supply[net][y0 + y].append(x)
         for role in (('U',) if last else ('L', 'U')):
@@ -380,11 +427,33 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
             bars['w_en'].add(w['EN'][0][:2])
             bars['PRE'].add(q[role + '.ENB'][0][:2])
         keys = ('RBL', 'RBLB') if last else ('L.BL', 'L.BLB', 'U.BL', 'U.BLB')
-        for k in keys:
-            px, py, _ = s[k][0]
+        for key in keys:
+            px, py, _ = s[key][0]
             stacks[px].append(py)
-        bars['s_en'].add(s['A.EN'][0][:2])
-        bars['sa_iso'].add(s['A.ISO'][0][:2])
+        if 'A.EN' in s:
+            bars['s_en'].add(s['A.EN'][0][:2])
+            bars['sa_iso'].add(s['A.ISO'][0][:2])
+    # N > 2: the tracking periphery's further sense slots (replica mux inputs
+    # 2 .. N - 1, tied off) sit under the further tracking pitches.
+    for j in range(1, half):
+        x = cx + j * SLOT_W
+        s = place_slot(sreps[j], x, sa_y, {'M': 'XREPLICA_MUX'})
+        for net, y in sreps[j].supplies:
+            supply[net][sa_y + y].append(x)
+        for key in [kk for kk in s if kk.endswith(':join')]:
+            m2_joins['R', key].append(s[key][0])
+    # N > 2: each group's mux outputs join on M2 in the select row, its word
+    # bit on M4 in the write slots' front row.
+    for (group, key), points in m2_joins.items():
+        if len(points) != half or len({y for _, y, _ in points}) != 1:
+            raise ValueError(f'Group {group}: {key} joins {len(points)} of {half} slots')
+        xs = [x for x, _, _ in points]
+        wire('m2', min(xs), points[0][1], max(xs), points[0][1])
+    for group, points in m4_joins.items():
+        if len(points) != half or len({y for _, y, _ in points}) != 1:
+            raise ValueError(f'Group {group}: the word bit joins {len(points)} of {half} slots')
+        xs = [x for x, _, _ in points]
+        wire('m4', min(xs), points[0][1], max(xs), points[0][1])
     # Bitlines: one M5 line per column from the lowest slot stack to a lift
     # in the 6T bottom strap. 10T uses staggered M4 fanout below its strap
     # so the M3 lift enclosures cannot touch its full-width VDD feed.
@@ -444,7 +513,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
                 b.via(3, target, top); b.sq('m4', target, top, 140)
                 b.via(4, target, top); b.sq('m5', target, top, 145)
     # Control bars: M4 from each slot pin to the net's own M6 trunk.
-    trunk_x = {net: cx - 150. - 300. * i for i, net in enumerate(CONTROLS)}
+    trunk_x = {net: cx - 150. - TRUNK_PITCH * i for i, net in enumerate(trunk_nets)}
     trunk_y = defaultdict(list)
     # Bars span the whole last data pair (the output latches tap s_en there;
     # before V2.3.2 the far-right tracking pair carried them that far).
@@ -456,7 +525,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
             if controller_channel and not split:
                 # TIME_CONTROL's drive pins land on each bar's M6 channel
                 # crossing, which a split bank's left-half bar provides.
-                left, right = dx - 200., cx - 2100.
+                left, right = dx - 200., channel_right(cx, ratio)
                 wire('m6', left, y, right, y)
                 via(4, right, y); via(5, right, y)
                 xs = xs + [right]
@@ -465,7 +534,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
             trunk_y[net].append(y)
     for net, ys in trunk_y.items():
         wire('m6', trunk_x[net], min(ys), trunk_x[net], max(ys))
-        pins[controls[net]] = (trunk_x[net], min(ys), 'm6')
+        pins[cnets[net]] = (trunk_x[net], min(ys), 'm6')
     # Supplies: M4 bars on every slot boundary rail, M6 trunks right of the core.
     # The supply grid's right straps (M9 VSS on the core VSS trunk, M8 VDD
     # beside it) need the V2.3.1 trunk-to-root distance; with the tracking
@@ -485,7 +554,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
                 if split:
                     wire('m4', min(xs), y, lx, y)
                     via(4, lx, y); via(5, lx, y)
-                right = cx - 2100.
+                right = channel_right(cx, ratio)
                 wire('m4', right, y, root[net], y)
                 via(4, right, y); via(5, right, y)
                 wire('m6', right - 1000., y, right, y)
@@ -546,7 +615,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
     included = set()
     for n in specs:
         included |= set(inst[n]['pins'].values())
-    ports = sorted((included & excluded) | {'VDD', 'VSS', 'SEL0', 'SEL1'} | set(pins))
+    ports = sorted((included & excluded) | {'VDD', 'VSS'} | {f'SEL{i}' for i in range(ratio)} | set(pins))
     for p in ports:
         if p not in pins:
             if p in wl_pins:
@@ -566,22 +635,22 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
     metadata = dict(schema=1, artifact_kind='bank', rows=rows, cols=cols, controller_layout=False,
                     core_pitch_nm=dict(row=H, column=W), cell_type="10T" if ten else "6T",
                     decoder_band_nm=8*H, peripheral_pair_pitch_nm=2*W, row_span=rows, column_span=cols,
-                    column_mux=2, included_instances=list(specs), excluded_instances=list(excluded_instances(inst)),
+                    column_mux=ratio, included_instances=list(specs), excluded_instances=list(excluded_instances(inst)),
                     array_origin_nm=[cx, ay], decoder_bbox_nm=[dx, ay, dx + decoder.width_nm, ay + decoder.height_nm],
                     decoder_clearance_nm=dict(left=DECODER_GAP if split else dx - SUPPLY_COLUMN['VDD'] - 70.,
                                               right=cx-dx-dec_w,
                                               minimum=DECODER_GAP),
                     decoder_pad_nm=decoder_pad,
                     periphery_bands_nm=dict(write=[0, wslot.height], sense=[sa_y, sa_y + sslot.height],
-                                            precharge=[pc_y, pc_y + pslot.height], slot_pitch=SLOT_W, slots=pairs + 1),
+                                            precharge=[pc_y, pc_y + pslot.height], slot_pitch=SLOT_W, slots=pairs + half),
                     core_geometry=dict(width_nm=core.width_nm, height_nm=core.height_nm,
                                        replica_x_nm=0., data_x_nm=core.data_x,
                                        origin_y_nm=cy, strap_y_nm=cy + core.strap_y),
                     right_data_origin_nm=rdx, column_split=split,
                     # Data column spans: [first column's x, columns] per half (one when unsplit).
                     array_spans_nm=[[0., cols // 2], [rdx, cols // 2]] if split else [[rdx, cols]],
-                    supply_trunks_nm=root, control_trunks_nm={controls[n]: trunk_x[n] for n in CONTROLS},
-                    control_bars_nm={controls[n]: ys for n, ys in trunk_y.items()},
+                    supply_trunks_nm=root, control_trunks_nm={cnets[n]: trunk_x[n] for n in trunk_nets},
+                    control_bars_nm={cnets[n]: ys for n, ys in trunk_y.items()},
                     write_supplies=[list(t) for t in wslot.supplies],
                     external_pins=pins, waveform_validation='not run', defaults_promotable=False)
     if wslot.vss_feeds:
@@ -639,7 +708,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], core_x: Optional[flo
         decoder_crossings_and_control_supply_trunks='m6', upper_metals_used=False)
     metadata['left_supply_layers'] = left_supply_layers
     if controller_channel:
-        metadata['controller_channel_nm'] = [dx - 200., cx - 2100.]
+        metadata['controller_channel_nm'] = [dx - 200., channel_right(cx, ratio)]
         metadata['supply_bars_nm'] = dict(rail_y)
         metadata['left_supply_trunks_nm'] = left_root
     summary = Path(deck).with_name('summary.json')

@@ -23,7 +23,7 @@ from __future__ import annotations
 from .components import Component, Instance, CellView
 from .cell_flow import leaves
 from .compact_core import make_cell, draw_strap, bitline_x, W, H, HS, Y_WL
-from .full_source import FullSource
+from .full_source import FullSource, column_mux
 from .lib import Builder, pya
 
 VSS_TRUNK = 300.      # M4 trunk x offsets inside the empty column slot
@@ -58,6 +58,13 @@ def active_replica_rows(source: FullSource) -> tuple[int, ...]:
             or any(pins[f'WL{r}'] != (riser if r in active else 'VSS') for r in range(source.rows))):
         raise ValueError('Replica requires a contiguous active tail and grounded passive rows')
     return active
+
+
+def tracking_slots(source: FullSource) -> int:
+    """Column pitches before the right half's data: the tracking column and its
+    separation slot, and at N:1 (N > 2) N - 2 more over the tracking periphery's
+    further N/2 - 1 pair slots (decision 27)."""
+    return max(TRACKING_SLOTS, column_mux(source.instances))
 
 
 def make_core(layout: pya.Layout, source: FullSource, specs: dict[str, Component], core_name: str,
@@ -96,7 +103,7 @@ def make_core(layout: pya.Layout, source: FullSource, specs: dict[str, Component
         raise ValueError('Separated replica/load placement requires an empty data core')
     b = Builder(layout, component.name)
     n = rows
-    off = TRACKING_SLOTS if has_replica else 0      # first data slot
+    off = tracking_slots(source) if has_replica else 0      # first data slot
     ts = off + nc                                   # supply-trunk slot
     bottom = auxiliary_load_y is None
     ys = H if bottom else 0.                        # bottom strap
@@ -146,7 +153,7 @@ def make_core(layout: pya.Layout, source: FullSource, specs: dict[str, Component
     draw_strap(strap)
     channel = Builder(layout, 'CMP_STRAP_CHANNEL')
     draw_strap(channel, channel=True)
-    empty_slots = [ts] + ([1] if has_replica else [])
+    empty_slots = [ts] + (list(range(1, off)) if has_replica else [])
     for y0 in (ys, yt):
         data_slots = list(range(off, ts)) if auxiliary_load_y is None else []
         for slot in data_slots + ([0] if has_replica else []):
@@ -182,9 +189,10 @@ def make_core(layout: pya.Layout, source: FullSource, specs: dict[str, Component
         left = ts * W if auxiliary_load_y is not None and y < yd - HS and y not in load_edges else load_edge
         b.rect('m3', left, y - 35, xe, y + 35)
     if has_replica:
-        # Row-edge VSS rails continue across the separation slot.
+        # Row-edge VSS rails continue across the separation slot (and the
+        # further tracking pitches at N > 2).
         for y in edges + [y + HS - 165 for y in (ys, yt)]:
-            b.rect('m3', W, y - 35, 2 * W, y + 35)
+            b.rect('m3', W, y - 35, off * W, y + 35)
     vx, dx = ts * W + VSS_TRUNK, ts * W + VDD_TRUNK
     b.rect('m4', vx - 70, 0, vx + 70, top + 70)
     b.rect('m4', dx - 70, 0, dx + 70, top + 70)

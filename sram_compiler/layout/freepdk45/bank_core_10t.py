@@ -18,7 +18,7 @@ from .compact_array import active_replica_rows, tracking_wordline, riser_net, FO
 from .compact_core import make_cell as make_6t_cell, draw_strap, bitline_x as bitline_6t, W as W6, H as H6, Y_WL
 from .cell_flow import leaves
 from .components import CellView, Component, Instance
-from .full_source import FullSource
+from .full_source import FullSource, column_mux
 from .lib import Builder, pya
 
 HS6 = 460.
@@ -28,6 +28,12 @@ Y10 = STRIP + GAP                # 10T half origin
 AUX_GAP = 400.                   # tracking separation slot to the first 10T column
 AUX_W = 2 * W6
 DATA_X = AUX_W + AUX_GAP
+
+
+def data_x(source: FullSource) -> float:
+    """First 10T data column of the right half: at N:1 (N > 2) the tracking
+    periphery's further N/2 - 1 pair slots precede it too (decision 27)."""
+    return DATA_X + (max(2, column_mux(source.instances)) // 2 - 1) * AUX_W
 VSS_TRUNK6, VDD_TRUNK6, RISER6 = W6 + 250., W6 + 600., W6 + 950.
 
 
@@ -137,7 +143,7 @@ def make_core(layout: pya.Layout, source: FullSource, specs: dict[str, Component
     t1 = tracking_wordline(source)
     active = active_replica_rows(source)
     data = make_half(layout, make_cell(layout, cells[0, 0].component), rows, start, stop, cells)
-    dx = DATA_X if right else 0.
+    dx = data_x(source) if right else 0.
     b = Builder(layout, f'BANK_10T_C{start}_{stop}')
     b.place(data.builder, dx, Y10)
     terminals = {core_name + '/' + k: (x + dx, y + Y10, l) for k, (x, y, l) in data.device_pins.items()}
@@ -203,10 +209,10 @@ def make_core(layout: pya.Layout, source: FullSource, specs: dict[str, Component
         pins['RWL'] = (W6 / 2, yl, 'm3')
         # Wordlines lift in the gap before the first 10T column: the 10T
         # cell's own M4 feedback routes sit at its edge.
-        wl_x = DATA_X - AUX_GAP / 2
+        wl_x = dx - AUX_GAP / 2
         for r in range(rows):
             _, y, layer = pins[f'WL{r}']
-            b.rect('m3', wl_x - 35., y - 35., DATA_X + 67.5, y + 35.)
+            b.rect('m3', wl_x - 35., y - 35., dx + 67.5, y + 35.)
             pins[f'WL{r}'] = (wl_x, y, layer)
         riser = (RISER6, tap_y)
         height = max(Y10 + data.height_nm + 1100., aux['top'])

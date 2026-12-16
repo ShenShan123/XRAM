@@ -18,13 +18,23 @@ diffusion islands, followed by one row containing both BL and BLB tristates
 
 The replica slots keep the replica column in the U position; its mux input
 1, select inputs and DIN are tied to the rails as in the source.
+
+A 4:1 or 8:1 mux (V2.3.2) spans N/2 pair slots: each slot holds two of the
+group's mux inputs, and only the group's first slot its sense amplifier (the
+others keep the amplifier row's wells, rails and taps). A metal-only select
+row under the SEL inverters carries the N select bars at SELECT_PITCH and
+the M2 joins of the group's mux outputs; the write slot's select NAND row
+grows to hold N select landings, and an M4 join carries the word bit to the
+group's other slots. The tracking periphery widens the same way.
 """
 from collections import defaultdict
 
+from math import ceil
+
 from .dense_rows import make_row, Gate, RowView
-from .dense_rows import X0, PITCH
+from .dense_rows import X0, PITCH, LEVEL
 from .dense_slots import _Slot, SlotView, _devices, _named, _even
-from .lib import Builder, pya, u
+from .lib import Builder, new_layout, pya, u
 from .components import Component
 
 WIDTH = 2250.
@@ -46,6 +56,36 @@ GEOMETRY = dict(width=WIDTH, tracks=TRACKS, buffer=BUFFER, pre_tap=WIDTH / 2, su
 SENSE = dict(SEL0=312.5, SELB0=452.5, SA_IN=592.5, Q=732.5,
              SEL1=WIDTH - 312.5, SELB1=WIDTH - 452.5, SA_INB=WIDTH - 592.5, QB=WIDTH - 732.5,
              EN=WIDTH / 2, ISO=WIDTH / 2)
+# N > 2 (V2.3.2): select M4 bars at this pitch in both bands, so their M6
+# channel crossings and the controller's drive pins keep their spacing.
+SELECT_PITCH = 300.
+# Mux-output joins (M2) in the select row, between the select bars.
+JOIN_Y = dict(SA_IN=SELECT_PITCH / 2, SA_INB=1.5 * SELECT_PITCH)
+
+
+def mux_fan_in(mux: Component) -> int:
+    """N of a COLUMNMUX{N} source component (one SEL inverter per input)."""
+    return sum(1 for n in _devices(mux) if n.startswith('MInvp_'))
+
+
+def select_row(ratio: int) -> float:
+    """Height of the sense slot's metal-only select row (none at 2:1)."""
+    return SELECT_PITCH * ratio if ratio > 2 else 0.
+
+
+def _empty_row(layout: pya.Layout, name: str, like: RowView) -> RowView:
+    """``like``'s wells, rails and well taps without devices: a sense slot
+    without its group's amplifier keeps the band's rows, rails and wells."""
+    b = Builder(layout, name)
+    for layer in ('nwell', 'pwell', 'vtg'):
+        region = pya.Region(like.builder.cell.begin_shapes_rec(like.builder.li(layer))).merged()
+        b.cell.shapes(b.li(layer)).insert(region)
+    for net, y in like.rails.items():
+        b.rect('m1', -70, y - 35, WIDTH + 70, y + 35)
+        b.rect('active', X0 - 45, y - 45, X0 + 45, y + 45)
+        b.rect('pplus' if net == 'VSS' else 'nplus', X0 - 60, y - 60, X0 + 60, y + 60)
+        b.cont(X0, y)
+    return RowView(b, WIDTH, like.height, {}, {}, [], dict(like.rails))
 
 
 def _row(layout, name, columns, p_sd, n_sd, levels, reach, min_region=None, pitch=PITCH):
@@ -73,39 +113,52 @@ def _strip_levels(kind, nets, reach):
 
 
 def make_sense_slot(layout: pya.Layout, name: str, mux: Component, sa: Component,
-                    replica: bool = False) -> SlotView:
-    """mux: COLUMNMUX2 source component, sa: SENSEAMP component.
+                    replica: bool = False, inputs: tuple[int, int] = (0, 1), amp: bool = True) -> SlotView:
+    """mux: COLUMNMUX{N} source component, sa: SENSEAMP component.
 
-    Device names keep the M./A. role prefix (mux / amplifier). replica maps
-    mux input 0 to the replica bitlines in the U position and ties input 1
-    and both selects to the rails, as the source does.
+    Device names keep the M./A. role prefix (mux / amplifier). ``inputs``
+    are the group's mux inputs in the L and U positions; ``amp`` places the
+    group's amplifier (its first slot). replica maps mux input 0 to the
+    replica bitlines in the U position and ties every other input and every
+    select to the rails, as the source does.
     """
     s = _Slot(layout, name)
     md = {n: _named(d, 'M.', n) for n, d in _devices(mux).items()}
     ad = {n: _named(d, 'A.', n) for n, d in _devices(sa).items()}
-    if set(md) != {f'{k}_{i}' for k in ('MInvp', 'MInvn', 'MMuxn_BL', 'MMuxp_BL', 'MMuxn_BLB', 'MMuxp_BLB')
-                   for i in (0, 1)} or set(ad) != {f'M{i}' for i in range(1, 8)}:
-        raise ValueError('Compact sense slot requires the source COLUMNMUX2 and SENSEAMP')
+    ratio = mux_fan_in(mux)
+    a, b = inputs
+    if (ratio not in (2, 4, 8) or set(md) != {f'{k}_{i}' for k in ('MInvp', 'MInvn', 'MMuxn_BL', 'MMuxp_BL',
+                                                                   'MMuxn_BLB', 'MMuxp_BLB') for i in range(ratio)}
+            or set(ad) != {f'M{i}' for i in range(1, 8)}):
+        raise ValueError('Compact sense slot requires the source COLUMNMUX{N} (N = 2, 4, 8) and SENSEAMP')
+    if not (0 <= a < b < ratio and b == a + 1 and a % 2 == 0) or amp != (a == 0):
+        raise ValueError(f'Sense slot inputs {inputs}: one input pair per slot, the amplifier in the first')
+    spacer = select_row(ratio)
+    s.y = spacer
     # Row nets. Normal: inputs are the pair's bitlines; replica: RBL/RBLB in
-    # the U position, input 1 at VDD, SEL0 at VDD and SEL1 at VSS.
+    # the U position, every other input at VDD, SEL0 at VDD and the others at VSS.
+    sel = lambda i: ('VDD' if i == 0 else 'VSS') if replica else f'SEL{i}'
     if replica:
-        net = dict(BL0='RBL', BL1='VDD', BLB0='RBLB', BLB1='VDD', SEL0='VDD', SEL1='VSS',
-                   SELB0='M.SELB0', SELB1='M.SELB1', SA_IN='RBL_MUX', SA_INB='RBLB_MUX')
-        bl_x = dict(BL0=TRACKS['U']['BL'], BLB0=TRACKS['U']['BLB'])
+        net = dict(BL0='RBL' if a == 0 else 'VDD', BL1='VDD', BLB0='RBLB' if a == 0 else 'VDD', BLB1='VDD',
+                   SEL0=sel(a), SEL1=sel(b), SELB0='M.SELB0', SELB1='M.SELB1', SA_IN='RBL_MUX', SA_INB='RBLB_MUX')
+        bl_x = dict(BL0=TRACKS['U']['BL'], BLB0=TRACKS['U']['BLB']) if a == 0 else {}
     else:
-        net = dict(BL0='L.BL', BL1='U.BL', BLB0='L.BLB', BLB1='U.BLB', SEL0='SEL0', SEL1='SEL1',
+        net = dict(BL0='L.BL', BL1='U.BL', BLB0='L.BLB', BLB1='U.BLB', SEL0=sel(a), SEL1=sel(b),
                    SELB0='M.SELB0', SELB1='M.SELB1', SA_IN='SA_IN', SA_INB='SA_INB')
         bl_x = dict(BL0=TRACKS['L']['BL'], BL1=TRACKS['U']['BL'], BLB0=TRACKS['L']['BLB'], BLB1=TRACKS['U']['BLB'])
     supply = {'VDD', 'VSS'}
     # Supply-held nets with bars meet a rail tie track: the select taps for
-    # the selects, the unused L-position bitline x for input 1.
+    # the selects, the unused L-position bitline x for VDD-held inputs when
+    # no select is at VDD (the tracking group's further slots).
     ties = defaultdict(list)
     if replica:
-        ties['VDD'].append(SENSE['SEL0'])
-        ties['VSS'].append(SENSE['SEL1'])
+        ties[net['SEL0']].append(SENSE['SEL0'])
+        ties[net['SEL1']].append(SENSE['SEL1'])
+        if 'VDD' not in ties:
+            ties['VDD'].append(TRACKS['L']['BL'])
     mux_map = {'VDD': 'VDD', 'VSS': 'VSS', 'SA_IN': net['SA_IN'], 'SA_INB': net['SA_INB'],
-               'SEL0': net['SEL0'], 'SEL1': net['SEL1'], 'BL0': net['BL0'], 'BL1': net['BL1'],
-               'BLB0': net['BLB0'], 'BLB1': net['BLB1'], 'SELB0': net['SELB0'], 'SELB1': net['SELB1']}
+               f'SEL{a}': net['SEL0'], f'SEL{b}': net['SEL1'], f'BL{a}': net['BL0'], f'BL{b}': net['BL1'],
+               f'BLB{a}': net['BLB0'], f'BLB{b}': net['BLB1'], f'SELB{a}': net['SELB0'], f'SELB{b}': net['SELB1']}
     track = lambda key: [SENSE[key]]
     def reach_of(nets):
         out = {}
@@ -117,9 +170,10 @@ def make_sense_slot(layout: pya.Layout, name: str, mux: Component, sa: Component
         return out
     g = lambda d, f, w, m: Gate(d, f, w, m)
     w135 = lambda d: d.width_m * 1e9
+    dev = lambda k, i: md[f'{k}_{(a, b)[i]}']
     # 1: SEL inverters
-    inv = [(g(md['MInvp_0'], 0, w135(md['MInvp_0']), mux_map), g(md['MInvn_0'], 0, w135(md['MInvn_0']), mux_map)),
-           (g(md['MInvp_1'], 0, w135(md['MInvp_1']), mux_map), g(md['MInvn_1'], 0, w135(md['MInvn_1']), mux_map))]
+    inv = [(g(dev('MInvp', 0), 0, w135(dev('MInvp', 0)), mux_map), g(dev('MInvn', 0), 0, w135(dev('MInvn', 0)), mux_map)),
+           (g(dev('MInvp', 1), 0, w135(dev('MInvp', 1)), mux_map), g(dev('MInvn', 1), 0, w135(dev('MInvn', 1)), mux_map))]
     keys = dict(SEL0=net['SEL0'], SEL1=net['SEL1'], SELB0=net['SELB0'], SELB1=net['SELB1'])
     reach = reach_of(keys)
     p_sd = [net['SELB0'], 'VDD', net['SELB1']]
@@ -135,10 +189,10 @@ def make_sense_slot(layout: pya.Layout, name: str, mux: Component, sa: Component
     # wells and select buses. Each island still contains both source TGs.
     switch = []
     for tag, out in (('BL', 'SA_IN'), ('BLB', 'SA_INB')):
-        cols = [(g(md[f'MMuxp_{tag}_0'], 0, w135(md[f'MMuxp_{tag}_0']), mux_map),
-                 g(md[f'MMuxn_{tag}_0'], 0, w135(md[f'MMuxn_{tag}_0']), mux_map)),
-                (g(md[f'MMuxp_{tag}_1'], 0, w135(md[f'MMuxp_{tag}_1']), mux_map),
-                 g(md[f'MMuxn_{tag}_1'], 0, w135(md[f'MMuxn_{tag}_1']), mux_map))]
+        cols = [(g(dev(f'MMuxp_{tag}', 0), 0, w135(dev(f'MMuxp_{tag}', 0)), mux_map),
+                 g(dev(f'MMuxn_{tag}', 0), 0, w135(dev(f'MMuxn_{tag}', 0)), mux_map)),
+                (g(dev(f'MMuxp_{tag}', 1), 0, w135(dev(f'MMuxp_{tag}', 1)), mux_map),
+                 g(dev(f'MMuxn_{tag}', 1), 0, w135(dev(f'MMuxn_{tag}', 1)), mux_map))]
         sd = [net[tag + '0'], net[out], net[tag + '1']]
         keys = {tag + '0': net[tag + '0'], tag + '1': net[tag + '1'], out: net[out],
                 'SEL0': net['SEL0'], 'SEL1': net['SEL1'], 'SELB0': net['SELB0'], 'SELB1': net['SELB1']}
@@ -171,7 +225,12 @@ def make_sense_slot(layout: pya.Layout, name: str, mux: Component, sa: Component
     levels = {('g', 'A.EN'): 0, ('g', 'A.QB'): 1, ('g', 'A.Q'): 2, ('g', 'A.ISO'): 3}
     for k, sd in (('p', p_sd), ('n', n_sd)):
         levels.update(_strip_levels(k, sd, reach))
-    rows.append(('amp', _row(layout, f'{name}_AMP', cols, p_sd, n_sd, levels, reach)))
+    amp_row = _row(layout if amp else new_layout(), f'{name}_AMP', cols, p_sd, n_sd, levels, reach)
+    # Without the amplifier the slot still lies under the band's s_en and
+    # sa_iso bars (their heights bound the output windows below).
+    amp_y = s.y + sum(row.height for _, row in rows)
+    amp_bars = {key[0]: amp_y + y for key, (y, x0, x1) in amp_row.bars.items() if key[0] in ('A.EN', 'A.ISO')}
+    rows.append(('amp', amp_row if amp else _empty_row(layout, f'{name}_NOAMP', amp_row)))
     for i, (tag, row) in enumerate(rows):
         s.add(row, i % 2 == 1, None)
     pins = defaultdict(list)
@@ -186,29 +245,49 @@ def make_sense_slot(layout: pya.Layout, name: str, mux: Component, sa: Component
         lo, hi = s.track(net[key], SENSE[key])
         if key.startswith('SA_'):
             spans[net[key]] = (SENSE[key], lo, hi)
-    for key in ('Q', 'QB'):
-        lo, hi = s.track('A.' + key, SENSE[key])
-        spans['A.' + key] = (SENSE[key], lo, hi)
+    if amp:
+        for key in ('Q', 'QB'):
+            lo, hi = s.track('A.' + key, SENSE[key])
+            spans['A.' + key] = (SENSE[key], lo, hi)
     for key in ('SEL0', 'SEL1'):
         n = net[key]
         if n in supply:
             _tie(s, n, SENSE[key])
             continue
-        s.track(n, SENSE[key])
-        # Distinct select levels keep their M4 bars clear of bitline stacks.
-        ys = [y for y, x0, x1 in s.bars[n]]
-        y = min(ys) if key == 'SEL0' else max(ys)
+        if spacer:
+            # N > 2: every select lands in the select row at its own height.
+            y = SELECT_PITCH * int(n[3:])
+            s.track(n, SENSE[key], extra=(y,))
+        else:
+            s.track(n, SENSE[key])
+            # Distinct select levels keep their M4 bars clear of bitline stacks.
+            ys = [y for y, x0, x1 in s.bars[n]]
+            y = min(ys) if key == 'SEL0' else max(ys)
         s.b.via(3, SENSE[key], y); s.b.sq('m4', SENSE[key], y, 140)
         pins[n].append((SENSE[key], y, 'm4'))
-    for key in ('EN', 'ISO'):
-        (y, x0, x1), = s.bars['A.' + key]
-        s.b.via(2, SENSE[key], y); s.via(3, SENSE[key], y)
-        s.m3.append(('A.' + key, SENSE[key], y - 70, y + 70))
-        pins['A.' + key].append((SENSE[key], y, 'm4'))
+    if replica and 'VDD' not in (net['SEL0'], net['SEL1']):
+        # The tracking group's further slots: no select tie reaches VDD, so
+        # the VDD-held inputs take their own tie on the free L bitline track.
+        _tie(s, 'VDD', TRACKS['L']['BL'])
+    if spacer:
+        # The group's mux outputs leave on M2 in the select row; the bank
+        # joins each group's slots there.
+        for key in ('SA_IN', 'SA_INB'):
+            x, y = SENSE[key], JOIN_Y[key]
+            s.track(net[key], x, extra=(y,))
+            s.b.via(2, x, y); s.rect('m2', x - 70., y - 35., x + 70., y + 35.)
+            pins[net[key] + ':join'].append((x, y, 'm2'))
+    if amp:
+        for key in ('EN', 'ISO'):
+            (y, x0, x1), = s.bars['A.' + key]
+            s.b.via(2, SENSE[key], y); s.via(3, SENSE[key], y)
+            s.m3.append(('A.' + key, SENSE[key], y - 70, y + 70))
+            pins['A.' + key].append((SENSE[key], y, 'm4'))
     supplies = s.supplies(0.)
     # Mux outputs and amplifier outputs are taken where an M4 landing clears
     # every bank-wide M4 bar crossing the slot (rails and control pins).
-    bars = sorted([y for _, y in supplies] + [p[1] for k in ('SEL0', 'SEL1', 'A.EN', 'A.ISO') for p in pins.get(k, [])])
+    bars = sorted([y for _, y in supplies] + [p[1] for k in (net['SEL0'], net['SEL1']) for p in pins.get(k, [])]
+                  + [amp_bars[k] for k in ('A.EN', 'A.ISO')])
     for n, (x, lo, hi) in spans.items():
         pins[n].append((x, _window(lo + 70., hi - 70., bars), 'm3'))
     s.audit()
@@ -377,10 +456,10 @@ def _rail_feed(s: _Slot, y: float, rise: bool = True) -> dict:
     return dict(rail_y_nm=y, via1=len(cuts[1]), via2=len(cuts[2]))
 
 
-def _gated_nets(r: str, replica: bool) -> dict[str, str]:
+def _gated_nets(r: str, replica: bool, selects: tuple[str, str] = ('SEL0', 'SEL1')) -> dict[str, str]:
     n = {k: r + '.' + k for k in ('DIN', 'DINB', 'ENB', 'EN_loc', 'nsel', 'BL', 'BLB',
                                   'int1', 'int2', 'int3', 'int4')}
-    n.update(VDD='VDD', VSS='VSS', EN='EN', SEL='VDD' if replica else ('SEL0' if r == 'L' else 'SEL1'))
+    n.update(VDD='VDD', VSS='VSS', EN='EN', SEL='VDD' if replica else (selects[0] if r == 'L' else selects[1]))
     if replica:
         n['DIN'] = 'VSS'
     return n
@@ -432,8 +511,9 @@ def _gated_front_row(layout: pya.Layout, name: str, devs: dict, buffers: dict[st
     return _merge_rows(layout, name + '_FRONT', rows)
 
 
-def _gated_nand_row(layout: pya.Layout, name: str, devs: dict, nets: dict, roles) -> RowView:
-    """ENB = NAND(SEL, EN): L island (SEL, EN) at the left edge, U mirrored."""
+def _gated_nand_row(layout: pya.Layout, name: str, devs: dict, nets: dict, roles, min_gate_level: int = 1) -> RowView:
+    """ENB = NAND(SEL, EN): L island (SEL, EN) at the left edge, U mirrored.
+    ``min_gate_level`` above 1 heightens the row (N > 2: select landings)."""
     rows = []
     region = {kind: max(355., max(devs[r][f'M{i}'].width_m * 1e9 for r in roles for i in (3, 4, 13, 14)
                                   if devs[r][f'M{i}'].model == model))
@@ -451,27 +531,36 @@ def _gated_nand_row(layout: pya.Layout, name: str, devs: dict, nets: dict, roles
         reach = {'EN': [GATED_EN_TRACK], n['ENB']: [TRACKS[r]['ENB']], n['SEL']: [SEL_TRACK[r]]}
         x0 = 100. if r == 'L' else WIDTH - 115. - 2 * PITCH
         rows.append(make_row(layout, f'{name}_{r}_NAND', cols, p_sd, n_sd, levels, reach,
-                             width=WIDTH, x0=x0, min_region=region, min_gate_level=1))
+                             width=WIDTH, x0=x0, min_region=region, min_gate_level=min_gate_level))
     return _merge_rows(layout, name + '_NAND', rows)
 
 
 def make_gated_write_slot(layout: pya.Layout, name: str, writes: dict[str, Component],
-                          buffers: dict[str, Component], replica: bool = False) -> SlotView:
+                          buffers: dict[str, Component], replica: bool = False,
+                          selects: tuple[str, str] = ('SEL0', 'SEL1'), ratio: int = 2,
+                          first: bool = True) -> SlotView:
     """Write slot of select-gated drivers (WRITEDRIVER_SEL, V2.3.1).
 
     Rows, bottom to top: the select NAND row (ENB = NAND(SEL, EN); w_en on
-    the slot-centre track, SEL0 / SEL1 on their own M4 bars), the data
-    buffers with the DIN and local-enable inverters, then the BL/BLB
+    the slot-centre track, the slot's two selects on their own M4 bars), the
+    data buffers with the DIN and local-enable inverters, then the BL/BLB
     tristates, whose NMOS stacks take EN_loc on the former EN track. The
     replica's select is tied to VDD and its data to VSS.
+
+    N > 2 (``ratio``): the NAND row grows to hold all N select bars at
+    SELECT_PITCH (select i at (i + 1) * SELECT_PITCH), and the word bit,
+    which only the group's ``first`` slot takes from its register below,
+    joins the group's other slots on M4 in the front row.
     """
     s = _Slot(layout, name)
     roles = ('U',) if replica else ('L', 'U')
     ref = writes['U']
     if {d.name for d in ref.devices} != {f'M{i}' for i in range(1, 17)}:
         raise ValueError('Gated write slot requires the WRITEDRIVER_SEL topology')
+    if ratio not in (2, 4, 8) or (ratio == 2 and (selects != ('SEL0', 'SEL1') or not first)):
+        raise ValueError(f'Write slot: {ratio}:1 with selects {selects}')
     devs = {r: {n: _named(d, r + '.', n) for n, d in _devices(writes.get(r, ref)).items()} for r in ('L', 'U')}
-    nm = {r: _gated_nets(r, replica) for r in ('L', 'U')}
+    nm = {r: _gated_nets(r, replica, selects) for r in ('L', 'U')}
     tri = []
     for index, r in enumerate(('L', 'U')):
         if r not in roles:
@@ -492,7 +581,12 @@ def make_gated_write_slot(layout: pya.Layout, name: str, writes: dict[str, Compo
         tri.append(make_row(layout, f'{name}_{r}_TRI', cols, p_sd, n_sd, levels, reach,
                             width=WIDTH, x0=X0 + 1125. * index))
     tristates = _merge_rows(layout, name + '_TRI', tri)
-    nand = _gated_nand_row(layout, name, devs, nm, roles)
+    level = 1
+    if ratio > 2:
+        # Each extra gate level adds LEVEL; N select bars need (N + 1) pitches.
+        probe = _gated_nand_row(new_layout(), name, devs, nm, roles).height
+        level += max(0, ceil((SELECT_PITCH * (ratio + 1) - probe) / LEVEL))
+    nand = _gated_nand_row(layout, name, devs, nm, roles, min_gate_level=level)
     front = _gated_front_row(layout, name, devs, buffers if not replica else {'U': buffers['U'], 'L': buffers['U']},
                              nm, replica)
     for i, row in enumerate([nand, front, tristates]):
@@ -524,9 +618,14 @@ def make_gated_write_slot(layout: pya.Layout, name: str, writes: dict[str, Compo
     if not replica:
         for k, r in enumerate(('L', 'U')):
             net = nm[r]['SEL']
-            y = en_y + (280. if k else -280.)
-            if not 280. <= y <= nand.height - 280.:
-                raise ValueError(f'{net} landing is within 280 nm of a NAND-row supply bar')
+            if ratio > 2:
+                y = SELECT_PITCH * (int(net[3:]) + 1)
+                if not SELECT_PITCH <= y <= nand.height - SELECT_PITCH:
+                    raise ValueError(f'{net} landing is within {SELECT_PITCH} nm of a NAND-row supply bar')
+            else:
+                y = en_y + (280. if k else -280.)
+                if not 280. <= y <= nand.height - 280.:
+                    raise ValueError(f'{net} landing is within 280 nm of a NAND-row supply bar')
             s.track(net, SEL_TRACK[r], extra=(y,))
             s.b.via(3, SEL_TRACK[r], y); s.b.sq('m4', SEL_TRACK[r], y, 140)
             pins[net].append((SEL_TRACK[r], y, 'm4'))
@@ -534,11 +633,20 @@ def make_gated_write_slot(layout: pya.Layout, name: str, writes: dict[str, Compo
         # inputs on M2 at the select-gate level, clear between the islands.
         # Only the L input reaches below the slot to the word's register; the
         # U input stops at the jumper (the latch slot's tracks lie below).
-        jy = s.bars['SEL0'][0][0]
+        jy = s.bars[nm['L']['SEL']][0][0]
         for r in ('L', 'U'):
             s.track(r + 'B.X', BUFFER['X_' + r])
-        s.track('LB.A', BUFFER['A_L'], extra=(-300.,))
-        pins['LB.A'].append((BUFFER['A_L'], -300., 'm3'))
+        if ratio > 2:
+            # The word bit joins the group's slots on M4 a quarter into the
+            # front row (clear of its rail bar and the w_en landing).
+            din_y = round((nand.height + front.height / 4.) / 2.5) * 2.5
+            s.track('LB.A', BUFFER['A_L'], extra=((-300.,) if first else (jy,)) + (din_y,))
+            s.b.via(3, BUFFER['A_L'], din_y); s.b.sq('m4', BUFFER['A_L'], din_y, 140)
+            pins['LB.A:join'].append((BUFFER['A_L'], din_y, 'm4'))
+        else:
+            s.track('LB.A', BUFFER['A_L'], extra=(-300.,))
+        if first:
+            pins['LB.A'].append((BUFFER['A_L'], -300., 'm3'))
         s.track('UB.A', BUFFER['A_U'], extra=(jy,))
         if any(abs(y - jy) < 140. and x1 > BUFFER['A_L'] - 140. and x0 < BUFFER['A_U'] + 140.
                for net, items in s.bars.items() for y, x0, x1 in items):

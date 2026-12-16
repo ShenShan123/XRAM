@@ -20,7 +20,7 @@ from typing import Optional, Sequence, Union
 import hashlib, json, shutil
 
 from .components import Component, Instance, CellView, read_component
-from .full_source import flatten
+from .full_source import flatten, column_mux
 from .dense_views import write_view, expand
 from .dense_aux import make_aux
 from .dense_slots import make_register_latch_slot
@@ -39,6 +39,8 @@ MIN_COLUMN_FRAME = 20600.          # smallest routed controller frame; larger so
 OVERLAP_MIN_FRAME = 24500.         # ... for overlapped-recovery controllers: their ~215 band units at
                                    # 16-32 rows took 150-250+ rip-ups (or none converged) in 22-23.6 um
                                    # frames and route in under 60 at 24.5 um
+MUX_FRAME_EXTRA = 1800.            # N > 2: more select trunks and units; 32x32 4:1/8:1 frames at 24.5 um
+                                   # (0.28 units/um2) did not route in 3 h; 26.3 um keeps 2:1's 0.26
 COLUMN_CONTROL_DROP = 0.           # align controller and data-register bottom edges
 
 
@@ -328,7 +330,8 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     reg_gap = REG_GAP if reg_gap is None else reg_gap
     source = flatten(deck); rows, cols = source.rows, source.cols
     macro_control._conductors.clear()
-    groups = cols // 2
+    ratio = column_mux(source.instances)       # N:1 column mux: one word bit per N columns
+    groups = cols // ratio
     if 'XD_LATCH_0' not in source.instances:
         raise ValueError('The macro needs the FakeRAM source (one output latch per word bit)')
     # One output latch per word bit, each on its own group's sense output and enable.
@@ -364,6 +367,9 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     cy = bm['core_geometry']['origin_y_nm']   # core origin: the RWL load row's lower edge (V2.3.2)
     rdx = bm['right_data_origin_nm']          # right half's first data column, past the tracking slots
     right_groups = groups // 2 if halves else groups   # word bits right of the decoder
+    right_cols = cols // 2 if halves else cols         # data columns right of the decoder
+    if bm.get('column_mux', 2) != ratio:
+        raise ValueError(f'Bank column mux {bm.get("column_mux", 2)}:1 differs from the {ratio}:1 source')
     frame_x = bm['decoder_bbox_nm'][0] + FRAME_X
     endpoints = {}; links = []
     def endpoint(net, point, alias=None):
@@ -385,7 +391,9 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     clock_xs = []
     risers = []
     for pair in range(groups):
-        x = pair * pair_pitch if pair < groups - right_groups else rdx + (pair - groups + right_groups) * pair_pitch
+        # Under the word's column group's first slot (N:1: the group spans N/2 slots).
+        c = ratio * pair
+        x = c * column_pitch if c < cols - right_cols else rdx + (c - cols + right_cols) * column_pitch
         b.place(rs.builder, x, reg_y)
         roles = {}
         # Word bit `pair`: its register (L) feeds both column buffers; its
@@ -485,13 +493,16 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     def trunk(net):
         return bank_conductor(bank.cell, 'm6', ctl[net], bp[net][1])
     drives = {}
-    DRIVES = ('PRE', 'w_en', 's_en', 'sa_iso', 'SEL0', 'SEL1')
+    DRIVES = ('PRE', 'w_en', 's_en', 'sa_iso') + tuple(f'SEL{i}' for i in range(ratio))
     for net in DRIVES:
         _, y0, _, y1 = trunk(net)
         middle = (y0 + y1) / 2
-        if net in ('SEL0', 'SEL1'):
-            # FakeRAM: TIME_CONTROL drives the selects at their sense-slot bars.
-            drives[net] = snap(max(bm['control_bars_nm'][net]))
+        if net.startswith('SEL'):
+            # FakeRAM: TIME_CONTROL drives the selects at their sense-slot bars;
+            # N > 2 at their write-band bars, which sit on the routing grid
+            # (compact_slots.SELECT_PITCH): every bar's M6 channel crossing
+            # leaves a pin only +-15 nm beside its own bar.
+            drives[net] = snap((min if ratio > 2 else max)(bm['control_bars_nm'][net]))
             continue
         drives[net] = snap(min(bm['control_bars_nm'][net], key=lambda y: abs(y - middle)))
     drives['clk_buf'] = clock_y
@@ -550,6 +561,11 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     decoder_nets = {n: [('upper', *ends['upper'][:2])]
                     for n, ends in ends_by_net.items() if n in tc.ports}
     cell_drop = COLUMN_CONTROL_DROP
+    if ratio > 2:
+        # N > 2: the select drive pins sit on their write-band bars (plan()),
+        # so the controller band takes the bars' 100 nm grid phase: it drops
+        # by less than one grid step.
+        cell_drop += (reg_y - cell_drop - min(bm['control_bars_nm']['SEL0'])) % GRID
     band_lo = reg_y - cell_drop
     # The controller placer already keeps its last cell 1 um below the
     # band ceiling. Reserving that margin twice drops a whole gate row
@@ -722,6 +738,10 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
         blocked('m7', fold_tap[0], rwl_pin_y, *fold_tap, 205.)
     def plan(h: float) -> dict:
         p = {n: (width - 100., snap(local(y)), 'm6') for n, y in drives.items()}
+        off = [n for n in DRIVES if ratio > 2 and n.startswith('SEL')
+               and abs(p[n][1] - local(min(bm['control_bars_nm'][n]))) > 15.]
+        if off:
+            raise ValueError(f'Select drive pins off their write-band bars (+-15 nm): {off}')
         p.update({n: (width - 300., snap(local(pin_y[n])), 'm7') for n in far})
         p.update({n: (300., snap(local(pin_y[n])), 'm7') for n in far_left})
         p['rwl'] = (rwl_x, edge_y['upper'], 'm8')
@@ -793,7 +813,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     # 6. Far-end returns: each bar's right end continues to a stack beside the
     #    VDD trunk, then M7 back; the mux output returns from the replica slot.
     tap = trunks['VDD'] - 300.
-    replica_left = rdx + (right_groups - 1) * pair_pitch     # search the last data pair and beyond
+    replica_left = rdx + (right_cols - 2) * column_pitch     # search the last data pair and beyond
     bars = {}
     for port, net in far.items():
         x, ry, _ = cp[port]
@@ -970,7 +990,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     ix0 = rdx + 2 * SLOT_W
     interior = ([] if bm.get('cell_type') == '10T' else
                 ([(2 * SLOT_W, ay + 3160, (cols // 2 - 2) * 1125, ay + (rows - 8) * 395)] if halves else [])
-                + [(ix0, ay + 3160, rdx + (2 * right_groups - 2) * 1125, ay + (rows - 8) * 395)]
+                + [(ix0, ay + 3160, rdx + (right_cols - 2) * 1125, ay + (rows - 8) * 395)]
                 if rows * cols > 4096 else None)
     port_conductors(b, check_ports, check_aliases, require_connected=True, exclude_bbox_nm=interior)
     # 8b. Upper-metal supply grid after all routing (power_grid.py).
@@ -1024,7 +1044,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
     block = [frame_x, y0, frame_x + width, band_top]
     metadata = dict(artifact_kind='bank', rows=rows, cols=cols, controller_layout=True,
         floorplan='column_split' if halves else 'decoder_left', column_split=halves,
-        core_pitch_nm=bm['core_pitch_nm'], cell_type=bm.get('cell_type', '6T'), row_span=rows, column_span=cols, column_mux=2,
+        core_pitch_nm=bm['core_pitch_nm'], cell_type=bm.get('cell_type', '6T'), row_span=rows, column_span=cols, column_mux=ratio,
         included_instances=list(bm['included_instances']) + ['XTIME_CONTROL', 'XRWL'] + (['XTWL_GATE'] if t1 else [])
         + [f'{kind}_{k}' for k in range(groups) for kind in ('XD_LATCH', 'XRD_BUF')],
         excluded_instances=[],
@@ -1058,13 +1078,13 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
         power_grid=grid,
         waveform_validation='not run', defaults_promotable=False, external_pins=pins,
         compiler_provenance=bm.get('compiler_provenance'))
-    metadata.update(register_band_nm=[0. if halves else rdx, reg_y, rdx + 2 * right_groups * column_pitch,
+    metadata.update(register_band_nm=[0. if halves else rdx, reg_y, rdx + right_cols * column_pitch,
                                       reg_y + rs.height],
         left_supply_layers=bm.get('left_supply_layers', dict(VDD='m5', VSS='m5')),
         left_supply_trunks_nm=bm.get('left_supply_trunks_nm'),
         bank_incremental_routing=bm.get('incremental_routing_provenance'),
         register_bands_nm=([[0., reg_y, cols // 2 * column_pitch, reg_y + rs.height]] if halves else [])
-        + [[rdx, reg_y, rdx + 2 * right_groups * column_pitch, reg_y + rs.height]],
+        + [[rdx, reg_y, rdx + right_cols * column_pitch, reg_y + rs.height]],
         metal_policy=dict(bank_highest_routing_layer='m6', highest_routing_layer='m10',
                           upper_metals_used=True, purpose='TIME_CONTROL routing, feedback, macro input escapes '
                           'and the M7-M9 supply grid'))
@@ -1225,7 +1245,8 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
         if room + pads[0] < 0:
             # A wider pad also gives the replica wordline driver its decoder row.
             pads.append(max(ceil(-room / GRID) * GRID, fit + 5 * GRID))
-        min_frame = max(OVERLAP_MIN_FRAME, minimum_frame) if overlap else minimum_frame
+        min_frame = (max(OVERLAP_MIN_FRAME, minimum_frame) if overlap else minimum_frame) + (
+            MUX_FRAME_EXTRA if column_mux(source.instances) > 2 else 0.)
         for pad in pads:
             extra = max(0. if pad else 5 * GRID, min_frame - width - pad)
             if width + pad + extra <= min_frame and not _fits(tc, width + pad + extra - 5 * GRID,

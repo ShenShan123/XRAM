@@ -92,10 +92,12 @@ def _flatten(deck):
         raise ValueError('Complete physical source requires at most one full SRAM array')
     rows, cols = map(int, arrays[0].groups()) if arrays else (8, 8)
     if 'XD_LATCH_0' in instances:
-        # V2.3.1 FakeRAM interface: addr_in[0] is the mux column bit.
+        # V2.3.1 FakeRAM interface: addr_in[0 .. log2(N) - 1] are the mux column bits.
         bits = max(1, (rows - 1).bit_length())
-        ports = ['VDD', 'VSS', 'clk', 'ce_in', 'we_in'] + [f'addr_in[{i}]' for i in range(bits + 1)]
-        ports += [f'wd_in[{k}]' for k in range(cols // 2)] + [f'rd_out[{k}]' for k in range(cols // 2)]
+        mux = column_mux(instances)
+        ports = ['VDD', 'VSS', 'clk', 'ce_in', 'we_in']
+        ports += [f'addr_in[{i}]' for i in range(bits + mux.bit_length() - 1)]
+        ports += [f'wd_in[{k}]' for k in range(cols // mux)] + [f'rd_out[{k}]' for k in range(cols // mux)]
     else:
         ports = ['VDD', 'VSS', 'clk', 'csb', 'web']
         ports += [f'A{i}' for i in range(max(1, (rows - 1).bit_length()))]
@@ -124,6 +126,14 @@ def _flatten(deck):
     for item in instances.values():
         item['pins'] = {k: canonical.get(v, v) for k, v in item['pins'].items()}
     return FullSource(ports, devices, passives, aliases, instances, rows, cols)
+
+
+def column_mux(instances) -> int:
+    """N of the source's N:1 column mux (instances XCOLUMNMUX{N}_g)."""
+    found = {int(m.group(1)) for m in (re.fullmatch(r'XCOLUMNMUX(\d+)_0', n) for n in instances) if m}
+    if len(found) != 1 or found - {2, 4, 8}:
+        raise ValueError(f'Expected one 2:1, 4:1 or 8:1 column mux, found {sorted(found)}')
+    return found.pop()
 
 
 def render(source, name='OPENYIELD_8X8', filter_passives=False):
