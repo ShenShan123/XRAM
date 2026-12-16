@@ -478,9 +478,12 @@ def _peripheral_supply_buses(g: Grid, bank: dict, left: dict[str, tuple], right:
     # write slot ends on its own VDD rail below a separate sense slot).
     write_top, (sense_lo, sense_hi) = bands['write'][1], bands['sense']
     inside = lambda net, lo, hi: [y for y in rails[net] if lo < y < hi]
+    # The sense slot's bottom VSS is the band's lowest (an N:1 slot, V2.3.2,
+    # starts with its select row below it; 2:1 has it at the band edge).
+    sense_vss = [y for y in rails['VSS'] if sense_lo <= y < sense_hi]
     roles = dict(va=inside('VDD', 0., write_top)[:1], vb=inside('VDD', sense_lo, sense_hi),
                  vc=[y for y in rails['VDD'] if y == sense_hi], ga=[y for y in rails['VSS'] if y == 0.],
-                 gb=[y for y in rails['VSS'] if y == sense_lo], gc=inside('VSS', sense_lo, sense_hi))
+                 gb=sense_vss[:1], gc=sense_vss[1:])
     if any(len(ys) != 1 for ys in roles.values()):
         raise ValueError(f'Unexpected write, sense and precharge supply rails: {rails}')
     va, vb, vc, ga, gb, gc = (roles[k][0] for k in ('va', 'vb', 'vc', 'ga', 'gb', 'gc'))
