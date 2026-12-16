@@ -446,6 +446,19 @@ def add_tapped_line(circuit, prefix, start, count, wire, ground='VSS'):
 
 
 TRACKING_LEAD = 2   # right-half pitches before its first data column: tracking column + separation slot
+
+
+def tracking_lead(mux_ratio: int = 2) -> int:
+    """Right-half pitches before the first data column at an N:1 column mux.
+
+    The tracking periphery keeps the replica's full COLUMNMUXN (decision 27),
+    so N > 2 widens the tracking region to N column slots; 2:1 keeps
+    TRACKING_LEAD. 10T arrays count the same slots in their own column pitch,
+    the approximation 2:1 already makes (post-layout is the reference).
+    """
+    if isinstance(mux_ratio, bool) or mux_ratio not in (2, 4, 8):
+        raise ValueError('mux_ratio must be 2, 4 or 8')
+    return max(TRACKING_LEAD, mux_ratio)
 SPLIT_MIN = 64  # V2.3.2: rows and columns from which an array no taller than wide splits
 
 
@@ -518,7 +531,7 @@ def add_array_wires(core):
     config = core.interconnect
     split = column_split(core.num_rows, core.num_cols)
     for row in range(core.num_rows):
-        add_split_line(core, f'WL{row}', f'WL{row}', core.num_cols, config.line('wl'), lead=TRACKING_LEAD,
+        add_split_line(core, f'WL{row}', f'WL{row}', core.num_cols, config.line('wl'), lead=core.tracking_lead,
                        split=split)
     for col in range(core.num_cols):
         for name in ('BL', 'BLB'):

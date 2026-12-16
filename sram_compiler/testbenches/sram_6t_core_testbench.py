@@ -16,7 +16,7 @@ from pathlib import Path
 from copy import copy
 from sram_compiler.variation.netlist import parse_spice_models as audit_spice_models
 from sram_compiler.interconnect import (resolve_interconnect, add_tapped_line, add_split_line, cell_wire_nodes, column_split,
-                                        TRACKING_LEAD)
+                                        TRACKING_LEAD, tracking_lead)
 from sram_compiler.equivalent_modeling import resolve_equivalent
 from sram_compiler.sizing import resolve_driver_sizes, resolve_timing
 from sram_compiler.sizing.driver_sizing import _mapping
@@ -76,6 +76,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         if isinstance(mux_ratio, bool) or mux_ratio not in (2, 4, 8):
             raise ValueError('mux_ratio must be 2, 4 or 8')
         self.mux_ratio = mux_ratio
+        self.tracking_lead = tracking_lead(mux_ratio)
         # V2.3.2 T3 prototype: both halves' PRE/ISO/s_en/w_en far ends return
         # to the controller over fold-back tracks (see _add_control_wires).
         if type(tracking) is not bool:
@@ -430,10 +431,12 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         # decoder (RWL_return_far) and rises over every row (RWL_riser_tap{row})
         # to the K active cells at the top.
         add_split_line(circuit, 'RWL', 'RWL', self.num_cols, self.interconnect.wire('replica_wordline'),
-                       lead=TRACKING_LEAD, split=self.split)
+                       lead=self.tracking_lead, split=self.split)
         back = self.interconnect.wire('replica_wordline_return')
         half = self.num_cols // 2
-        add_tapped_line(circuit, 'RWL_return', 'RWL_far', half if self.split else self.num_cols, back)
+        # At N:1 (N > 2) the fold also crosses the widened tracking periphery to the riser.
+        add_tapped_line(circuit, 'RWL_return', 'RWL_far',
+                        (half if self.split else self.num_cols) + self.tracking_lead - TRACKING_LEAD, back)
         riser_start = 'RWL_return_far'
         if self.tracking_wordline:
             # T1: the left half folds back too, and a gate at the foot of the tracking
@@ -553,7 +556,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                     circuit, f'{name}_line', name, self.num_cols, self.interconnect.wire({
                         'PRE':'precharge_control', 'w_en':'write_enable_control',
                         's_en':'sense_enable_control', 'sa_iso':'isolation_control'}[name]),
-                    lead=TRACKING_LEAD, split=self.split)
+                    lead=self.tracking_lead, split=self.split)
         for name in self._ROW_CONTROLS:
             self._control_taps[name] = add_tapped_line(
                 circuit, f'{name}_line', name, self.num_rows, self.interconnect.wire('wordline_enable_control'))
@@ -568,7 +571,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                 route = {'PRE': 'precharge_control', 'w_en': 'write_enable_control',
                          's_en': 'sense_enable_control', 'sa_iso': 'isolation_control'}[name]
                 wire = self._return_wire(route)
-                add_tapped_line(circuit, f'{name}_ret', f'{name}_line_far', half + TRACKING_LEAD, wire)
+                add_tapped_line(circuit, f'{name}_ret', f'{name}_line_far', half + self.tracking_lead, wire)
                 add_tapped_line(circuit, f'{name}_retL', f'{name}_line_far_left', half, wire)
 
     def _return_wire(self, route: str):
@@ -748,7 +751,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             self.cmux_inst_prefix = f"X{cmux.name}"
             selects = {f'SEL{i}': add_split_line(circuit, f'SEL{i}_line', f'SEL{i}',
                                                  self.num_cols, self.interconnect.wire('mux_select'),
-                                                 lead=TRACKING_LEAD, split=self.split)
+                                                 lead=self.tracking_lead, split=self.split)
                        for i in range(self.mux_in)}
             self.select_taps = selects
             if use_external_selb:
@@ -1229,6 +1232,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                     q_init_val=self.q_init_val,
                     global_config=operating_config,
                     interconnect=self.interconnect,
+                    tracking_lead=self.tracking_lead,
                 ).create()
             else:
                 sbckt_array = Sram6TCoreFactory(
@@ -1251,6 +1255,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                     q_init_val=self.q_init_val,
                     global_config=operating_config,
                     interconnect=self.interconnect,
+                    tracking_lead=self.tracking_lead,
                 ).create()
         elif self.sram_cell_type == 'SRAM_10T_CELL':
             # Instantiate 10T SRAM array 根据是否使用 MC 创建 SRAM Core
@@ -1279,6 +1284,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                     model_dict=parse_spice_models(getattr(self.sram_config.global_config, f"pdk_path_{self.corner}")),
                     global_config=operating_config,
                     interconnect=self.interconnect,
+                    tracking_lead=self.tracking_lead,
                 ).create()
             else:
                 sbckt_array = Sram10TCoreFactory(
@@ -1303,6 +1309,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
                     q_init_val=self.q_init_val,
                     global_config=operating_config,
                     interconnect=self.interconnect,
+                    tracking_lead=self.tracking_lead,
                 ).create()
         else:
             raise ValueError(f"Unknown SRAM cell type: {self.sram_cell_type}")

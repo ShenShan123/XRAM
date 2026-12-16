@@ -144,7 +144,7 @@ from typing import Optional, Sequence
 
 from PySpice.Unit import u_Ohm, u_pF
 
-from sram_compiler.interconnect import TRACKING_LEAD, add_split_line, column_split, resolve_interconnect
+from sram_compiler.interconnect import TRACKING_LEAD, add_split_line, column_split, resolve_interconnect, tracking_lead
 from .base_subcircuit import BaseSubcircuit
 from .standard_cell import AND2, AND3, PNAND2, PNAND3, PNOR2, Pinv
 
@@ -555,7 +555,7 @@ class DataRegister(BaseSubcircuit):
 
     def __init__(self, nmos_model: str = None, pmos_model: str = None,
                  num_cols: int = None, interconnect=None, control_config=None,
-                 registers: Optional[int] = None, split: bool = True) -> None:
+                 registers: Optional[int] = None, split: bool = True, lead: int = TRACKING_LEAD) -> None:
         self.control_config = resolve_time_control_config(control_config)
         cfg = self.control_config
         nmos_model = cfg.models.nmos if nmos_model is None else nmos_model
@@ -580,7 +580,7 @@ class DataRegister(BaseSubcircuit):
         # the right half's bar first crosses the tracking slot (V2.3.2). An unsplit
         # array (`split=False`) clocks one band from its left end.
         clocks = add_split_line(self, 'CLK_line', 'CLK', num_cols, self.interconnect.wire('data_register_clock'),
-                                lead=TRACKING_LEAD, split=split)
+                                lead=lead, split=split)
         step = num_cols // registers
         for i in range(registers):
             self.X(f'dff_{i}', flop.NAME, 'VDD', 'VSS', f'DIN{i}', f'DIN_dff{i}', clocks[i * step])
@@ -1551,7 +1551,7 @@ class TIME_CONTROL(BaseSubcircuit):
             return
         register = DataRegister(self.nmos_model, self.pmos_model, num_cols=self.num_cols,
                                 interconnect=self.interconnect, control_config=self.control_config,
-                                registers=self.data_bits, split=self.split)
+                                registers=self.data_bits, split=self.split, lead=tracking_lead(self.mux))
         self.subcircuit(register)
         self.X('dff_buf_data', register.NAME, 'VDD', 'VSS', 'clk_buf',
                *self.data_inputs(), *[f'DIN_dff{i}' for i in range(self.data_bits)])

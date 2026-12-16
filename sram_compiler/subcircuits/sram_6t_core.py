@@ -1,7 +1,7 @@
 from PySpice.Spice.Netlist import SubCircuitFactory, Circuit
 from PySpice.Unit import u_Ohm, u_pF
 from .base_subcircuit import BaseSubcircuit
-from sram_compiler.interconnect import resolve_interconnect, add_array_wires, cell_wire_nodes
+from sram_compiler.interconnect import resolve_interconnect, add_array_wires, cell_wire_nodes, TRACKING_LEAD
 from .sram_cell_add_equivalent import add_6t_equivalent_circuit
 
 
@@ -154,7 +154,8 @@ class Sram6TCore(SubCircuitFactory):    #构建sram阵列
                  global_config=None,
                  pi_res=None,
                  pi_cap=None,
-                 interconnect=None
+                 interconnect=None,
+                 tracking_lead=TRACKING_LEAD
                  ):
         #  disconnect=False, target_row=None, target_col=None):
 
@@ -192,6 +193,7 @@ class Sram6TCore(SubCircuitFactory):    #构建sram阵列
         self.pi_cap = pi_cap if pi_cap is not None else BaseSubcircuit.DEFAULT_PI_CAP
 
         self.interconnect = resolve_interconnect(interconnect)
+        self.tracking_lead = tracking_lead
         add_array_wires(self)
 
         # Build the array

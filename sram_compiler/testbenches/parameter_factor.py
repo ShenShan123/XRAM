@@ -8,6 +8,7 @@ from sram_compiler.subcircuits.sram_10t_core import Sram10TCell, Sram10TCore
 from sram_compiler.subcircuits.decoder import DECODER_CASCADE
 from sram_compiler.subcircuits.replica_column import ReplicaColumn
 from sram_compiler.subcircuits.time_generate import TIME_CONTROL
+from sram_compiler.interconnect import TRACKING_LEAD
 def read_mos_model_from_param_file(names,param_file):
     """
     Read MOS models from parameter file
@@ -555,10 +556,12 @@ class Sram6TCoreFactory:
                  global_config=None,         # GlobalConfig — passed to core for equiv circuit
                  pi_res=None,               # PI network resistance
                  pi_cap=None,               # PI network capacitance
-                 interconnect=None
+                 interconnect=None,
+                 tracking_lead=TRACKING_LEAD   # right-half pitches before the first data column (V2.3.2)
                  ):
 
         self.interconnect = interconnect
+        self.tracking_lead = tracking_lead
         self.num_rows = num_rows
         self.num_cols = num_cols
         self.target_row = target_row
@@ -655,6 +658,7 @@ class Sram6TCoreFactory:
             'pi_res': self.pi_res,
             'pi_cap': self.pi_cap,
             'interconnect': self.interconnect,
+            'tracking_lead': self.tracking_lead,
         }
 
     def create(self):
@@ -1154,10 +1158,12 @@ class Sram10TCoreFactory:
                  q_init_val=0,
                  param_model_file=None,
                  global_config=None,         # GlobalConfig — for equiv circuit tester
-                 interconnect=None
+                 interconnect=None,
+                 tracking_lead=TRACKING_LEAD   # right-half pitches before the first data column (V2.3.2)
                  ):
 
         self.interconnect = interconnect
+        self.tracking_lead = tracking_lead
         self.num_rows = num_rows
         self.num_cols = num_cols
         self.target_row = target_row
@@ -1264,6 +1270,7 @@ class Sram10TCoreFactory:
             'pi_res': self.pi_res,
             'pi_cap': self.pi_cap,
             'interconnect': self.interconnect,
+            'tracking_lead': self.tracking_lead,
         }
 
     def create(self):
