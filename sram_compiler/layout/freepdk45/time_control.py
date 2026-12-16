@@ -863,6 +863,32 @@ def make_control(layout: pya.Layout,component: Component,width: float=32500.,exc
                        if port not in ('VDD','VSS'))
         private_load_outputs={net for net,count in counts.items() if count==1
                               and net not in component.ports and net not in (pin_plan or {})}
+    # Constant inputs drop on M3 to their own row's rail (VSS near the row's
+    # bottom, VDD near its top) and a gate output's M3 access lands about
+    # 100 nm below its row's top. A VSS tie that would sit under 70 nm
+    # (corners included) from such a top-edge shape of the abutting row below
+    # lands 35 nm higher (V2.3.2 T4 dummy decoder slices: Metal2.2/Metal3.2
+    # errors across row edges). The test is the violation itself, so frames
+    # without one are unchanged.
+    tops=defaultdict(list);bottoms=[]
+    for path,v,m,x,y,row,passive in prepared:
+        if passive or row<0 or v.standard_family in ('DFF','TG'):continue
+        for p,(px,_,l) in v.pins.items():
+            if p in ('VDD','VSS'):continue
+            if m[p]=='VDD':
+                top=rows[row][0]+rows[row][2]+70;tops[row].append((x+px-35,x+px+35,top))
+            elif m[p]=='VSS':
+                bottoms.append((row,x+px,rows[row][0]+90-70))
+            elif p=='Z' and l=='m3':
+                tx=round((x+px)/GRID)*GRID;ty=round((y+v.height_nm-100)/GRID)*GRID
+                tops[row].append((min(x+px,tx)-35,max(x+px,tx)+35,ty+70))
+    def faces_below(row,cx,bottom):
+        if row==0 or abs(rows[row-1][0]+rows[row-1][1]-rows[row][0])>1:return False
+        for x0,x1,top in tops[row-1]:
+            h=max(x0-(cx+35),(cx-35)-x1,0.);gap=bottom-top
+            if gap<70 and (h<=0 or h*h+gap*gap<4900):return True
+        return False
+    tie_shift={(row,cx) for row,cx,bottom in bottoms if faces_below(row,cx,bottom)}
     for path,v,m,x,y,row,passive in prepared:
         b.place(v.builder,x,y)
         if v.standard_family=='DFF' and any(
@@ -929,6 +955,7 @@ def make_control(layout: pya.Layout,component: Component,width: float=32500.,exc
                     # after placement: no controller-level ownership check.
                 else:
                     sy=rows[row][0]+(90 if net=='VSS' else rows[row][2])
+                    if net=='VSS' and (row,px) in tie_shift:sy+=35
                     wire('m3',px,yy,px,sy);lift(px,sy,2,3)
                     ownership.append((net,(px,yy,'m3')))
                 continue
@@ -953,7 +980,13 @@ def make_control(layout: pya.Layout,component: Component,width: float=32500.,exc
                 # The last input of a compact leaf is 152.5 nm from Z.
                 # Snap on M4: an M3 jog toward either neighbouring pin can
                 # violate spacing. Fixed-metal reservation sees this jog.
-                if p!='Z' and 'Z' in v.pins and 0<x+v.pins['Z'][0]-px<190.:
+                # An output whose M3 jog would pass under 70 nm from a VDD tie
+                # rising beside it in the same gate (V2.3.2 T4 dummy slices)
+                # jogs on M4 as well.
+                tie_left=p=='Z' and row>=0 and any(
+                    m[q]=='VDD' and x+qx<px and min(px,tx)-35-(x+qx+35)<70.
+                    for q,(qx,_,_) in v.pins.items() if q not in ('VDD','VSS','Z'))
+                if (p!='Z' and 'Z' in v.pins and 0<x+v.pins['Z'][0]-px<190.) or tie_left:
                     lift(px,ty,3,4);wire('m4',px,ty,tx,ty,145)
                 else:
                     wire('m3',px,ty,tx,ty);lift(tx,ty,3,4)
