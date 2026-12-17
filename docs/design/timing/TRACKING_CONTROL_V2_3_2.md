@@ -736,7 +736,10 @@ The kept trunk wires are read as one union in the LVS source. Rows of
 decoder-sized dummy gates needed the controller's tie-off and output-jog rules
 (63f32d4). Flag-off decks and macros are unchanged (6.6). The 6T 512×32 2:1
 flag-on macro is DRC 0 / LVS CORRECT at 19 048.4 µm² against 21 085.1 µm²
-flag-off (−9.7 %: the 118-stage setup chain is gone).
+flag-off (−9.7 %: the 118-stage setup chain is gone). This is the only T4
+layout verified. A 6T 32×32 build on the round's early tree was stopped while
+routing, and a split bank raises (`compact_center`: the dummy is laid out
+beside a left-edge decoder only).
 
 Post-layout, flag-on against flag-off (both macros at 14.70 / 11.15 ns, every
 `DEC_WL` probed; `outputs/v232/r8/t4pl`, `dev/v232r8/t4_compare.py`; ps after
@@ -745,7 +748,7 @@ output within 0.1 VDD, valid with `held`. Margin 1.5× is the V2.3.0 reserve the
 scorer reports as `decoder_setup_reserve` (not a pass condition). Predictions
 were written first (`t4pl/predictions.md`).
 
-| Corner, pattern | Scorer: chain → T4 | Decoder settle, max | `wl_en` | Margin 1.0×, min | Margin 1.5×, min | Held |
+| Corner, pattern | Scorer (and strict): chain → T4 | Decoder settle, max | `wl_en` | Margin 1.0×, min | Margin 1.5×, min | Held |
 | --- | --- | --- | --- | --- | --- | --- |
 | SS 125 °C, mixed | pass → pass | 766 → 835 | 3 986–4 007 → 1 712–2 264 | 3 220 → 877 | 2 837 → 459 | 9/9 → 9/9 |
 | SF −40 °C, first read | pass → pass | 391 → 417 | 1 608–1 611 → 628–905 | 1 219 → 211 | 1 024 → 2 | 9/9 → 9/9 |
@@ -754,8 +757,8 @@ were written first (`t4pl/predictions.md`).
 | FF 125 °C, mixed | pass → pass | 480 → 526 | 2 552–2 565 → 1 061–1 442 | 2 072 → 535 | 1 832 → 272 | 9/9 → 9/9 |
 | Bypass control (T4 macro, `dec_track` shorted to `dec_launch`), FF −40 °C, first read | pass | 334 | 466–743 | 133 | −34 | 9/9 |
 
-- **Decision 15 holds at every corner.** Every access holds and the scorer
-  passes at all five corners.
+- **Decision 15 holds at every corner.** Every access holds, and the scorer
+  passes at all five corners, strict pass included (the bypass too).
 - **T4 is faster.** It opens `wl_en` 0.54–2.3 ns earlier than the chain: 0.80 ns
   for reads at FF −40 °C, 0.98 ns at SF −40 °C, about 2.2 ns at SS. Whether a
   shorter clock follows was not run (decision 12 keeps the clocks).
@@ -859,13 +862,27 @@ deck has a different physical key, and the lookup refuses it.
 
 Decoder reserve columns: FF −40 °C / SF −40 °C. The 6T 2:1 and 4:1 32×32 and
 the 6T 8:1 32×64 entries run at the frozen 2:1 class clock of their shape
-(`overlapped_recovery`). The 10T entries need 0.5 ns more than the 10T 2:1
-class (6.50 ns at 32×32, 6.70 ns at 32×64): unsplit 10T recovery (4.1).
+(`overlapped_recovery`). The 10T entries are published 0.5 ns above the 10T
+2:1 class (6.50 ns at 32×32, 6.70 ns at 32×64). 10T 32×32 2:1 fails its class
+clock (16/19, 4.1: unsplit 10T recovery); the 10T 4:1 and 8:1 macros were not
+tried at the class clock.
+
+The verdict is the scorer's, whose control checks use the device-off level
+(0.2 VDD). Its strict 0.1/0.9 VDD pass is recorded per case in the receipts.
+Five entries pass it in every case. 10T 32×64 8:1 fails it in 20 of 23 cases,
+on columns 32–63 (the half away from the controller): 160–808 checks per case
+of `sa_iso` and PRE overlapping an active enable, plus `s_en` lifting above
+0.1 VDD during writes. V2.3.0 published clocks with strict failures in some
+cases (12 of 219 in `GUARD_TRIM_V2_3_0.json`, 4 of 53 in
+`EXACT_6T_CLOCKS_V2_3_0.json`), but never this widespread.
 
 Not published: every other shape, ratio and cell. 6T 512×32 2:1 passed the five
 flag-off corners of 6.2 at 14.70 / 11.15 ns, and the 64×128 N:1 macros passed
 their select walks at diagnostic clocks. Neither ran the full gate, and a
-512-row gate case costs 4–5 h. The `overlapped_recovery`
+512-row gate case costs 4–5 h. An exact block's envelope is its largest
+listed shape, so an unpublished shape inside the 512×256 class envelope can
+be refused as "outside the supported array envelope of 32 rows by 32
+columns"; that, too, means "use `--period`". The `overlapped_recovery`
 class tables stay as the frozen V2.3.0 record; FakeRAM decks do not use them.
 
 ### 6.6 Checks on the final tree
@@ -896,14 +913,20 @@ class tables stay as the frozen V2.3.0 record; FakeRAM decks do not use them.
   rows, keep it opt-in, or test whether the precharge-off guard alone covers
   the decoder and shorten the 118-stage setup chain instead (bypass at
   SF −40 °C and SS first).
-- **N:1 shapes that do not build** (6.1): 10T 32×32 8:1 (Metal9.2 same-net
-  notch), 6T 32×256 8:1 (`clk_buf` M9 gap), 6T 32×32 8:1 and 6T 64×256 8:1
-  (TIME_CONTROL routing does not converge). Each is covered at its ratio by
-  another shape, but `generate()` raises for these.
-- **Clocks**: only the six exact shapes of 6.5 are published. Other shapes need
-  `--period`, or their own full gate on a final-tree macro (512-row cases cost
-  4–5 h each). A published 512-row clock also needs a `wl_en` return for the
-  RWL driver (2.2).
+- **N:1 shapes that do not build** (6.1). Each ratio is covered by another
+  shape:
+  - 10T 32×32 8:1: `generate()` writes a macro, but it fails DRC with two
+    Metal9.2 same-net notches.
+  - 6T 32×256 8:1: `generate()` raises `RoutingError` at a `clk_buf` M9
+    terminal.
+  - 6T 32×32 8:1 and 6T 64×256 8:1: TIME_CONTROL routing did not converge in
+    3.5 h and 7 h; the runs were stopped.
+- **Clocks**: only the six exact shapes of 6.5 are published, and only for
+  `--no-w-rc` decks. Other shapes need `--period`, or their own full gate on a
+  final-tree macro (512-row cases cost 4–5 h each). A published 512-row clock
+  also needs a `wl_en` return for the RWL driver (2.2). The 10T 32×64 8:1
+  entry passes the verdict but not the strict pass on its far half (6.5); its
+  far-end control edges deserve a look.
 - **Calibration** (6.4): the device terms recover about half of the
   schematic-to-post-layout gap. Top-level nets, cell-internal R and supply drop
   remain unmodelled, so the calibrated profile is not evidence.

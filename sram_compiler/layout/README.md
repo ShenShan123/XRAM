@@ -118,8 +118,8 @@ last 1 µm of the controller channel (`SELECT_CROSSING`), and N > 2 controllers
 start from a wider minimum frame. The built shapes, and those that do not route
 yet, are in the [tracking-control record](../../docs/design/timing/TRACKING_CONTROL_V2_3_2.md)
 (section 6.1). An opt-in `tracking_decode` (T4) source on an unsplit bank
-draws its dummy decode trunks as M5 hairpins in the decoder's left pad
-(section 6.2).
+draws its dummy decode trunks as M5 hairpins in the decoder's left pad; only
+the 6T 512×32 macro is verified, and split banks raise (section 6.2).
 
 `--with-controller` includes those circuits and one data register per
 physical column. TIME_CONTROL sits below the decoder, aligned with the
