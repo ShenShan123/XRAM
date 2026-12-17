@@ -52,7 +52,7 @@ Xyce is required for simulation and for extracting equivalent cells in modes 1â€
 
 ## 2. Generate and run a small array
 
-At the top of `main_sram.py`, set `ARRAY = [8, 4, True]`, `TARGET = (7, 3)`, `OPERATION = "read"`, and `RUN_XYCE = False`. The standard architecture has a 2:1 column mux. Then run:
+At the top of `main_sram.py`, set `ARRAY = [8, 4]`, `TARGET = (7, 3)`, `OPERATION = "read"`, and `RUN_XYCE = False`. The standard architecture has a 2:1 column mux; `--mux-ratio 4` or `8` selects N:1. Then run:
 
 ```bash
 python main_sram.py

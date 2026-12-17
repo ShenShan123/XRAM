@@ -6,7 +6,8 @@ XRAM builds transistor-level 6T and 10T SRAM netlists and runs DC and transient 
 
 The [layout flow](sram_compiler/layout/README.md) defaults to a
 1125 × 395 nm point-symmetric 6T cell, two column halves around one shared
-decoder, and pitch-aligned periphery with a 2:1 column mux. Use
+decoder, and pitch-aligned periphery with a 2:1 column mux (4:1 and 8:1 with
+`--mux-ratio`, V2.3.2). Use
 `layout bank --with-controller` for TIME_CONTROL, data registers, the RWL
 driver and output latch. The [compact design record](docs/design/layout/COMPACT_CELL_V2_2_8.md)
 contains current geometry, physical evidence and limits; its
@@ -136,10 +137,18 @@ python main_sram.py simulate --rows 2 --cols 2 --operation read --variation-mode
 
 This smoke check generates a deterministic full-transistor deck under
 `outputs/main_sram/`. It checks environment and netlist construction only;
-it does not simulate or validate waveforms. Every deck is the compact 2:1-mux
-FakeRAM macro. Its class clocks are not published yet (the V2.3.2 clock
-campaign), so transient decks need a diagnostic `--period` (or `PERIOD` in
-`main_sram.py`); SNM decks do not use the clock.
+it does not simulate or validate waveforms. Every deck is the compact FakeRAM
+macro (2:1 mux; `--mux-ratio 4` or `8`). V2.3.2 publishes clocks only for
+shapes confirmed post-layout, without the local series RC (`--no-w-rc`):
+
+- 6T 32×32 at 2:1 and 4:1: 6.45 ns;
+- 10T 32×32 at 2:1 and 4:1: 7.00 ns;
+- 32×64 at 8:1: 6.75 ns (6T) and 7.20 ns (10T).
+
+They are recorded in section 6.5 of the
+[tracking-control record](docs/design/timing/TRACKING_CONTROL_V2_3_2.md). Other
+transient decks need a diagnostic `--period` (or `PERIOD` in `main_sram.py`).
+SNM decks do not use the clock.
 
 Edit the settings at the top of [`main_sram.py`](main_sram.py). Set `ARRAY = [8, 4]`, `OPERATION = "read"`, `PERIOD = 1e-8`, and `RUN_XYCE = False` to generate a full-transistor deck without a simulator:
 
@@ -168,9 +177,9 @@ fresh draws. `--version` reports V2.3.2.dev0 (development marker until the V2.3.
 
 ## Configure an array
 
-`main_sram.py` is the SRAM macro entrance. Its settings block controls `ARRAY = [rows, cols, column_mux]`, corner, 6T cell widths, operation, seed, target cell, and whether to run Xyce. It loads YAML into memory; it does not rewrite the tracked configuration files. For an unvaried diagnostic corner, set `VARIATION_MODE = "nominal"`.
+`main_sram.py` is the SRAM macro entrance. Its settings block controls `ARRAY = [rows, cols]` (the column mux is `--mux-ratio`), corner, 6T cell widths, operation, seed, target cell, and whether to run Xyce. It loads YAML into memory; it does not rewrite the tracked configuration files. For an unvaried diagnostic corner, set `VARIATION_MODE = "nominal"`.
 
-Circuit defaults live in `sram_compiler/config_yaml/`. `global.yaml` sets supply, temperature, geometry, cell type, timing, wiring, and equivalent mode. Cell and peripheral YAMLs define transistor sizes in **metres**. Clocks come from [timing_lookup.json](sram_compiler/sizing/timing_lookup.json), and critical driver sizes from [sizing_lookup.json](sram_compiler/sizing/sizing_lookup.json). Freeze both across candidate cells and PVT samples. The default interconnect YAML selects independent extracted signal and power networks for the nominal 8×8 reference. Outside its recorded scope, separate route geometries remain illustrative and supplies remain ideal; run metadata reports that the reference was not applied. `INTERCONNECT_CONFIG` selects another YAML. The [compiler tutorial](sram_compiler/README.md) covers configuration and the Python API.
+Circuit defaults live in `sram_compiler/config_yaml/`. `global.yaml` sets supply, temperature, geometry, cell type, timing, wiring, and equivalent mode. Cell and peripheral YAMLs define transistor sizes in **metres**. Clocks come from [layout_timing_lookup.json](sram_compiler/sizing/layout_timing_lookup.json), and critical driver sizes from [fakeram_sizing_lookup.json](sram_compiler/sizing/fakeram_sizing_lookup.json). Freeze both across candidate cells and PVT samples. The default interconnect YAML selects independent extracted signal and power networks for the nominal 8×8 reference. Outside its recorded scope, separate route geometries remain illustrative and supplies remain ideal; run metadata reports that the reference was not applied. `INTERCONNECT_CONFIG` selects another YAML. The [compiler tutorial](sram_compiler/README.md) covers configuration and the Python API.
 
 | Variation mode | Meaning |
 |---|---|

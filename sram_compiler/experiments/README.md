@@ -37,12 +37,14 @@ On the CLI, `--seed random` (or in the Python API, `mc_seed=None`) makes even a 
 
 The runner supports `read`, `write`, `read&write`, `hold_snm`, `read_snm`, and `write_snm`. `--target-row` and `--target-col` select the accessed cell. An omitted target defaults to the last row and column. Per-device mode cannot be combined with legacy `.STEP` geometry sweeps.
 
-Every 6T and 10T deck is the compact 2:1-mux FakeRAM macro with the
-overlapped-recovery controller; `global.yaml` selects its sizing
+Every 6T and 10T deck is the compact FakeRAM macro with the overlapped-recovery
+controller: 2:1 mux by default, or `--mux-ratio 4` or `8`. `global.yaml` selects its sizing
 (`fakeram_sizing_lookup.json`) and clock lookups. Explicit `--sizing-lookup`,
-`--timing-lookup` and `--period` requests take precedence. FakeRAM class clocks
-are not published yet, so transient decks need `--period`; SNM decks do not use
-the clock. See the [V2.3.0 timing study](../../docs/design/timing/OVERLAPPED_RECOVERY_V2_3_0.md).
+`--timing-lookup` and `--period` requests take precedence. V2.3.2 publishes
+clocks only for the post-layout-confirmed shapes: 6T and 10T 32×32 at 2:1 and
+4:1, and 32×64 at 8:1. They apply to `--no-w-rc` decks; see section 6.5 of the
+[tracking-control record](../../docs/design/timing/TRACKING_CONTROL_V2_3_2.md).
+Other transient decks need `--period`. SNM decks do not use the clock. See the [V2.3.0 timing study](../../docs/design/timing/OVERLAPPED_RECOVERY_V2_3_0.md).
 The [timing record](../../docs/design/timing/ACCESS_SPEEDUP_V2_2_9.md) states
 which clocks have measured anchors and which use larger-array estimates.
 

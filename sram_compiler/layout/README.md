@@ -2,7 +2,7 @@
 
 `layout bank` defaults to the compact **1125 nm column / 395 nm row** 6T
 cell, with two full-row column halves beside one shared decoder and a 2:1
-column mux. This is the only bank floorplan. The validated sizing, timing and simulation
+column mux (4:1 or 8:1 from a `--mux-ratio` source deck, V2.3.2). This is the only bank floorplan. The validated sizing, timing and simulation
 RC profiles remain fixed across comparisons; physical checks do not establish waveform
 correctness or release qualification.
 
@@ -101,7 +101,7 @@ give the tested period and access conditions.
 Output directories must be new. Generation requires KLayout; verification
 requires installed Calibre and an external FreePDK45 kit at `PDK_DIR`.
 Banks accept 8–512 rows in multiples of eight and 4–512 columns in multiples
-of four. Controller integration requires at least 16 rows. Automatic timing
+of four (of 2N at N:1). Controller integration requires at least 16 rows. Automatic timing
 retains the 512×256 envelope; 512×512 needs an explicit diagnostic period.
 
 Each half has its own 2250 nm column-pair periphery below it: three-row
@@ -109,6 +109,17 @@ write and read/mux/sense cells, followed by one-row mirrored precharge.
 The right half owns the replica column; all RWL loads and source devices
 are retained. The external-control bank uses M1–M6 and excludes TIME_CONTROL,
 the RWL driver and output latch. `SEL0`/`SEL1` are bank inputs.
+
+An N:1 source deck (`simulate --mux-ratio 4` or `8`) gives each data bit N
+columns: N/2 column-pair slots share one sense amplifier, the bars
+`SEL0`…`SEL<N-1>` run at distinct heights in each band, and the replica keeps
+its full `COLUMNMUXN`. On an unsplit bank an N > 2 select bar crosses only the
+last 1 µm of the controller channel (`SELECT_CROSSING`), and N > 2 controllers
+start from a wider minimum frame. The built shapes, and those that do not route
+yet, are in the [tracking-control record](../../docs/design/timing/TRACKING_CONTROL_V2_3_2.md)
+(section 6.1). An opt-in `tracking_decode` (T4) source on an unsplit bank
+draws its dummy decode trunks as M5 hairpins in the decoder's left pad
+(section 6.2).
 
 `--with-controller` includes those circuits and one data register per
 physical column. TIME_CONTROL sits below the decoder, aligned with the

@@ -28,7 +28,7 @@ from sram_compiler.version import VERSION
 _PROJECT_ROOT = str(Path(__file__).resolve().parent)
 
 # ============================ Settings ============================
-# Array architecture: [num_rows, num_cols] of the compact 2:1-mux FakeRAM macro
+# Array architecture: [num_rows, num_cols] of the compact FakeRAM macro (2:1 mux; --mux-ratio 4|8)
 ARRAY: List[int] = [16, 16]
 CORNER = "TT"                   # PDK corner: TT / FF / SS / FS / SF
 # 6T cell, applied when global.yaml selects SRAM_6T_CELL (widths/length in metres):
@@ -39,8 +39,8 @@ VARIATION_MODE = "per-device"   # per-device (default) | nominal | shared | cust
 MC_RUNS: Optional[int] = None   # None: YAML count for sampled modes; custom: table rows
 MC_SEED: Optional[int] = 20260711  # Xyce seed; None draws a new seed every run
 RUN_XYCE = True                 # False: generate the deck without simulating it
-# Clock period in seconds; None takes the published class clock. FakeRAM class
-# clocks are not published yet (V2.3.2 campaign), so transient decks need a value.
+# Clock period in seconds; None takes the published clock. V2.3.2 publishes FakeRAM
+# clocks only for the post-layout-confirmed shapes (README); other shapes need a value.
 PERIOD: Optional[float] = None
 # Equivalent array model; None keeps the `equivalent` block of global.yaml
 # (0: full transistor array, complete local coverage; 1-4: equivalent cells for
