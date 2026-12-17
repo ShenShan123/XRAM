@@ -1,5 +1,11 @@
 # Characterisation and diagnostic data
 
+The [V2.3.2 FakeRAM clock receipts](FAKERAM_CLOCKS_V2_3_2.json) back the exact
+clocks in section 6.5 of the [tracking-control record](../design/timing/TRACKING_CONTROL_V2_3_2.md).
+For each published macro they record the physical hashes, DRC/LVS and area,
+and every gate case with its corner, verdict, checks and model, deck and
+scorer hashes.
+
 The [V2.3.0 guard-sizing evidence](GUARD_TRIM_V2_3_0.json) backs the released
 clocks in the [guard-sizing record](../design/timing/GUARD_TRIM_V2_3_0.md). For
 19 6T and 10T classes it holds the physical receipts, stage counts, controller

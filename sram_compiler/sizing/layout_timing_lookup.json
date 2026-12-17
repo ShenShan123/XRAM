@@ -1306,5 +1306,441 @@
     "estimation": "Every joint class is measured post-layout.",
     "exact_shapes": [],
     "restore_profiles": {}
+  },
+  "overlapped_recovery_fakeram_10t": {
+    "cell_type": "SRAM_10T_CELL",
+    "mux": true,
+    "compact_control": true,
+    "control_architecture": "v2.2.9-overlapped-recovery-1",
+    "margin": 0.1,
+    "coverage": "exact",
+    "policy": "V2.3.2 FakeRAM-interface macros: only the exact shapes confirmed post-layout have a clock (coverage exact); every other shape needs fixed diagnostic timing. Each anchor budget is its confirmed clock over 1.1, so the margin rounding returns exactly that clock. The single class bounds the anchors and resolves no shape.",
+    "estimation": "No class clock is published; anchors are full-gate post-layout confirmations (FineSim, nominal devices, unchanged scorer).",
+    "baseline": {
+      "sizing_lookup_sha256": "a6f9f0087706c2b432bfcf8d6f0c2ed6ac002d8d9fabb8a6b81e09f6e222141b",
+      "peripheral_key": "5447c9efce1e8adb5918624ff3704c7e81d425acaf33bb1204908ae3f1bf587d",
+      "pdk_key": "8a3b1a6de16a2f3855a0b8eb189c2892942d158b6c848dbf82cbbdb48b2af7b5",
+      "sizing_policy_key": "ccf278b3a0b37b3cfce2145726203b0120f326142204aebfaf4907abe8ed7c38",
+      "physical_keys": [
+        "3b356e8fac11798ba93be18b54bddc99cbbccce2471c4abc5efb413115fbf5fc"
+      ],
+      "cell": {
+        "widths": {
+          "nmos_width": [
+            287.5,
+            135.0,
+            135.0
+          ],
+          "pmos_width": [
+            90.0
+          ],
+          "length": [
+            50.0
+          ]
+        },
+        "replica_cell_type": "SRAM_6T_CELL"
+      }
+    },
+    "row_classes": [
+      {
+        "max_rows": 32,
+        "access_ps": 4227,
+        "cycle_ps": 6363,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "column_classes": [
+      {
+        "max_cols": 32,
+        "access_ps": 4227,
+        "cycle_ps": 6363,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "joint_classes": [
+      {
+        "max_rows": 32,
+        "max_cols": 32,
+        "access_ps": 4227,
+        "cycle_ps": 6363,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "exact_shapes": [
+      "32x32"
+    ],
+    "anchors": {
+      "32x32": {
+        "cycle_ps": 6363,
+        "access_ps": 4227,
+        "clock_ns": 7.0,
+        "deadline_ns": 4.65,
+        "cases": 19,
+        "evidence": "outputs/v232/r8/clk/c_10T_32x32_m2",
+        "source": "outputs/v232/r8/dens/src_10T_32x32"
+      }
+    },
+    "raised": {},
+    "restore_profiles": {},
+    "envelope": {
+      "max_rows": 32,
+      "max_cols": 32
+    }
+  },
+  "overlapped_recovery_fakeram_10t_m4": {
+    "cell_type": "SRAM_10T_CELL",
+    "mux": true,
+    "compact_control": true,
+    "control_architecture": "v2.2.9-overlapped-recovery-1",
+    "margin": 0.1,
+    "coverage": "exact",
+    "policy": "V2.3.2 FakeRAM-interface macros: only the exact shapes confirmed post-layout have a clock (coverage exact); every other shape needs fixed diagnostic timing. Each anchor budget is its confirmed clock over 1.1, so the margin rounding returns exactly that clock. The single class bounds the anchors and resolves no shape.",
+    "estimation": "No class clock is published; anchors are full-gate post-layout confirmations (FineSim, nominal devices, unchanged scorer).",
+    "baseline": {
+      "sizing_lookup_sha256": "a6f9f0087706c2b432bfcf8d6f0c2ed6ac002d8d9fabb8a6b81e09f6e222141b",
+      "peripheral_key": "5447c9efce1e8adb5918624ff3704c7e81d425acaf33bb1204908ae3f1bf587d",
+      "pdk_key": "8a3b1a6de16a2f3855a0b8eb189c2892942d158b6c848dbf82cbbdb48b2af7b5",
+      "sizing_policy_key": "ccf278b3a0b37b3cfce2145726203b0120f326142204aebfaf4907abe8ed7c38",
+      "physical_keys": [
+        "3b356e8fac11798ba93be18b54bddc99cbbccce2471c4abc5efb413115fbf5fc"
+      ],
+      "cell": {
+        "widths": {
+          "nmos_width": [
+            287.5,
+            135.0,
+            135.0
+          ],
+          "pmos_width": [
+            90.0
+          ],
+          "length": [
+            50.0
+          ]
+        },
+        "replica_cell_type": "SRAM_6T_CELL"
+      }
+    },
+    "row_classes": [
+      {
+        "max_rows": 32,
+        "access_ps": 4227,
+        "cycle_ps": 6363,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "column_classes": [
+      {
+        "max_cols": 32,
+        "access_ps": 4227,
+        "cycle_ps": 6363,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "joint_classes": [
+      {
+        "max_rows": 32,
+        "max_cols": 32,
+        "access_ps": 4227,
+        "cycle_ps": 6363,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "exact_shapes": [
+      "32x32"
+    ],
+    "anchors": {
+      "32x32": {
+        "cycle_ps": 6363,
+        "access_ps": 4227,
+        "clock_ns": 7.0,
+        "deadline_ns": 4.65,
+        "cases": 21,
+        "evidence": "outputs/v232/r8/clk/c_10T_32x32_m4s",
+        "source": "outputs/v232/r8/t4l/source_10T_32x32_m4"
+      }
+    },
+    "raised": {},
+    "restore_profiles": {},
+    "envelope": {
+      "max_rows": 32,
+      "max_cols": 32
+    },
+    "mux_ratio": 4
+  },
+  "overlapped_recovery_fakeram_10t_m8": {
+    "cell_type": "SRAM_10T_CELL",
+    "mux": true,
+    "compact_control": true,
+    "control_architecture": "v2.2.9-overlapped-recovery-1",
+    "margin": 0.1,
+    "coverage": "exact",
+    "policy": "V2.3.2 FakeRAM-interface macros: only the exact shapes confirmed post-layout have a clock (coverage exact); every other shape needs fixed diagnostic timing. Each anchor budget is its confirmed clock over 1.1, so the margin rounding returns exactly that clock. The single class bounds the anchors and resolves no shape.",
+    "estimation": "No class clock is published; anchors are full-gate post-layout confirmations (FineSim, nominal devices, unchanged scorer).",
+    "baseline": {
+      "sizing_lookup_sha256": "a6f9f0087706c2b432bfcf8d6f0c2ed6ac002d8d9fabb8a6b81e09f6e222141b",
+      "peripheral_key": "5447c9efce1e8adb5918624ff3704c7e81d425acaf33bb1204908ae3f1bf587d",
+      "pdk_key": "8a3b1a6de16a2f3855a0b8eb189c2892942d158b6c848dbf82cbbdb48b2af7b5",
+      "sizing_policy_key": "ccf278b3a0b37b3cfce2145726203b0120f326142204aebfaf4907abe8ed7c38",
+      "physical_keys": [
+        "3b356e8fac11798ba93be18b54bddc99cbbccce2471c4abc5efb413115fbf5fc"
+      ],
+      "cell": {
+        "widths": {
+          "nmos_width": [
+            287.5,
+            135.0,
+            135.0
+          ],
+          "pmos_width": [
+            90.0
+          ],
+          "length": [
+            50.0
+          ]
+        },
+        "replica_cell_type": "SRAM_6T_CELL"
+      }
+    },
+    "row_classes": [
+      {
+        "max_rows": 32,
+        "access_ps": 4409,
+        "cycle_ps": 6545,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "column_classes": [
+      {
+        "max_cols": 64,
+        "access_ps": 4409,
+        "cycle_ps": 6545,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "joint_classes": [
+      {
+        "max_rows": 32,
+        "max_cols": 64,
+        "access_ps": 4409,
+        "cycle_ps": 6545,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "exact_shapes": [
+      "32x64"
+    ],
+    "anchors": {
+      "32x64": {
+        "cycle_ps": 6545,
+        "access_ps": 4409,
+        "clock_ns": 7.2,
+        "deadline_ns": 4.85,
+        "cases": 23,
+        "evidence": "outputs/v232/r8/clk/c_10T_32x64_m8",
+        "source": "outputs/v232/r8/t4l/source_10T_32x64_m8"
+      }
+    },
+    "raised": {},
+    "restore_profiles": {},
+    "envelope": {
+      "max_rows": 32,
+      "max_cols": 64
+    },
+    "mux_ratio": 8
+  },
+  "overlapped_recovery_fakeram": {
+    "cell_type": "SRAM_6T_CELL",
+    "mux": true,
+    "compact_control": true,
+    "control_architecture": "v2.2.9-overlapped-recovery-1",
+    "margin": 0.1,
+    "coverage": "exact",
+    "policy": "V2.3.2 FakeRAM-interface macros: only the exact shapes confirmed post-layout have a clock (coverage exact); every other shape needs fixed diagnostic timing. Each anchor budget is its confirmed clock over 1.1, so the margin rounding returns exactly that clock. The single class bounds the anchors and resolves no shape.",
+    "estimation": "No class clock is published; anchors are full-gate post-layout confirmations (FineSim, nominal devices, unchanged scorer).",
+    "baseline": {
+      "sizing_lookup_sha256": "a6f9f0087706c2b432bfcf8d6f0c2ed6ac002d8d9fabb8a6b81e09f6e222141b",
+      "peripheral_key": "5447c9efce1e8adb5918624ff3704c7e81d425acaf33bb1204908ae3f1bf587d",
+      "pdk_key": "8a3b1a6de16a2f3855a0b8eb189c2892942d158b6c848dbf82cbbdb48b2af7b5",
+      "sizing_policy_key": "ccf278b3a0b37b3cfce2145726203b0120f326142204aebfaf4907abe8ed7c38",
+      "physical_keys": [
+        "3b356e8fac11798ba93be18b54bddc99cbbccce2471c4abc5efb413115fbf5fc"
+      ]
+    },
+    "row_classes": [
+      {
+        "max_rows": 32,
+        "access_ps": 3772,
+        "cycle_ps": 5863,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "column_classes": [
+      {
+        "max_cols": 32,
+        "access_ps": 3772,
+        "cycle_ps": 5863,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "joint_classes": [
+      {
+        "max_rows": 32,
+        "max_cols": 32,
+        "access_ps": 3772,
+        "cycle_ps": 5863,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "exact_shapes": [
+      "32x32"
+    ],
+    "anchors": {
+      "32x32": {
+        "cycle_ps": 5863,
+        "access_ps": 3772,
+        "clock_ns": 6.45,
+        "deadline_ns": 4.15,
+        "cases": 19,
+        "evidence": "outputs/v232/r8/clk/c_6T_32x32_m2",
+        "source": "outputs/v232/r8/ident2/b/6T_32x32"
+      }
+    },
+    "raised": {},
+    "restore_profiles": {},
+    "envelope": {
+      "max_rows": 32,
+      "max_cols": 32
+    }
+  },
+  "overlapped_recovery_fakeram_m4": {
+    "cell_type": "SRAM_6T_CELL",
+    "mux": true,
+    "compact_control": true,
+    "control_architecture": "v2.2.9-overlapped-recovery-1",
+    "margin": 0.1,
+    "coverage": "exact",
+    "policy": "V2.3.2 FakeRAM-interface macros: only the exact shapes confirmed post-layout have a clock (coverage exact); every other shape needs fixed diagnostic timing. Each anchor budget is its confirmed clock over 1.1, so the margin rounding returns exactly that clock. The single class bounds the anchors and resolves no shape.",
+    "estimation": "No class clock is published; anchors are full-gate post-layout confirmations (FineSim, nominal devices, unchanged scorer).",
+    "baseline": {
+      "sizing_lookup_sha256": "a6f9f0087706c2b432bfcf8d6f0c2ed6ac002d8d9fabb8a6b81e09f6e222141b",
+      "peripheral_key": "5447c9efce1e8adb5918624ff3704c7e81d425acaf33bb1204908ae3f1bf587d",
+      "pdk_key": "8a3b1a6de16a2f3855a0b8eb189c2892942d158b6c848dbf82cbbdb48b2af7b5",
+      "sizing_policy_key": "ccf278b3a0b37b3cfce2145726203b0120f326142204aebfaf4907abe8ed7c38",
+      "physical_keys": [
+        "3b356e8fac11798ba93be18b54bddc99cbbccce2471c4abc5efb413115fbf5fc"
+      ]
+    },
+    "row_classes": [
+      {
+        "max_rows": 32,
+        "access_ps": 3772,
+        "cycle_ps": 5863,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "column_classes": [
+      {
+        "max_cols": 32,
+        "access_ps": 3772,
+        "cycle_ps": 5863,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "joint_classes": [
+      {
+        "max_rows": 32,
+        "max_cols": 32,
+        "access_ps": 3772,
+        "cycle_ps": 5863,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "exact_shapes": [
+      "32x32"
+    ],
+    "anchors": {
+      "32x32": {
+        "cycle_ps": 5863,
+        "access_ps": 3772,
+        "clock_ns": 6.45,
+        "deadline_ns": 4.15,
+        "cases": 21,
+        "evidence": "outputs/v232/r8/clk/c_6T_32x32_m4s",
+        "source": "outputs/v232/r8/src_6T_32x32_m4"
+      }
+    },
+    "raised": {},
+    "restore_profiles": {},
+    "envelope": {
+      "max_rows": 32,
+      "max_cols": 32
+    },
+    "mux_ratio": 4
+  },
+  "overlapped_recovery_fakeram_m8": {
+    "cell_type": "SRAM_6T_CELL",
+    "mux": true,
+    "compact_control": true,
+    "control_architecture": "v2.2.9-overlapped-recovery-1",
+    "margin": 0.1,
+    "coverage": "exact",
+    "policy": "V2.3.2 FakeRAM-interface macros: only the exact shapes confirmed post-layout have a clock (coverage exact); every other shape needs fixed diagnostic timing. Each anchor budget is its confirmed clock over 1.1, so the margin rounding returns exactly that clock. The single class bounds the anchors and resolves no shape.",
+    "estimation": "No class clock is published; anchors are full-gate post-layout confirmations (FineSim, nominal devices, unchanged scorer).",
+    "baseline": {
+      "sizing_lookup_sha256": "a6f9f0087706c2b432bfcf8d6f0c2ed6ac002d8d9fabb8a6b81e09f6e222141b",
+      "peripheral_key": "5447c9efce1e8adb5918624ff3704c7e81d425acaf33bb1204908ae3f1bf587d",
+      "pdk_key": "8a3b1a6de16a2f3855a0b8eb189c2892942d158b6c848dbf82cbbdb48b2af7b5",
+      "sizing_policy_key": "ccf278b3a0b37b3cfce2145726203b0120f326142204aebfaf4907abe8ed7c38",
+      "physical_keys": [
+        "3b356e8fac11798ba93be18b54bddc99cbbccce2471c4abc5efb413115fbf5fc"
+      ]
+    },
+    "row_classes": [
+      {
+        "max_rows": 32,
+        "access_ps": 4000,
+        "cycle_ps": 6136,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "column_classes": [
+      {
+        "max_cols": 64,
+        "access_ps": 4000,
+        "cycle_ps": 6136,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "joint_classes": [
+      {
+        "max_rows": 32,
+        "max_cols": 64,
+        "access_ps": 4000,
+        "cycle_ps": 6136,
+        "evidence_status": "postlayout"
+      }
+    ],
+    "exact_shapes": [
+      "32x64"
+    ],
+    "anchors": {
+      "32x64": {
+        "cycle_ps": 6136,
+        "access_ps": 4000,
+        "clock_ns": 6.75,
+        "deadline_ns": 4.4,
+        "cases": 23,
+        "evidence": "outputs/v232/r8/clk/c_6T_32x64_m8",
+        "source": "outputs/v232/r8/t4l/source_6T_32x64_m8"
+      }
+    },
+    "raised": {},
+    "restore_profiles": {},
+    "envelope": {
+      "max_rows": 32,
+      "max_cols": 64
+    },
+    "mux_ratio": 8
   }
 }
