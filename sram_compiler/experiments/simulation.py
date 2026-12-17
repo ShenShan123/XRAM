@@ -431,7 +431,7 @@ def parse_args(argv: Optional[Sequence[str]] = None, *, defaults=None) -> argpar
                         help="positive integer for repeatable draws, or random")
     parser.add_argument('--sizing-lookup', type=Path, help='explicit diagnostic driver class JSON')
     parser.add_argument('--mux-ratio', type=int, choices=(2, 4, 8), default=2,
-                        help='columns per sense amplifier, decoded from the low address bits (V2.3.2; layout supports 2)')
+                        help='columns per sense amplifier, decoded from the low address bits (V2.3.2; layout supports 2, 4 and 8)')
     parser.add_argument('--restore-stages', type=int, help='overlapped-recovery restore delay; automatic clocks require a matching reference')
     timing = parser.add_mutually_exclusive_group()
     timing.add_argument("--period", type=float, help="fixed diagnostic clock period in seconds")
