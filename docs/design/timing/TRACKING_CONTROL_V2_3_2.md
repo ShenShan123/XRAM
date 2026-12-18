@@ -34,8 +34,11 @@ the routing, frame-bisect and calibration detail, is at
   Open items are listed in 6.7.
 - Round 9 (7, decisions 29–31): two setup stages for every row class, judged
   by decision 15 (1.0× and held) at every corner post-layout, verified on
-  seven two-stage macros. The 6T 512×32 macro is 12.7 % smaller. Every larger
-  shape the change touched builds DRC/LVS-clean. Both 32×32 8:1 macros now
+  seven two-stage macros at five corners and three narrow ones at the cold
+  corners. Below 32 columns the margin is only the `wl_en` buffer (+31 ps at
+  6T 128×8; 7.2, 7.6). The 6T 512×32 macro is 12.7 % smaller. The 19 larger
+  shapes built this round are DRC/LVS-clean, three after a layout fix; an
+  unbuilt shape may need one too (7.6). Both 32×32 8:1 macros now
   build and publish clocks, and the 10T 32×32 2:1 clock is 6.50 ns. T4 at
   32×32 still does not route. PRE's release and the admission race in
   parallel; the recorded frames keep the order on the verified shapes (7.6).
@@ -1055,6 +1058,11 @@ release minus `access_admit` per admission (`admit_pre.py`); the scorer's
 2 min of CPU) behind a stalled `host` lookup; the rerun on the same tree,
 macro and clock is `pl_6T_256x32_fsh`.
 
+Width coverage: six of the seven macros are 32 columns wide and one is
+128×128. A narrower array has a shorter PRE line, so its guard rises earlier
+against the same decoder; shapes below 32 columns fall in the 32-column
+class and are probed below (narrow arrays).
+
 Decision 15 holds on every macro at every corner; the 1.0× margin is
 smallest at FF −40 °C (+99 ps, 10T 128×32). The 1.5× reserve goes negative
 on the 128- and 512-row macros (informational, decision 29). The setup
@@ -1064,6 +1072,37 @@ chain no longer sets the macro size: 6T 512×32 shrinks 12.7 % and 6T 128×32
 two recorded frames) still mark a first-read case `passed` false when its
 1.5× reserve is negative (`results.json`); the table reports the scorer
 verdict (`waveform_passed`) and decision 15.
+
+**Narrow arrays.** Below 32 columns the PRE line is shorter and lighter, so
+the guard rises earlier against the same decoder. Probe (`r9/narrow`, final
+code, first read at SF −40 °C and FF −40 °C at the class clock; predictions
+written first, `narrow/predictions.md`); all pass the scorer and the strict
+pass and hold every access:
+
+| Macro | Area µm² | Margin 1.0× SF / FF −40 °C | Guard after settle, SF / FF | PRE after admission, min | WL before enable, mV |
+| --- | --- | --- | --- | --- | --- |
+| 6T 128×32 (recorded frame, above) | 5 948.8 | +123 / +106 | +22 / +29 | +57 | 46 |
+| 6T 128×16 (recorded frame²) | 4 368.1 | +57 / +47 | **−24 / −14** | +38 | 46 |
+| 6T 128×8 | 3 669.3 | +40 / +31 | **−40 / −30** | +31 | 48 |
+| 6T 512×32 (above) | 18 398.6 | +176 / +168 | +70 / +85 | +115 | 44 |
+| 6T 512×16 | 13 978.9 | +74 / +65 | **−35 / −21** | +42 | 45 |
+
+² The generic first frame candidate of 6T 128×16 left one Metal6.5 error
+(a controller M6 route abutting a bank M6 bar, 0.165 µm from other
+controller M6), which the 56-stage chain's frame did not have (4 894.9 µm²,
+DRC 0). The next candidate is clean and is recorded in `_6T_FRAMES`;
+`generate()` reproduces it (XOR 0).
+
+At 16 columns and below, `access_request` rises 14–40 ps **before** the last
+decoder output settles; only the `wl_en` buffer after it keeps decision 15.
+The margin falls with width: at FF −40 °C it is +106 / +47 / +31 ps at
+32 / 16 / 8 columns (128 rows), and +168 / +65 ps at 32 / 16 columns
+(512 rows). Shapes narrower than 8 columns were not probed, nor were the
+hot corners on the narrow shapes or any 10T shape below 32 columns (10T
+128×32 already has the thinnest 32-column margin, +99 ps, guard +30 ps). The lookup's `stage_rule` says the
+guard rises after the last decoder output settles; that holds at 32 columns
+and wider, not on these narrow shapes. The text stays as it is, because any
+lookup edit changes the hash every published clock binds (7.4).
 
 **PRE release against the admission.** On the generic two-stage 6T 128×32
 frame the scorer fails 4 of 5 corners, only in `recovery_state_low_PRE`: PRE
@@ -1089,13 +1128,20 @@ the smallest lead per shipped macro runs from +25 ps (6T 64×32) to +138 ps
 (`compact_center._6T_FRAMES`) keeps both nets short; `generate()`
 reproduces it (XOR 0). A PRE release gated by `access_admit` would order
 them by construction, but it changes every deck, including the published
-32-row ones, and is the user's decision (7.6). Functionally the early
-release is benign: the wordline still waits for PRE observed off at the far
-end (`access_request`).
+32-row ones, and is the user's decision (7.6). In the failing traces the
+wordline still waits for PRE observed off at the far end (`access_request`),
+and decision 15 holds, but no check beyond the scorer was run on the early
+release, and the scorer fails it.
 
 **Builds of the other changed shapes.** Every shape whose deck the lookup
 changed and that has a verified macro from an earlier round was rebuilt
-from the final tree (`r9/fin`, build only, no simulation):
+(`r9/fin`, build only). None of these was simulated with two stages: their
+post-layout results in 4, 6.1 and 6.2 are on longer-chain macros, and their
+decision-15 and PRE-after-admission margins are unknown. Nine were built
+from `XRAM-snap-r9f`, which differs from the final tree only in the
+`_bridge_owned` exception type below and the 6T 128×16 frame entry (neither
+changes a frame that builds, or another shape); 6T 64×128 4:1 was built
+from `XRAM-snap-r9g`.
 
 | Macro | Area µm² (before) | DRC / LVS |
 | --- | --- | --- |
@@ -1110,7 +1156,7 @@ from the final tree (`r9/fin`, build only, no simulation):
 | 10T 64×128 8:1 (split) | 29 011.5 (29 011.5) | 0 / CORRECT |
 | 10T 128×256 (split) | 84 162.8 (84 542.6) | 0 / CORRECT |
 
-Two shapes needed a fix:
+Two shapes needed a fix (a third, 6T 128×16, is under narrow arrays):
 
 - **6T 128×128**: every generic 37.0 µm candidate left a `clk_buf` same-net
   gap at an M9 terminal. A recorded frame (38.5 µm, `_6T_FRAMES`) routes.
@@ -1120,6 +1166,10 @@ Two shapes needed a fix:
   `generate()` tries the next candidate (pad 9.0 µm, gap 0.3 µm), which
   routes. The rebuild is XOR 0 against a fixed-frame build of the same
   candidate.
+
+`_6T_FRAMES` is keyed by shape and mux ratio: any 6T controller of that
+shape without per-half tracking or T4 tries the recorded frame first, and
+falls back to the generic search if the frame does not route or place.
 
 ### 7.3 The 32×32 items (decision 30)
 
@@ -1171,26 +1221,44 @@ the round-8 entries are unchanged):
 The 10T 2:1 entry's 7.00 ns receipt (round 8, `r8/clk/c_10T_32x32_m2`,
 19/19) is superseded and no longer in the tracked receipts; the run stays
 under `outputs`. Every entry resolves through the compiler
-(`fakeram_check.py`, `r9/clk/check.out`); other shapes still need
-`--period`. The clocks still apply only to `--no-w-rc` decks.
+(`fakeram_check.py`, `r9/clk/check.out`; again on the final tree,
+`check_head.out`); other shapes still need `--period`. The three new or
+changed entries also pass the V2.3.0 1.5× reserve on every first read
+(+110 / +173 / +156 ps minimum), so they meet both the round-8 and the
+decision-29 rule. The clocks still apply only to `--no-w-rc` decks.
 
 ### 7.5 Checks on the final tree
 
 - **Identity.** 32-row and CLI decks byte-identical to the round's start;
   larger decks differ only in the setup chain (7.2, `gate/ident_final.out`).
-- **GDS XOR.** 16 macros rebuilt from the final tree (`XRAM-snap-r9g`) from
+- **GDS XOR.** 16 macros rebuilt from `XRAM-snap-r9g` (the final tree but
+  for the 6T 128×16 entry of `_6T_FRAMES`, a key no other shape uses) from
   their recorded source decks are XOR 0 against the builds behind the
   evidence: the 8 published 32-row clocks, 6T 32×256 4:1, and the
   two-stage 6T 64×32, 128×32 (recorded frame), 256×32, 512×32, 128×128
   (recorded frame) and 10T 64×32, 128×32 (`gate/xor_final.out`).
-- **Unit tests** (local suite, final tree with the clocks): 508 tests,
-  35 failures and 2 569 errors. The failing IDs under `tests/` are the same
+- **Unit tests** (local suite on `XRAM-snap-r9g`, the final tree with the
+  clocks but for the 6T 128×16 frame entry, `r9/unittest_r9g.log`): 508 tests, 35 failures and
+  2 569 errors. The failing IDs under `tests/` are the same
   2 570 as round 8. The run also collected the local `dev/tests` (a link
   into the OpenYield checkout, 14 tests); 10 of them fail on the local
   qualification-manifest check, which round 8's tree fails the same way.
 
 ### 7.6 Open items
 
+- **Narrow arrays (user decision).** Decision 15 holds on the probed narrow
+  shapes, but at 16 columns and below the guard rises before the decoder
+  settles and the margin is only the `wl_en` buffer: +31 ps at 6T 128×8,
+  FF −40 °C (7.2). 10T below 32 columns, hot corners and widths under 8
+  columns are unprobed. A column floor, or more setup stages for narrow shapes,
+  would restore a guard lead; either changes the lookup, so every published
+  clock must be rebound again.
+- **Layout robustness.** Of the 19 larger shapes the two-stage chain
+  touched that were built this round, three needed a layout fix (recorded
+  frames for 6T 128×128 and 128×16, the frame-search fallback for 6T
+  64×128 4:1) and one a frame for the PRE order (6T 128×32). The
+  frame search has no DRC or timing feedback, so an unbuilt shape can need
+  the same.
 - **PRE release ordering (user decision).** The admission and PRE's release
   race in parallel (7.2). Recorded frames keep the margin positive on the
   verified shapes; a shape whose frame routes the admission nets long can
