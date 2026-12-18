@@ -2,10 +2,10 @@
 from collections import defaultdict,Counter
 from copy import copy,deepcopy
 from dataclasses import replace
-from math import ceil,floor
+from math import ceil,floor,sqrt
 from typing import Any, Optional
 from .components import Component,CellView,read_component
-from .lib import Builder,new_layout,pya,u
+from .lib import LAYERS,Builder,new_layout,pya,u
 from .control_place import StandardLibrary,ControlRouter,GRID
 from .native_delay import delay_stage_count
 from .control_passives import make_filter,make_cap
@@ -335,6 +335,57 @@ def _neck_fill(have: pya.Region,pair: Any,minw: int,space: int) -> Optional[pya.
     return neck if (pya.Region(neck).sized(space)&(have-own)).is_empty() else None
 
 
+def _cut_corner_notches(b: Builder,layer: str,minw: int,space: int) -> None:
+    """Open same-net corner-to-corner notches that no fill can close.
+
+    Two convex corners of one polygon closer than the spacing, with only open
+    space between them, form a diagonal notch. Filling it needs a minw-wide
+    bridge, which fails where foreign metal sits within spacing of the corner
+    box (10T 32x32 8:1: an M9 via landing inside the bay the notch opens).
+    Instead cut a square from one corner (routed top-level metal only, clear of
+    every via) so that both new corners are spacing away from the other corner.
+    A cut is kept only if the layer stays one polygon per piece, gains no width
+    or spacing error and loses at least one notch."""
+    li=b.li(layer);level=int(layer[1:])
+    vias=pya.Region()
+    for v in (f'v{level-1}',f'v{level}'):
+        if v in LAYERS:vias.insert(pya.Region(b.cell.begin_shapes_rec(b.li(v))))
+    child=b.cell.begin_shapes_rec(li);child.min_depth=1
+    fixed=pya.Region(child)
+    for _ in range(8):
+        have=pya.Region(b.cell.begin_shapes_rec(li)).merged()
+        notches=list(have.notch_check(space).each())
+        cut=None
+        for pair in notches:
+            ends=[(p,q) for p in (pair.first.p1,pair.first.p2) for q in (pair.second.p1,pair.second.p2)]
+            for p,q in sorted(ends,key=lambda e:e[0].distance(e[1])):
+                if p.distance(q)>=space:continue
+                for corner,other in ((p,q),(q,p)):
+                    dx,dy=abs(other.x-corner.x),abs(other.y-corner.y)
+                    need=max(sqrt(max(space**2-dy**2,0))-dx,sqrt(max(space**2-dx**2,0))-dy)
+                    c=int(-(-(need+5)//5)*5)
+                    if c<=0 or c>minw//2:continue
+                    sx=1 if corner.x>=other.x else -1;sy=1 if corner.y>=other.y else -1
+                    box=pya.Box(min(corner.x,corner.x+sx*c),min(corner.y,corner.y+sy*c),
+                                max(corner.x,corner.x+sx*c),max(corner.y,corner.y+sy*c))
+                    square=pya.Region(box)
+                    if not (square-have).is_empty() or not (square&vias).is_empty() or not (square&fixed).is_empty():
+                        continue
+                    after=have-square
+                    if (after.count()==have.count() and after.width_check(minw).count()<=have.width_check(minw).count()
+                            and after.space_check(space).count()<=have.space_check(space).count()
+                            and after.notch_check(space).count()<len(notches)):
+                        cut=box;break
+                if cut is not None:break
+            if cut is not None:break
+        if cut is None:return
+        shapes=b.cell.shapes(li)
+        for shape in [s for s in shapes.each_overlapping(cut) if not s.is_text()]:
+            rest=pya.Region(shape.polygon)-pya.Region(cut)
+            shapes.erase(shape)
+            shapes.insert(rest)
+
+
 def _bridge_owned(b: Builder,router: ControlRouter,obstacles: list) -> None:
     """Close same-net notches between routes and fixed conductors they own.
 
@@ -364,7 +415,10 @@ def _bridge_owned(b: Builder,router: ControlRouter,obstacles: list) -> None:
             if fill.is_empty():continue
             foreign=have.not_interacting(own)+pya.Region([box for owner,box in boxes if owner!=net])
             if not (fill.sized(u(140.)-1)&foreign).is_empty():
-                raise ValueError(f'{net}: {layer} notch at a bank conductor crowds foreign metal')
+                # A routing outcome of this frame: the macro builder tries its next frame
+                # candidate (V2.3.2 round 9, 6T 64x128 4:1 with the two-stage setup chain).
+                from .router import RoutingError
+                raise RoutingError(net, f'{layer} notch at a bank conductor (it crowds foreign metal)', ())
             b.cell.shapes(b.li(layer)).insert(fill.merged())
             have=(have+fill).merged()
 
@@ -1393,6 +1447,7 @@ def make_control(layout: pya.Layout,component: Component,width: float=32500.,exc
                 for pair in have.width_check(u(minw)).each():
                     neck=_neck_fill(have,pair,u(minw),u(space))
                     if neck is not None:b.cell.shapes(b.li(layer)).insert(neck)
+            _cut_corner_notches(b,layer,u(minw),u(space))
             after=counts(pya.Region(b.cell.begin_shapes_rec(b.li(layer))).merged())
             if after[0] or after[1]>before[1] or after[2]>before[2]:
                 raise ValueError(f'Controller {layer} width repair failed: width/isolation/notch {before} -> {after}')
