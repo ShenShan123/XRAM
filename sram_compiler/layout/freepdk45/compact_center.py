@@ -1232,8 +1232,12 @@ _10T_UNSPLIT_FRAMES = {
 #   cycles; this frame gives it 2.6 fF (outputs/v232/r9/v2).
 # - 128x128 (split) with the two-stage chain: every generic 37.0 um candidate left a clk_buf
 #   same-net gap; 38.5 um routes (outputs/v232/r9/v2).
+# - 128x16 with the two-stage chain: the generic first candidate (gap 400) left one Metal6.5,
+#   a controller M6 route abutting a bank M6 bar 0.165 um from other controller M6; the next
+#   candidate is DRC clean (outputs/v232/r9/narrow).
 _6T_FRAMES = {
     (32, 32, 8): ((4800., 0., 7000.),),
+    (128, 16, 2): ((500., 500., 0.),),
     (128, 32, 2): ((3100., 400., 0.),),
     (128, 128, 2): ((2000., 0., 0.),),
 }
