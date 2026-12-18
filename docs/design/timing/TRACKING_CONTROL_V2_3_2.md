@@ -4,7 +4,7 @@ Compacted 2026-12-05 (section and decision numbers kept); the full text, with
 the routing, frame-bisect and calibration detail, is at
 `git show 6d29ec5:docs/design/timing/TRACKING_CONTROL_V2_3_2.md`.
 
-**Status (2026-12-16)**
+**Status (2026-12-18)**
 
 - Floorplan (2.1, decision 13): arrays with 64 ≤ rows ≤ cols split their
   columns around a centre decoder; every other array keeps one column span
@@ -16,8 +16,9 @@ the routing, frame-bisect and calibration detail, is at
 - T2 is done: one replica K per row class in the lookup (2.6).
 - T4 (2.8) has a layout and post-layout evidence on 6T 512×32 (6.2). It holds
   every access at all five corners and opens `wl_en` 0.54–2.3 ns earlier than
-  the setup chain, but its bypass control does not fail at FF −40 °C. It stays
-  opt-in; adopting it is the user's decision.
+  the setup chain, but its bypass control does not fail at any corner (7.1):
+  the precharge-off guard alone covers the decoder. T4 stays opt-in; the
+  setup chain is two stages for every row class instead (decision 29, 7.2).
 - T5 (2.9) is deleted (decisions 24 and 26): the TSMC 28 nm reference has no
   write tracking (1).
 - T6 (2.10) and the supply (2.11, decision 18): a precharge VDD feed cuts the
@@ -31,8 +32,16 @@ the routing, frame-bisect and calibration detail, is at
   opt-in). Its clock round published six exact FakeRAM clocks, all confirmed
   post-layout: 6T and 10T 32×32 at 2:1 and 4:1, and 32×64 at 8:1 (6.5).
   Open items are listed in 6.7.
-- Split shapes keep their decks and layouts except where K changed. Shapes
-  without a published clock need `--period` (6.5).
+- Round 9 (7, decisions 29–31): two setup stages for every row class, judged
+  by decision 15 (1.0× and held) at every corner post-layout, verified on
+  seven two-stage macros. The 6T 512×32 macro is 12.7 % smaller. Every larger
+  shape the change touched builds DRC/LVS-clean. Both 32×32 8:1 macros now
+  build and publish clocks, and the 10T 32×32 2:1 clock is 6.50 ns. T4 at
+  32×32 still does not route. PRE's release and the admission race in
+  parallel; the recorded frames keep the order on the verified shapes (7.6).
+- Split shapes keep their decks and layouts except where K changed and, from
+  round 9, the setup chain of shapes with 64 rows or more. Shapes without a
+  published clock need `--period` (6.5, 7.4).
 
 ## 1. Goal and reference
 
@@ -359,7 +368,8 @@ node to the ideal source on the unchanged layout4 macros:
 - 10T 32×32 FFc: the margin goes from −30 … +37 to +234 … +297 ps.
 - 10T 32×32 SS hold at 6.50 ns **still fails** with ideal supply: the idle
   admit in cycle 3 is still late. Its 7.00 ns need (4.1) is controller timing,
-  not supply.
+  not supply. (That was the generic 35.6 µm frame. The recorded 26.9 µm frame
+  with the feed passes the full gate at 6.50 ns, 7.3.)
 
 **Feed.**
 
@@ -492,6 +502,14 @@ margin within 5 %). Decision 17 therefore needs no extra 512-row stages.
 28. (2026-12-16) Next round: 4:1/8:1 mux layout, the T4 layout blockers,
     density, calibration, then the clock round; close every item left in the
     plan, then delete the other worktrees, merge into `main` and push (6).
+29. (2026-12-18) Test whether the precharge-off guard alone covers the decoder
+    (the T4 bypass at the other corners) and shorten the setup chain instead
+    of adopting T4: two stages for every row class, judged by decision 15
+    (1.0× and held, every corner, post-layout). The V2.3.0 1.5× reserve becomes
+    informational. Verify on several array sizes (7).
+30. (2026-12-18) Fix the 32×32 items: the two 32×32 8:1 macros that did not
+    build, T4 at 32×32 and the 10T 32×32 class clock (7.3).
+31. (2026-12-18) When the round is done, merge into `main`, commit and push.
 
 ## 4. Post-layout evidence (Calibre R+C+CC, FineSim, unchanged scorer)
 
@@ -509,7 +527,7 @@ previews were checked for every macro.
 | --- | --- | --- | --- |
 | 6T 16×4 | 1 178.8 | 0 / CORRECT | not simulated |
 | 6T 32×32 | 2 597.8 (2 516.3 placement-only, +3.2 %) | 0 / CORRECT | **19/19** at 6.45 / 4.15 ns |
-| 10T 32×32 | 6 288.9 (5 555.3, +13.2 %: generic frame search); recorded frame 5 799.7 (+4.4 %, 6.3) | 0 / CORRECT | **16/19** at the 6.50 / 4.30 ns entry: SS hold, masked and stopped fail `recovered` at an idle admit; **3/3 at 7.00 / 4.65 ns**; recorded frame **19/19 at 7.00 / 4.65 ns** (6.5) |
+| 10T 32×32 | 6 288.9 (5 555.3, +13.2 %: generic frame search); recorded frame 5 799.7 (+4.4 %, 6.3) | 0 / CORRECT | **16/19** at the 6.50 / 4.30 ns entry: SS hold, masked and stopped fail `recovered` at an idle admit; **3/3 at 7.00 / 4.65 ns**; recorded frame **19/19 at 7.00 / 4.65 ns** (6.5) and **19/19 at 6.50 / 4.30 ns** (7.3) |
 | 6T 512×32 | 21 085.1 (20 783 split T1+T3) | 0 / CORRECT | **2/2** (SS mixed, FF −40 °C mixed) at 14.70 / 11.15 ns |
 | 6T 32×256 | 13 751.1 | 0 / CORRECT | not simulated |
 | 6T 32×512 | 25 458.5 (25 377 placement-only, +0.3 %) | 0 / CORRECT | not simulated |
@@ -865,7 +883,8 @@ the 6T 8:1 32×64 entries run at the frozen 2:1 class clock of their shape
 (`overlapped_recovery`). The 10T entries are published 0.5 ns above the 10T
 2:1 class (6.50 ns at 32×32, 6.70 ns at 32×64). 10T 32×32 2:1 fails its class
 clock (16/19, 4.1: unsplit 10T recovery); the 10T 4:1 and 8:1 macros were not
-tried at the class clock.
+tried at the class clock. (Round 9: the 16/19 was the generic-frame macro; the
+recorded-frame macro passes at 6.50 ns and the entry is now 6.50 ns, 7.4.)
 
 The verdict is the scorer's, whose control checks use the device-off level
 (0.2 VDD). Its strict 0.1/0.9 VDD pass is recorded per case in the receipts.
@@ -907,6 +926,9 @@ class tables stay as the frozen V2.3.0 record; FakeRAM decks do not use them.
 
 ### 6.7 Open items (next round)
 
+Round 9 (7) settled the T4 question (decision 29), built both 32×32 8:1
+shapes and republished the 10T 32×32 2:1 clock; what remains is in 7.6.
+
 - **T4 (user decision).** T4 is built, holds at every corner and opens `wl_en`
   0.54–2.3 ns earlier. Its bypass control does not fail at FF −40 °C, and its
   1.5× reserve is −12 ps there (6.2). Options: adopt `tracking_decode` at 512
@@ -932,7 +954,260 @@ class tables stay as the frozen V2.3.0 record; FakeRAM decks do not use them.
   remain unmodelled, so the calibrated profile is not evidence.
 - **Unit tests**: the 2 570 failing local IDs predate this round (6.6).
 
-## 7. Tools (local, under `dev/v232/`)
+## 7. Round 9 (2026-12-18, decisions 29–31)
+
+Scope (user, 2026-12-18): test whether the precharge-off guard alone covers the
+decoder at the corners round 8 did not run (the T4 bypass at SF −40 °C and
+SS), and shorten the setup chain instead of adopting T4; verify on several
+array sizes; fix the 32×32 items. The user chose the rule (decision 29): two
+setup stages for every row class, judged by decision 15 at every corner
+post-layout. All runs: Calibre R+C+CC extraction, FineSim, nominal devices,
+unchanged scorer, five corners (SS mixed, SF −40 °C first read, FS hot mixed,
+FF −40 °C first read, FF hot mixed) unless stated. Runs are under
+`outputs/v232/r9`; predictions were written before the bypass runs
+(`bypass/predictions.md`).
+
+### 7.1 The precharge-off guard covers the decoder
+
+`wordline_request` is AND(`access_request`, `access_settled`, `write_live`).
+`access_request` is the precharge-off guard's output: far PRE observed off and
+settled for `precharge_off_stages`. `access_settled` is the setup chain,
+which starts at the raw access phase. On the round-8 flag-off 6T 512×32
+traces the guard already rises after the last decoder output settles, at
+every corner (`dev/v232r9/guard_edges.py`; ps after the access phase):
+
+| Corner | Last decoder output settled (max) | `access_request` (max) | Guard after settle (min) | `access_request` → `wl_en` |
+| --- | --- | --- | --- | --- |
+| SS mixed | 766 | 1 170 | +386 | 295–297 |
+| SF −40 °C first read | 391 | 493 | +100 | 104–105 |
+| FS hot mixed | 633 | 1 013 | +374 | 249–250 |
+| FF −40 °C first read | 317 | 418 | +100 | 82 |
+| FF hot mixed | 480 | 766 | +277 | 176–177 |
+
+The guard tracks PRE, not the decoder, so this lead is a property of the
+macro, not of the circuit: on the T4 macro (a different controller frame)
+it is only +47 ps at FF −40 °C and +27 ps at SF −40 °C.
+
+**Bypass at the other corners.** The T4 macro with `dec_track` shorted to
+`dec_launch` (`--patch decbypass`, 14.70 / 11.15 ns) has no decode delay
+left in `access_settled` (it rises 113–282 ps after the phase), so only the
+guard holds `wl_en`. Predictions came from the guard edges of the round-8 T4
+traces (`bypass/predictions.md`, written before the runs); every measured
+value is within 3 ps of them (ps after the phase; `wl_en`: reads–writes):
+
+| Corner | Scorer (strict) | Decoder settle, max | `access_request`, max | `wl_en` | Margin 1.0×, min (predicted) | Margin 1.5×, min | Held |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| SS mixed | pass (pass) | 835 | 1 005 | 1 302–2 266 | +470 (+467) | +52 | 9/9 |
+| SF −40 °C first read | pass (pass) | 417 | 445 | 554–906 | +137 (+135) | −72 | 9/9 |
+| FS hot mixed | pass (pass) | 698 | 882 | 1 133–1 960 | +438 (+435) | +88 | 9/9 |
+| FF −40 °C first read (round 8) | pass (pass) | 334 | 381 | 466–743 | +133 | −34 | 9/9 |
+| FF hot mixed | pass (pass) | 526 | 670 | 848–1 443 | +323 (+323) | +60 | 9/9 |
+
+The guard alone covers the decoder at all five corners under decision 15.
+The 1.5× reserve is negative at both cold corners, which is why the user
+moved it to informational (decision 29). On this macro the thinnest guard
+lead is at SF −40 °C: `access_request` 27 ps after the last decoder output
+settles, and the `wl_en` buffer adds about 110 ps on top of that.
+
+### 7.2 Two-stage setup chain (decision 29)
+
+`fakeram_sizing_lookup.json` sets `setup_stages` to 2 for every row class
+(the self-timed chains were 26 / 56 / 74 / 118 stages at 64 / 128 / 256 /
+512 rows, 10T overrides 58 and 74); `stage_rule` states the new rule. Decks
+of 32-row shapes and the CLI decks are byte-identical to the round's start
+(c93b025); the 64-row-and-larger decks differ only in the
+`WordlineSetupDelay` `Xwinv`/`Xwload` lines (`dev/v232r8/deck_identity.sh`,
+`gate/ident_final.out`).
+
+**Measure.** `dev/v232/decoder_reserve.py` now takes the `wl_en` rise as the
+0.1 VDD crossing that leads to its 0.5 VDD rise. An earlier crossing that
+falls back is a coupling bump at the phase edge, reported as `wl_en bump`.
+The 10T 128×32 FF −40 °C trace has a 0.127 V bump on the accesses after a
+row 127 → 0 change; the old rule took it as the enable and reported 3 of 9
+accesses not held. The round-8 6T 512×32 bumps were 0.109–0.110 V, within
+1 mV of the 0.11 V threshold, and their results do not change. The tool
+also reports the highest physical wordline (every driver output `WL{r}` and
+far end `WL{r}_FAR`) between the phase and the enable: at most 46 mV on
+every case below.
+
+**Verification.** Two-stage macros built from the round's tree (DRC 0, LVS
+CORRECT, R+C+CC extracted, PNG checked), five corners each at the frozen
+2:1 class clock of the shape (`dev/v232r9/pipeline.sh`; tables
+`dev/v232r9/v2_table.py` and `v2_summary.py`). Margins in ps, minimum over
+the five corners; 45 accesses per macro. "PRE after admission" is PRE's
+release minus `access_admit` per admission (`admit_pre.py`); the scorer's
+`recovery_state_low_PRE` fails it below zero. "Guard after settle" is
+`access_request` minus the last decoder output's settle (`guard_edges.py`).
+
+| Macro, clock (ns) | Area µm² (118-/56-stage) | Scorer / strict | Held | 1.0× (corner) | 1.5× | PRE after admission | Guard after settle | WL before enable, mV |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 6T 64×32, 6.75 / 4.60 | 3 695.9 | 5/5 / 5/5 | 45/45 | +182 (FF −40 °C) | +96 … +487 | +25 | +124 | 34 |
+| 6T 128×32, 8.00 / 5.60, recorded frame | 5 948.8 (6 457.2) | 5/5 / 5/5 | 45/45 | +106 (FF −40 °C) | −53 … +56 | +57 | +22 | 46 |
+| 6T 128×32 generic frame (not shipped) | 5 794.8 | **1/5** / 1/5 | 45/45 | +103 (FF −40 °C) | −56 … +57 | **−62** | +40 | 44 |
+| 6T 128×32, 56 stages (control) | 6 457.2 | 5/5 / 5/5 | 45/45 | +370 (FF −40 °C) | +235 … +847 | +54 | +40 | 44 |
+| 6T 256×32, 11.15 / 7.85 (FS hot rerun¹) | 10 500.8 | 5/5 / 5/5 | 45/45 | +182 (FF −40 °C) | +5 … +165 | +116 | +100 | 40 |
+| 6T 512×32, 14.70 / 11.15 | 18 398.6 (21 085.1) | 5/5 / 5/5 | 45/45 | +168 (FF −40 °C) | −24 … +225 | +115 | +70 | 44 |
+| 6T 128×128 (split), 9.70 / 6.65, recorded frame | 13 959.2 | 5/5 / 5/5 | 45/45 | +179 (FF −40 °C) | −25 … +51 | +138 | +79 | 45 |
+| 10T 64×32, 7.15 / 5.00 | 10 016.2 | 5/5 / 5/5 | 45/45 | +265 (FF −40 °C) | +171 … +694 | +68 | +207 | 34 |
+| 10T 128×32, 8.10 / 5.75 | 16 748.0 | 5/5 / 5/5 | 45/45 | +99 (FF −40 °C) | −79 … −31 | +46 | +30 | 37 |
+
+¹ The first FS hot run hung in FineSim's DC initialisation (5.7 h, under
+2 min of CPU) behind a stalled `host` lookup; the rerun on the same tree,
+macro and clock is `pl_6T_256x32_fsh`.
+
+Decision 15 holds on every macro at every corner; the 1.0× margin is
+smallest at FF −40 °C (+99 ps, 10T 128×32). The 1.5× reserve goes negative
+on the 128- and 512-row macros (informational, decision 29). The setup
+chain no longer sets the macro size: 6T 512×32 shrinks 12.7 % and 6T 128×32
+7.9 %. The runs launched before the local campaign switched to decision 15
+(snapshots `XRAM-snap-r9a`/`r9b`: the bypass and every row above except the
+two recorded frames) still mark a first-read case `passed` false when its
+1.5× reserve is negative (`results.json`); the table reports the scorer
+verdict (`waveform_passed`) and decision 15.
+
+**PRE release against the admission.** On the generic two-stage 6T 128×32
+frame the scorer fails 4 of 5 corners, only in `recovery_state_low_PRE`: PRE
+is released up to 62 ps before the next access is admitted. Decision 15
+holds there. PRE is not early; the admission is late
+(`dev/v232r9/race_edges.py`, SS, ps after the phase):
+
+| Macro | `access_admit_bar` falls | `access_admit` rises | PRE rises | `access_admit_bar` / `access_admit` net, fF |
+| --- | --- | --- | --- | --- |
+| 56 stages | 192–201 | 313–328 | 460–471 | 4.89 / 6.08 |
+| Two stages, generic frame | 209–328 | 399–514 | 447–453 | 10.76 / 10.20 |
+| Two stages, recorded frame | 159–172 | 269–281 | 420–424 | 2.57 / 5.83 |
+
+The smaller controller routes the admission nets longer, `access_admit_bar`
+beside the decoder's row-address trunks (1.56 fF to A6, 0.70 fF to A1), so
+the admission varies with the address pattern by about 120 ps. The two paths
+start from the same gate inputs and run in parallel: `precharge_gate`
+(NAND3 of `access_phase`, `recovered`, `write_done_bar`) drives PRE's
+release, `AccessAdmitNand` (`access_phase`, `recovered`) the admission.
+Nothing orders them by construction, so the margin depends on the layout:
+the smallest lead per shipped macro runs from +25 ps (6T 64×32) to +138 ps
+(6T 128×128), and −62 ps on the generic 128×32 frame. The recorded 128×32 frame
+(`compact_center._6T_FRAMES`) keeps both nets short; `generate()`
+reproduces it (XOR 0). A PRE release gated by `access_admit` would order
+them by construction, but it changes every deck, including the published
+32-row ones, and is the user's decision (7.6). Functionally the early
+release is benign: the wordline still waits for PRE observed off at the far
+end (`access_request`).
+
+**Builds of the other changed shapes.** Every shape whose deck the lookup
+changed and that has a verified macro from an earlier round was rebuilt
+from the final tree (`r9/fin`, build only, no simulation):
+
+| Macro | Area µm² (before) | DRC / LVS |
+| --- | --- | --- |
+| 6T 64×132 (split) | 9 814.2 (9 852.8) | 0 / CORRECT |
+| 6T 128×128 (split), recorded frame | 13 959.2 | 0 / CORRECT |
+| 6T 512×32 4:1 | 19 028.1 (21 864.4) | 0 / CORRECT |
+| 6T 512×32 8:1 | 20 480.4 (23 489.2) | 0 / CORRECT |
+| 6T 64×128 4:1 (split) | 10 336.6 (10 489.8) | 0 / CORRECT |
+| 6T 64×128 8:1 (split) | 10 805.9 (10 985.1) | 0 / CORRECT |
+| 10T 64×36 | 10 282.5 | 0 / CORRECT |
+| 10T 64×128 4:1 (split) | 27 767.2 (27 848.5) | 0 / CORRECT |
+| 10T 64×128 8:1 (split) | 29 011.5 (29 011.5) | 0 / CORRECT |
+| 10T 128×256 (split) | 84 162.8 (84 542.6) | 0 / CORRECT |
+
+Two shapes needed a fix:
+
+- **6T 128×128**: every generic 37.0 µm candidate left a `clk_buf` same-net
+  gap at an M9 terminal. A recorded frame (38.5 µm, `_6T_FRAMES`) routes.
+- **6T 64×128 4:1**: the first generic candidate raised "VSS: m6 notch at a
+  bank conductor crowds foreign metal" (`time_control._bridge_owned`), which
+  stopped the frame search. That notch is now a `RoutingError`, so
+  `generate()` tries the next candidate (pad 9.0 µm, gap 0.3 µm), which
+  routes. The rebuild is XOR 0 against a fixed-frame build of the same
+  candidate.
+
+### 7.3 The 32×32 items (decision 30)
+
+- **10T 32×32 8:1** (Metal9.2): the controller's M7–M10 repair now cuts
+  same-net corner-to-corner notches (`time_control._cut_corner_notches`): a
+  square, sized to the spacing rule and snapped to the grid, removed from
+  one corner, accepted only if the polygon count stays, width and spacing
+  errors do not grow and the notch count falls. The macro (7 437.1 µm²) is
+  DRC 0 / LVS CORRECT; against the round-8 build it differs by one
+  137.5 nm M9 square. Full gate at 7.00 / 4.65 ns: 23/23, strict 23/23.
+- **6T 32×32 8:1** (router non-convergence on the generic 28.1 µm frame):
+  a recorded frame (`compact_center._6T_FRAMES`, pad 4.8 µm, extra 7.0 µm,
+  30.1 µm) routes with 109 rip-ups: 3 376.2 µm², DRC 0 / LVS CORRECT, and
+  `generate()` reproduces it (XOR 0). Full gate at the 2:1 class clock
+  6.45 / 4.15 ns: 23/23; strict 20/23. SS hold, masked and stopped fail only
+  the strict level of the idle `recovered` checks (2–3 of 14 217–26 342
+  checks; `recovered` rises at 6.365 ns against the 6.45 ns period, 4:1:
+  6.027 ns).
+- **10T 32×32 2:1 class clock**: the recorded-frame feed macro
+  (`r8/dens/f10T_32x32_e6200`) passes the full gate at the class clock
+  6.50 / 4.30 ns: 19/19, strict 19/19; SS reads recover at 6.37–6.38 ns. The
+  16/19 of 4.1 and the ideal-supply failure of 2.11 were on the generic
+  35.6 µm frame before the feed (`recovered` 6.72–6.73 ns). No circuit
+  change. The 4:1 macro recovers at 6.51 ns and stays at 7.00 ns.
+- **T4 at 32×32: not fixed.** The generic 24.7 µm frame was stopped at 303
+  rip-ups; on fixed frames, pad 4.6 µm / gap 2.2 µm / extra 4.0 µm overflows
+  the cell band, and extra 2.0 µm with gap 2.2 or 3.3 µm stopped at the
+  2.5 h limit (525 and 480 rip-ups). The rip-ups spread over the dummy
+  decode nets (`Xdec_track_path/*`, `dec_launch` against `A_dff0`); no
+  two-net deadlock. T4 stays opt-in and is not adopted (decision 29).
+
+### 7.4 Clocks
+
+Every FakeRAM block binds the SHA-256 of `fakeram_sizing_lookup.json`, so
+the lookup edit made all six published clocks refuse.
+`dev/v232r9/fakeram_rebind.py` regenerated each anchor's source deck on the
+final tree, required it byte-identical (tree roots aside) to the recorded
+one and every other baseline key unchanged, and moved the blocks to the new
+hash with a `rebound` record. All eight anchors (below) regenerate
+identically. Published now (8 exact entries, `docs/data/FAKERAM_CLOCKS_V2_3_2.json`;
+the round-8 entries are unchanged):
+
+| Cell, ratio | Shape | Clock / read deadline (ns) | Macro (`outputs/v232/…`) | Cases (strict) |
+| --- | --- | --- | --- | --- |
+| 10T 2:1 | 32×32 | **6.50 / 4.30** (was 7.00 / 4.65) | `r8/dens/f10T_32x32_e6200` | 19/19 (19) |
+| 6T 8:1 | 32×32 | 6.45 / 4.15 (new) | `r9/s32/f6T_32x32_m8_p4800_g0_e7000` | 23/23 (20) |
+| 10T 8:1 | 32×32 | 7.00 / 4.65 (new) | `r9/s32/mac_10T_32x32_m8` | 23/23 (23) |
+
+The 10T 2:1 entry's 7.00 ns receipt (round 8, `r8/clk/c_10T_32x32_m2`,
+19/19) is superseded and no longer in the tracked receipts; the run stays
+under `outputs`. Every entry resolves through the compiler
+(`fakeram_check.py`, `r9/clk/check.out`); other shapes still need
+`--period`. The clocks still apply only to `--no-w-rc` decks.
+
+### 7.5 Checks on the final tree
+
+- **Identity.** 32-row and CLI decks byte-identical to the round's start;
+  larger decks differ only in the setup chain (7.2, `gate/ident_final.out`).
+- **GDS XOR.** 16 macros rebuilt from the final tree (`XRAM-snap-r9g`) from
+  their recorded source decks are XOR 0 against the builds behind the
+  evidence: the 8 published 32-row clocks, 6T 32×256 4:1, and the
+  two-stage 6T 64×32, 128×32 (recorded frame), 256×32, 512×32, 128×128
+  (recorded frame) and 10T 64×32, 128×32 (`gate/xor_final.out`).
+- **Unit tests** (local suite, final tree with the clocks): 508 tests,
+  35 failures and 2 569 errors. The failing IDs under `tests/` are the same
+  2 570 as round 8. The run also collected the local `dev/tests` (a link
+  into the OpenYield checkout, 14 tests); 10 of them fail on the local
+  qualification-manifest check, which round 8's tree fails the same way.
+
+### 7.6 Open items
+
+- **PRE release ordering (user decision).** The admission and PRE's release
+  race in parallel (7.2). Recorded frames keep the margin positive on the
+  verified shapes; a shape whose frame routes the admission nets long can
+  fail `recovery_state_low_PRE`. Gating PRE's release on `access_admit`
+  fixes the order by construction at the cost of new decks and a new clock
+  round.
+- **T4 at 32×32** does not route (7.3); T4 stays opt-in.
+- **10T PRE-off overrides** (16 / 12 / 16 stages at 32×32 / 64×32 / 64×64,
+  6f42b9e) were sized for the 1.5× reserve; under decision 29 they may
+  shrink. Not tried: it changes the published 10T decks.
+- **Clocks**: 8 exact shapes, `--no-w-rc` only; every other shape needs
+  `--period`. No two-stage macro of 64 rows or more has a published clock.
+- From round 8, still open: 6T 32×256 8:1 and 6T 64×256 8:1 do not build;
+  10T 32×64 8:1 fails the strict pass on its far half (6.5); calibration
+  stays opt-in (6.4).
+
+## 8. Tools (local, under `dev/v232/`)
 
 `source.py` (source deck; `--mux-ratio=N`), `postlayout_run.py` and
 `pl_queue.sh` (post-layout cases, sequential queue), `pl_table.py`
@@ -974,3 +1249,19 @@ Round 8 (`dev/v232r8/`):
   blocks), `fakeram_check.py` (resolve them through the compiler),
   `fakeram_evidence.py` (the tracked receipts).
 - T4: `t4_compare.py` (chain against T4 per corner, from `decoder_reserve.json`).
+
+Round 9 (`dev/v232r9/`):
+
+- Edges: `guard_edges.py` (guard, setup and `wl_en` edges per access),
+  `admit_pre.py` (PRE release against the admission), `race_edges.py`
+  (admission and PRE edges after the phase), `edges.py` (crossings per
+  clock cycle), `net_coupling.py` (a net's ground and coupling capacitance in
+  the extracted macro).
+- Tables: `v2_table.py` (per corner), `v2_summary.py` (per macro).
+- Flow: `pipeline.sh` (source, build, verify, five corners, post-processing),
+  `build_verify.sh` (build plus Calibre), `wait_any.sh`.
+- Clocks: `fakeram_rebind.py` (moves the blocks to a new lookup hash when
+  every anchor deck regenerates byte-identical).
+- `dev/v232/decoder_reserve.py` now skips a `wl_en` bump that falls back
+  below 0.1 VDD, and reports the bump and the highest physical wordline
+  before the enable (7.2).
