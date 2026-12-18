@@ -1223,6 +1223,20 @@ _10T_SHAPE_FRAMES = {
 _10T_UNSPLIT_FRAMES = {
     (32, 32): ((500., 0., 6200.),),
 }
+# V2.3.2 round 9: routed 6T frames, (rows, cols, ratio) -> (pad, gap, extra), tried before the
+# generic search by controllers without a characterized frame (time_control._AREA_FRAMES).
+# - 32x32 8:1 did not converge on the generic 28.1 um frame (633 rip-ups in 3.5 h, round 8);
+#   30.1 um routes in 109 (outputs/v232/r9/s32).
+# - 128x32 with the two-stage setup chain: the generic 27.7 um frame routed access_admit_bar
+#   (10.8 fF) beside two row-address trunks, so PRE was released before the admission in some
+#   cycles; this frame gives it 2.6 fF (outputs/v232/r9/v2).
+# - 128x128 (split) with the two-stage chain: every generic 37.0 um candidate left a clk_buf
+#   same-net gap; 38.5 um routes (outputs/v232/r9/v2).
+_6T_FRAMES = {
+    (32, 32, 8): ((4800., 0., 7000.),),
+    (128, 32, 2): ((3100., 400., 0.),),
+    (128, 128, 2): ((2000., 0., 0.),),
+}
 
 
 def _source_area_frame(component: Component, rows: int, cols: int, ten: bool,
@@ -1278,9 +1292,11 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
     recorded = (_10T_SHAPE_FRAMES.get((source.rows, source.cols), ())
                 if ten and split and 'pre_far_left' not in tc.ports else
                 _10T_UNSPLIT_FRAMES.get((source.rows, source.cols), ())
-                if ten and not split and not dummy_pad and column_mux(source.instances) == 2 else ())
+                if ten and not split and not dummy_pad and column_mux(source.instances) == 2 else
+                _6T_FRAMES.get((source.rows, source.cols, column_mux(source.instances)), ())
+                if not ten and not dummy_pad and 'pre_far_left' not in tc.ports else ())
     for pad, gap, extra in recorded:
-        # A changed 10T controller first tries the routed frames recorded for
+        # A changed 10T (or recorded 6T) controller first tries the routed frames recorded for
         # its shape; the generic frame search remains the fallback.
         shutil.rmtree(bank_dir)
         build_bank(deck, bank_dir, core_x=bm['array_origin_nm'][0]+pad+extra if extra else None,
@@ -1292,7 +1308,7 @@ def generate(deck: Union[str, Path], output: Union[str, Path]) -> dict:
             # overflows its cell band; any other error is raised.
             if isinstance(error, ValueError) and not _band_full(error):
                 raise
-            print(f'MACRO recorded 10T frame pad {pad:.0f} gap {gap:.0f} extra {extra:.0f} did not route ({error}); '
+            print(f'MACRO recorded frame pad {pad:.0f} gap {gap:.0f} extra {extra:.0f} did not route ({error}); '
                   'generic frame search', flush=True)
         shutil.rmtree(bank_dir)
         build_bank(deck, bank_dir, controller_channel=True)
