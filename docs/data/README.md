@@ -1,7 +1,7 @@
 # Characterisation and diagnostic data
 
 The [V2.3.2 FakeRAM clock receipts](FAKERAM_CLOCKS_V2_3_2.json) back the exact
-clocks in section 6.5 of the [tracking-control record](../design/timing/TRACKING_CONTROL_V2_3_2.md).
+clocks in sections 6.5 and 7.4 of the [tracking-control record](../design/timing/TRACKING_CONTROL_V2_3_2.md).
 For each published macro they record the physical hashes, DRC/LVS and area,
 and every gate case with its corner, verdict, checks and model, deck and
 scorer hashes.
