@@ -15,7 +15,10 @@ wordlines (one line per band boundary serves both rows that face it);
 every WL leaves its driver on its own M4 line at its row's y.
 Trunks are M5 in each level's left region, where no wordline runs, and each
 level reserves only the slots it uses. A predecode slice spreads its chains
-over up to four bands of its span. An optional left pad keeps the supply
+over up to four bands of its span. From 256 rows the root slice has no column
+of its own: it sits in bands 4-7 of the level-1 column, which level 1 leaves
+free, and adds only its three address trunks there (V2.3.2 round 10; shorter
+decoders keep their recorded geometry). An optional left pad keeps the supply
 spines, rails and wells at the left edge and shifts every gate and trunk
 right, widening the empty lower gate rows that host controller cells.
 """
@@ -35,6 +38,8 @@ CELL_M2 = (220., 1055.)    # M2 extent of every decoder gate, from its own rail 
 LINE0 = CELL_M2[1] + 105.  # first bus line, 70 nm clear of row A's M2
 LINE = 140.
 SLOT = 300.                # trunk pitch
+ROOT_FOLD_ROWS = 256       # from here the root slice shares the level-1 column
+ROOT_BAND = 4              # its first band there: level-1 slices fill bands 0-3 of each 8-band span
 # Bottom to top; the last line keeps 70 nm to row B's M2 (BAND - 1055).
 LINES = ('C0', 'C2', 'T0', 'EN', 'T1', 'C1', 'T2')
 JOGS = ((630., 350.), (BAND - 630., BAND - 350.))  # predecode output M4 jogs of rows A and B
@@ -168,11 +173,13 @@ def make_decoder(layout: pya.Layout, source: FullSource, specs: dict[str, Compon
     levels = 1 + max(tier(r)[0] for r in every_root)
     span_rows = lambda level: 8 * 8 ** (levels - 1 - level)
 
+    fold = levels >= 3 and rows >= ROOT_FOLD_ROWS
+
     def placement(root):
         level, index = tier(root)
         start = span_rows(level) * index
         end = min(start + span_rows(level), rows)
-        return start // 8, min(8, (end - start) // 8)
+        return (ROOT_BAND if fold and level == 0 else start // 8), min(8, (end - start) // 8)
 
     def en_of(root):
         return every[root + '/XAND_EN0/XPNAND3'][1]['B']
@@ -214,27 +221,44 @@ def make_decoder(layout: pya.Layout, source: FullSource, specs: dict[str, Compon
             chain += dr
         return chain
 
-    region = {}
-    x = 300. + pad
-    for level in sorted(cols):
+    def gates(level, inv_x):
+        """Inverter widths and chain geometry of a level whose inverters start at inv_x."""
         sample = next(r for r in every_root if tier(r)[0] == level)
-        slots = ['T0', 'T1', 'T2'] + (['TIE_VDD'] if ties[level] else [])
-        if multi[level]:
-            slots += ['C0', 'C1', 'C2']
-        slots += [f'E{k}' for k in sorted(enables[level])]
-        if level == final_level:
-            slots += ['WLEN']         # last: its riser keeps clear of the address trunks' jogs
-        slot_x = {s: x + 150 + SLOT * i for i, s in enumerate(slots)}
-        inv_x = x + SLOT * len(slots)          # 150 nm past the last trunk
         inv = [view_of(sample + f'/XINV_A{i}') for i in (1, 2, 3)]
         if inv[0] is not inv[1]:
             raise ValueError('Stacked input inverters 1 and 2 must be identical gates')
         inv_w = [v.width_nm for v in inv]
         chain_x = inv_x + inv_w[0] + inv_w[2]  # chains abut the inverters
         chain_w = sum(view_of(p).width_nm for p in chain_paths(sample, 0))
-        right = chain_x + cols[level] * chain_w
-        region[level] = dict(left=x, slots=slot_x, inv_x=inv_x, inv_w=inv_w, chain_x=chain_x,
-                             chain_w=chain_w, right=right)
+        return dict(inv_x=inv_x, inv_w=inv_w, chain_x=chain_x, chain_w=chain_w,
+                    right=chain_x + cols[level] * chain_w)
+
+    if fold and (cols[0] != 1 or not multi[0] or not multi[1] or ties[1]):
+        raise ValueError('The folded root slice needs one chain column and level-1 complement trunks')
+    region = {}
+    x = 300. + pad
+    for level in sorted(cols):
+        if fold and level == 0:
+            continue
+        slots = ['T0', 'T1', 'T2'] + (['TIE_VDD'] if ties[level] else [])
+        if multi[level]:
+            slots += ['C0', 'C1', 'C2']
+        slots += [f'E{k}' for k in sorted(enables[level])]
+        if fold and level == 1:
+            slots += ['R0', 'R1', 'R2']   # the root's address trunks reach the bottom edge past level 1's
+        if level == final_level:
+            slots += ['WLEN']         # last: its riser keeps clear of the address trunks' jogs
+        slot_x = {s: x + 150 + SLOT * i for i, s in enumerate(slots)}
+        region[level] = dict(left=x, slots=slot_x, **gates(level, x + SLOT * len(slots)))  # 150 nm past the last trunk
+        right = region[level]['right']
+        if fold and level == 1:
+            # In bands 4-7 the level-1 slots carry M5 only: the root's complement trunks share
+            # level 1's (those end in band 3 and resume in band 8), and its tied enable drops
+            # on M3 at a level-1 address slot.
+            shared = dict(T0=slot_x['R0'], T1=slot_x['R1'], T2=slot_x['R2'], TIE_VDD=slot_x['T0'],
+                          **{c: slot_x[c] for c in ('C0', 'C1', 'C2')})
+            region[0] = dict(left=x, slots=shared, **gates(0, region[1]['inv_x']))
+            right = max(right, region[0]['right'])
         x = right + 100
     width = x + 50                             # WL pins 185 nm past the last driver output
     pins, wordlines = {}, []
