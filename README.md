@@ -37,7 +37,8 @@ clocks cover the nine measured 32–128-row, 32–128-column 10T shapes; other
 original controller and timing.
 
 The supported class-based timing envelope is 512 rows
-by 256 columns. Complete macros of 47 sizes per controller pass DRC/LVS and
+by 256 columns, and at least 32 columns (V2.3.2: a narrower PRE line lets the
+precharge-off guard lead the decoder; narrower decks are explicitly timed diagnostics). Complete macros of 47 sizes per controller pass DRC/LVS and
 extraction. The post-layout screens use nominal devices at finite corners and
 do not establish yield qualification. Earlier incomplete release campaigns
 retain their [recorded scope](docs/validation/V2_2_5_SIMULATION_SUMMARY.md).

@@ -70,7 +70,7 @@ The script reads YAML in memory and writes `deck.sp` and `summary.json` under `o
 | [`sizing/fakeram_sizing_lookup.json`](sizing/fakeram_sizing_lookup.json) | Critical driver size classes and controller stage counts |
 | [`sizing/layout_timing_lookup.json`](sizing/layout_timing_lookup.json) | Array clock classes and supported envelope |
 
-YAML widths and lengths are in **metres**. The supported array envelope is at most 512 rows and 256 columns. An unseen size inside it rounds up to the next row and column class. A changed cell candidate or PVT point must retain the baseline driver and clock resolution; changed physical RC or periphery requires fresh evidence. See [sizing and timing](sizing/README.md).
+YAML widths and lengths are in **metres**. The supported array envelope is at most 512 rows and 256 columns, and at least 32 columns. An unseen size inside it rounds up to the next row and column class. A changed cell candidate or PVT point must retain the baseline driver and clock resolution; changed physical RC or periphery requires fresh evidence. See [sizing and timing](sizing/README.md).
 
 The signal wiring is always distributed. `interconnect.mode: per_net` is the
 canonical setting; `distributed` is a legacy spelling and `star` is rejected.

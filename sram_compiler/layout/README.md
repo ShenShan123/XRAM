@@ -102,7 +102,7 @@ Output directories must be new. Generation requires KLayout; verification
 requires installed Calibre and an external FreePDK45 kit at `PDK_DIR`.
 Banks accept 8–512 rows in multiples of eight and 4–512 columns in multiples
 of four (of 2N at N:1). Controller integration requires at least 16 rows. Automatic timing
-retains the 512×256 envelope; 512×512 needs an explicit diagnostic period.
+retains the 512×256 envelope with at least 32 columns; 512×512 and narrower banks need an explicit diagnostic period.
 
 Each half has its own 2250 nm column-pair periphery below it: three-row
 write and read/mux/sense cells, followed by one-row mirrored precharge.
@@ -119,7 +119,8 @@ start from a wider minimum frame. The built shapes, and those that do not route
 yet, are in the [tracking-control record](../../docs/design/timing/TRACKING_CONTROL_V2_3_2.md)
 (section 6.1). An opt-in `tracking_decode` (T4) source on an unsplit bank
 draws its dummy decode trunks as M5 hairpins in the decoder's left pad; only
-the 6T 512×32 macro is verified, and split banks raise (section 6.2).
+the 6T 512×32 and 32×32 macros are verified, and split banks raise (sections
+6.2 and 8.5).
 
 `--with-controller` includes those circuits and one data register per
 physical column. TIME_CONTROL sits below the decoder, aligned with the
@@ -133,7 +134,8 @@ trunks reach top/bottom on M6, with extra supply pins from the grid (below). See
 [macro-density record](../../docs/design/layout/MACRO_DENSITY_V2_2_8.md).
 
 Compact decoder leaves abut like implants; wide WL NAND drivers use fewer,
-wider fingers at unchanged total W/L. Minimum decoder-to-array well clearance
+wider fingers at unchanged total W/L. From 256 rows the root predecode slice
+shares the level-1 predecode column (4.12 µm narrower decoder). Minimum decoder-to-array well clearance
 is 225 nm. The controller fit search uses the 100 nm routing grid, reserves
 500 nm for escapes and keeps a 20.6 µm minimum frame (24.5 µm for the
 overlapped-recovery controller, whose ~215 band cells at 16–32 rows did not

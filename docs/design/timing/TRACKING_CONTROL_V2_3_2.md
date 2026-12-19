@@ -4,7 +4,7 @@ Compacted 2026-12-05 (section and decision numbers kept); the full text, with
 the routing, frame-bisect and calibration detail, is at
 `git show 6d29ec5:docs/design/timing/TRACKING_CONTROL_V2_3_2.md`.
 
-**Status (2026-12-18)**
+**Status (2026-12-19)**
 
 - Floorplan (2.1, decision 13): arrays with 64 ≤ rows ≤ cols split their
   columns around a centre decoder; every other array keeps one column span
@@ -42,6 +42,15 @@ the routing, frame-bisect and calibration detail, is at
   build and publish clocks, and the 10T 32×32 2:1 clock is 6.50 ns. T4 at
   32×32 still does not route. PRE's release and the admission race in
   parallel; the recorded frames keep the order on the verified shapes (7.6).
+- Round 10 (8, decisions 32–36): the envelope starts at 32 columns. The
+  256×32 and 512×32 classes run on 2 / 2 / 6 / 4 wordline-off, enable-off,
+  read- and write-completion stages instead of 22 / 22 / 12 / 30 (10T: 256×32
+  only), verified post-layout at five corners on 6T 256×32, 512×32 and 10T
+  256×32. From 256 rows the decoder folds its root predecode slice: 6T
+  256×32 is 10.1 % smaller, 6T 512×32 7.6 %. T4 routes at 6T 32×32 and
+  stays opt-in. The 256-column chain trim is rejected as tested, and the
+  logic that only a change of every deck can remove is a proposal (8.6).
+  PRE's release still races the admission (decision 33, 8.8).
 - Split shapes keep their decks and layouts except where K changed and, from
   round 9, the setup chain of shapes with 64 rows or more. Shapes without a
   published clock need `--period` (6.5, 7.4).
@@ -513,6 +522,16 @@ margin within 5 %). Decision 17 therefore needs no extra 512-row stages.
 30. (2026-12-18) Fix the 32×32 items: the two 32×32 8:1 macros that did not
     build, T4 at 32×32 and the 10T 32×32 class clock (7.3).
 31. (2026-12-18) When the round is done, merge into `main`, commit and push.
+32. (2026-12-18) Narrow arrays are accepted as they are: the minimum is 32
+    columns (8.1).
+33. (2026-12-18) The PRE release / admission race is accepted and stays in
+    the docs. PRE is not gated on `access_admit`: that changes every deck,
+    the published ones included (8.6, 8.8).
+34. (2026-12-18) T4 stays opt-in; fix its 32×32 routing (8.5).
+35. (2026-12-18) Rerun the 6T 256×32 FS hot corner and debug the hang (8.2).
+36. (2026-12-18) Priorities: first simpler control logic and guards, then a
+    more compact layout for 6T and 10T, larger arrays first; then merge into
+    `main` and push (8.3, 8.4).
 
 ## 4. Post-layout evidence (Calibre R+C+CC, FineSim, unchanged scorer)
 
@@ -1275,7 +1294,318 @@ decision-29 rule. The clocks still apply only to `--no-w-rc` decks.
   10T 32×64 8:1 fails the strict pass on its far half (6.5); calibration
   stays opt-in (6.4).
 
-## 8. Tools (local, under `dev/v232/`)
+## 8. Round 10 (2026-12-19, decisions 32–36)
+
+Decisions 32–35 close four open items of 7.6; decision 36 sets the round's
+priorities: first simpler control logic and guards, then a more compact
+layout for 6T and 10T, larger arrays first.
+
+| Item | Result | Section |
+| --- | --- | --- |
+| Column floor (decision 32) | the envelope starts at 32 columns | 8.1 |
+| 6T 256×32 FS hot corner (decision 35) | FineSim waits on a host lookup with no timeout; local runner fixed; rerun matches round 9 | 8.2 |
+| Guards (decision 36) | 256×32 and 512×32 classes: 20 + 20 + 6 + 26 chain stages removed (10T: 256×32 only); 256-column trim rejected; logic that needs every deck to change is a proposal | 8.3, 8.6 |
+| Layout (decision 36) | decoder root slice folded from 256 rows; a recorded 10T 256×32 frame; the router rejects a Metal6.5 spacing error | 8.4 |
+| T4 at 32×32 (decision 34) | builds, DRC/LVS clean, two corners pass; still opt-in | 8.5 |
+| PRE release ordering (decision 33) | accepted; stays an open item | 8.8 |
+
+### 8.1 Column floor (decision 32)
+
+`supported_envelope.min_cols = 32` in `layout_timing_lookup.json`. A
+lookup-timed deck narrower than 32 columns now refuses ("outside the
+supported array envelope: 32 columns and wider"). A deck with an explicit
+`--period` still builds below the floor, as the 512×512 diagnostic does
+above the envelope. Two consequences:
+
+- The V2.3.0 exact clock of 6T 16×4 (5.40 ns) no longer resolves; its anchor
+  stays in the table as a record.
+- Every README command already passes `--period`, so none changes.
+
+### 8.2 The FS hot corner hang (decision 35)
+
+Root cause: at DC initialisation FineSim V-2023.12-SP1 runs the system
+command `host -W 2 <own interface address>` and reads its pipe with no
+timeout. BIND `host` 9.11 can deadlock while it shuts down (main thread in
+`sigsuspend`, no signal pending); FineSim then waits for ever at 0 % CPU
+(`outputs/v232/r10/fshang/host_stuck_evidence.txt`). The array, the corner
+and the deck play no part.
+
+Fix, in the local runner only (`dev/large_postlayout/campaign.py`; the
+committed code stays simulator-neutral):
+
+- a `host` wrapper first on `PATH` that ends the lookup after 5 s;
+- a watchdog that stops a simulator whose process tree gains no CPU time for
+  30 min (`OY_STALL_SECONDS`).
+
+Rerun of 6T 256×32 at FS 125 °C on the round-9 macro
+(`r10/fshang/pl_6T_256x32_fsh3`): 0.73 h, scorer and strict pass, 35 642
+checks, every margin equal to round 9's rerun. The wrapper handled eight
+lookups in that run.
+
+### 8.3 Guard chains (decision 36)
+
+**What a chain buys.** Every guard is a far-end observer, a delay chain and
+a NOR. The observer switches near 0.5 VDD, so the far-end observation alone
+leaves the line's tail uncovered: the chain's delay is the release margin.
+Measured on the round-9 macros (`dev/v232r10/chain_delays.py`,
+`order_margins.py`): about 75 ps of fixed delay plus, per stage at 256 and
+512 rows × 32 columns,
+
+| Corner | FF −40 °C | SF −40 °C | FF 125 °C | FS 125 °C | SS 125 °C |
+| --- | --- | --- | --- | --- | --- |
+| Delay per stage (ps) | 10.8 | 13.4 | 22.3 | 32.8 | 36.4 |
+
+**Row-inflated counts.** From 256 rows the lookup held 22 wordline-off, 22
+enable-off, 12 read-completion and 30 write-completion stages, against 8 / 8
+/ 8 / 4 at 128 rows and 2 / 2 / 6 / 4 at 32 rows. No measurement backed the
+jump: at 6T 512×32, FF −40 °C, the margins behind these chains ran from
+129 ps (read completion) to 634 ps (write completion). The restore chain (16 stages) is decision 17 and stays.
+
+**Rule**, fixed before any run (`r10/t1/predictions.md`): scorer and strict
+pass at five corners, decision 15 held on every access, and the V2.3.0
+guard-trim floors (`GUARD_TRIM_V2_3_0.md`) at the worst corner: ordering
+slacks (ISO before enable, write drive before the wordline, enables off
+before PRE, driver release after the wordline) ≥ 100 ps, margins that carry
+the 1.5× reserve (read and write completion) ≥ 40 ps.
+
+**Screening** (round-9 layout, no fold; `r10/t1`). Variant B takes the
+32-row counts 2 / 2 / 6 / 4; variant A the 128-row counts. The margins were
+predicted from the removed stages × the per-stage delay; 6T 512×32,
+FF −40 °C, predicted → measured for B: enables off before PRE 202 → 193 ps,
+driver release after the wordline 165 → 152, write completion 353 → 357,
+read completion 64 → 69. Both variants meet the rule on both shapes (512×32
+at the two −40 °C corners only), so B is adopted.
+
+**Adopted** (`fakeram_sizing_lookup.json`, classes 256×32 and 512×32):
+wordline-off 22 → 2, enable-off 22 → 2, read completion 12 → 6, write
+completion 30 → 4. The 6T TIME_CONTROL drops from 2 224 to 1 504 transistors
+at 256×32 and from 2 254 to 1 534 at 512×32 (−32 %). 10T inherits the 256×32
+class and keeps the old counts on the 512×32 class (below). The classes
+256×64, 256×128, 512×64 and 512×128 keep the old counts: no macro of theirs
+was simulated.
+
+**Confirmation** on the final layout (folded decoder, 8.4; snapshot
+`XRAM-snap-r10g`, `r10/final`), nominal devices, calibrated RC not applied,
+`w_rc` False. 6T runs at its class clock; 10T has no measured clock from
+256 rows, so its clocks are explicit diagnostics (6T + 8 %).
+
+| Macro (clock / deadline, ns) | Corner | Scorer / strict | ISO before enable | Write drive before WL | Enables off before PRE | Driver release after WL | Read / write completion | Decision 15: held, 1.0× margin | PRE after admission |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 6T 256×32 (11.15 / 7.85) | FF −40 °C | pass / pass | 150 | 271 | 216 | 174 | 73 / 308 | 9/9, 165 | +122 |
+|  | SF −40 °C | pass / pass | 198 | 356 | 282 | 233 | 89 / 382 | 9/9, 168 | +123 |
+|  | FF 125 °C | pass / pass | 344 | 595 | 404 | 387 | 140 / 620 | 9/9, 325 | +181 |
+|  | FS 125 °C | pass / pass | 487 | 837 | 571 | 571 | 178 / 849 | 9/9, 463 | +216 |
+|  | SS 125 °C | pass / pass | 570 | 992 | 658 | 661 | 211 / 975 | 9/9, 482 | +230 |
+| 6T 512×32 (14.70 / 11.15) | FF −40 °C | pass / pass | 142 | 299 | 210 | 199 | 75 / 360 | 9/9, 145 | +123 |
+|  | SF −40 °C | pass / pass | 188 | 382 | 293 | 284 | 92 / 438 | 9/9, 142 | +125 |
+|  | FF 125 °C | pass / pass | 322 | 604 | 443 | 502 | 153 / 670 | 9/9, 359 | +178 |
+|  | FS 125 °C | pass / pass | 453 | 839 | 643 | 751 | 204 / 920 | 9/9, 531 | +214 |
+|  | SS 125 °C | pass / pass | 535 | 996 | 752 | 887 | 231 / 1045 | 9/9, 540 | +228 |
+| 10T 256×32 (12.00 / 8.60 (diagnostic)) | FF −40 °C | pass / pass | 147 | 284 | 192 | 169 | 74 / 259 | 9/9, 147 | +122 |
+|  | SF −40 °C | pass / pass | 194 | 373 | 262 | 237 | 92 / 321 | 9/9, 147 | +124 |
+|  | FF 125 °C | pass / pass | 335 | 605 | 384 | 412 | 134 / 472 | 9/9, 316 | +184 |
+|  | FS 125 °C | pass / pass | 474 | 849 | 559 | 624 | 149 / 667 | 9/9, 449 | +221 |
+|  | SS 125 °C | pass / pass | 557 | 1010 | 647 | 731 | 177 / 773 | 9/9, 455 | +237 |
+| 10T 512×32 (16.00 / 12.30 (diagnostic)) | FF −40 °C | pass / pass | 138 | 318 | 114 | **81** | 74 / 246 | 9/9, 38 | +117 |
+|  | SF −40 °C | pass / pass | 184 | 406 | 185 | 146 | 93 / 311 | 9/9, 15 | +118 |
+
+Margins in ps; the floors are 100 ps for the four ordering columns and 40 ps
+for the completion columns (bold = below the floor). Scorer checks per case:
+35 642–61 290.
+
+- **6T 256×32, 6T 512×32 and 10T 256×32** meet the rule at all five corners.
+  The worst ordering slack is 142 ps and the worst completion margin 73 ps,
+  both at FF −40 °C. PRE releases 117 ps or more after the admission on every
+  macro (7.2).
+- **10T 512×32** (the two −40 °C corners only) passes the scorer and the
+  strict pass, but its driver release after the wordline is 81 ps at
+  FF −40 °C. The rule rejects it: 10T keeps 22 / 22 / 12 / 30 on the 512×32
+  class through `cell_overrides`, so its deck is the round-9 deck. Its
+  decision-15 margin is thin on this deck, +38 and +15 ps; the setup and
+  precharge-off chains behind that margin are the same in the round-9 deck
+  (8.8).
+- 6T 512×32 keeps a negative wordline-off-to-`s_en` reading at −40 °C (−40 ps
+  here, −34 ps in round 9); the scorer does not judge it.
+
+**256 columns: rejected as tested.** The classes 32×256, 64×256 and 128×256
+hold 44 precharge-off, isolation and write-drive stages, 22 wordline-off and
+enable-off and 30 write-completion stages; 256×256 already runs at 12 / 12 /
+12 with 12 write-completion stages. Variant C sets all of them to 12
+(`r10/t2`). 6T 32×256 (unsplit) with C passes the scorer at five corners and
+removes the old tree's strict failures at SF −40 °C (1 405 → 0). At
+FF −40 °C it trades them for new kinds on columns 164–255
+(`dev/v232r10/strict_kinds.py`):
+
+| 6T 32×256, FF −40 °C, strict failures | old counts | variant C |
+| --- | --- | --- |
+| Total | 1 530 | 585 |
+| Kinds | PRE exclusion, restore-once | PRE exclusion, isolation, isolate-before-enable, `s_en` more than once, sense hold |
+
+Twelve isolation stages do not cover the tail of a 256-column ISO line, and
+the code requires isolation ≤ precharge-off. C is not adopted. The 128×256
+simulations were stopped half-way to free the shared server, 64×256 was
+built and verified but not simulated. Open (8.8): keep precharge-off and
+isolation, trim only the write-drive, wordline-off, enable-off and
+write-completion chains.
+
+### 8.4 Layout (decision 36)
+
+**Decoder root fold** (`compact_decoder.py`, `ROOT_FOLD_ROWS = 256`). A
+three-level predecoder had one column per level. The root slice (level 0)
+needs only 4 of the 8 bands of the level-1 column, so from 256 rows it sits
+in bands 4–7 of that column and shares its trunk slots: the decoder narrows
+by 4.12 µm (29.30 → 25.18 µm at 256 rows, 30.50 → 26.38 µm at 512 rows) and
+the controller frame with it. Decoders below 256 rows are unchanged
+(KLayout layout diff of the 6T 64×32, 128×32, 128×128 and 10T 128×32
+decoders).
+
+**10T tall frame.** An unsplit 10T array took the generic 35.6 µm
+controller frame. 10T 256×32 routes on 26.9 µm, recorded in
+`_10T_UNSPLIT_FRAMES` (2:1 only; a frame that does not route falls back to
+the generic search). 10T 512×32 routes on 26.9 µm only with the trimmed
+chains (53 231.3 µm²), which 8.3 rejects; with its old counts the controller
+overflows that band, so it keeps the generic frame.
+
+**Area** (µm², DRC 0 / LVS CORRECT / extracted):
+
+| Macro | Round 9 | Round 10 | Change |
+| --- | --- | --- | --- |
+| 6T 256×32 | 10 500.8 | 9 439.2 | −10.1 % |
+| 6T 512×32 | 18 398.6 | 17 009.3 | −7.6 % |
+| 10T 256×32 | 30 323.0 (generic frame, this round) | 28 203.6 | −7.0 % |
+| 10T 512×32 | not built | 57 721.1 (generic frame) | — |
+
+6T 512×32 by step: chains 18 398.6 → 17 710.6 (variant A), fold → 17 188.8,
+variant B → 17 009.3. No round-9 10T macro of these shapes exists; the 10T
+256×32 baseline is this round's build on the generic frame, fold included.
+
+**Wide metal** (`time_control._bridge_owned`). A controller route that runs
+beside a bank conductor of its own net merges with it into metal wider than
+0.27 µm; Metal4.5–6.5 then ask 0.27 µm between two such edges of 0.9 µm or
+more. 6T 256×32 with variant A failed Calibre on one such pair (265 nm). The
+router now applies the rule as the deck states it and rejects the frame, so
+the search takes the next candidate. A first version (819c6ce) measured wide
+metal against any neighbour and rejected frames Calibre passes, 6T 32×32
+among them; the check was corrected before the merge. Verification:
+
+- the same rule on a GDS (`dev/v232r10/wide_space.py`) reports Calibre's one
+  marker on the failed macro and none on the rebuilt one;
+- the failed frame is rejected and the next candidate is DRC 0
+  (`r10/wide`);
+- the generic 10T 256×32 search routes its first candidate, DRC 0.
+
+**Build coverage.** The fold changes every decoder from 256 rows. Built on
+`XRAM-snap-r10g`, Calibre DRC and LVS without extraction (`r10/cov`):
+
+| Macro | DRC / LVS | Area (µm²) | Round 9 (µm²) |
+| --- | --- | --- | --- |
+| 6T 256×128 | 0 / CORRECT | 26 640.0 | not built |
+| 6T 256×256 (split, centre decoder) | 0 / CORRECT | 43 423.8 | not built |
+| 6T 512×128 | 0 / CORRECT | 46 839.5 | not built |
+| 6T 512×256 | 0 / CORRECT | 86 953.2 | not built |
+| 6T 512×32 4:1 | 0 / CORRECT | 17 970.9 | 19 028.1 (−5.6 %) |
+| 6T 512×32 8:1 | 0 / CORRECT | 19 703.4 | 20 480.4 (−3.8 %) |
+
+No frame was rejected in these builds. They are not extracted and not
+simulated; the two N:1 macros use the trimmed 512×32 class.
+
+### 8.5 T4 at 32×32 (decision 34)
+
+The 32×32 T4 controller did not route because of placement, not frame size
+(`r10/t4`). The dummy decode path sat in source order in the middle rows and
+wrapped at the row ends; its six hairpin-foot nets crossed the band (21–34 µm
+each) and each complement line spanned two rows. Net half-perimeter was 32 %
+above the flag-off controller in a frame 2 % larger, and the dummy nets were
+134 of 301 blocked nets in round 9's log.
+
+Fix (`time_control._place_centre`, `_band_space`; T4 controllers only):
+
+- the dummy path is placed last, in the top rows under its feet, one decoder
+  slice per row (through 256 rows; the verified 512-row T4 frame keeps the
+  source order);
+- a 32-row T4 controller uses the 130 nm cell spacing of the 16-row class.
+
+| 6T 32×32 2:1, T4 | Value |
+| --- | --- |
+| Routing | 87 rip-ups (round 9: not routed in 300–525) |
+| Calibre | DRC 0, LVS CORRECT, extracted |
+| Macro area | 2 749.8 µm² (flag off 2 597.8, +5.8 %) |
+| FF −40 °C first read, 6.45 / 4.15 ns | scorer and strict pass; decision 15 held 9 of 9; 1.0× margin 163 ps |
+| SS 125 °C mixed | scorer and strict pass; held 9 of 9; 1.0× margin 606 ps |
+
+Flag-off placement is unchanged (placement dump byte-identical; GDS XOR in
+8.7). T4 stays opt-in (decision 29). Not covered: 10T, 4:1 and 8:1, more
+corners, and T4 from 64 to 256 rows (a 6T 64×32 probe routes in 122 rip-ups
+and then fails the planned-route check on one Metal5 marker).
+
+### 8.6 Proposal: logic that can go (not implemented)
+
+Each item below changes every deck, the published 32-row ones included, so
+the eight published clocks would need a new post-layout round (19–23 cases
+each) and every macro a rebuild. Under decision 33's reasoning none is
+implemented; they are listed for a later decision.
+
+| Item | Evidence | Saving |
+| --- | --- | --- |
+| Gates nothing reads: `Xand2_gated_clk_bar`, `Xand2_gated_clk_buf`, `Xinv_clk_bar` and the request gates of the write-drive, isolation, read-completion, write-completion and restore guards | `dev/v232r10/tc_dead.py`: no gate and no port outside TIME_CONTROL reads their outputs | 44 transistors |
+| Setup chain (decision 29) without T4 | in all 40 round-9 cases `access_settled` rises ≥ 27 ps before `access_admit` and ≥ 262 ps before `access_request`: the AND3 input never decides | the chain and one gate input |
+| `write_drive_a`, the precharge-off-ready input | implied by its other inputs | NAND3 → NAND2 |
+| PRE released from `access_admit` | orders the race of 7.2 by construction; recorded frames would no longer be needed for it | no devices; removes the frame dependence |
+| `not access_speedup` branches and docstring | the constructor raises on that option | dead code only |
+
+Area items with the same cost (they move every macro): the left supply
+column (3.75 µm, 4.9 % of the 6T 512×32 width) and the right edge (3.22 µm,
+4.2 %).
+
+### 8.7 Checks on the final tree
+
+- **Identity** (`r10/gate/final_k.out`, final tree against
+  `XRAM-snap-r9g`). Byte-identical: 6T 16×4, 32×32, 64×132, 32×256, 128×128,
+  256×64, 256×256, 512×64, 10T 32×32, 64×36, 128×256, 512×32 and the three
+  CLI decks. 6T 256×32, 512×32 and 10T 256×32 differ (the trimmed chains)
+  and equal the decks the confirmation simulated.
+- **Clocks.** `fakeram_rebind.py` regenerated all eight anchors
+  byte-identical and moved the blocks to the new lookup hash; every published
+  clock resolves through the compiler (`gate/check_k.out`).
+- **GDS XOR** (`gate/xor_final.out`, `final_m.out`): 19 macros rebuilt from
+  their recorded source decks are XOR 0 against the verified builds: the 8
+  published 32-row clocks, 6T 32×256 4:1, 6T 64×32, 128×32, 128×128, 10T
+  64×32, 128×32, the four confirmation macros and the T4 32×32 macro. Run on
+  `XRAM-snap-r10j`; the final tree differs from it only in the 10T override
+  on the 512×32 class and the 10T 512×32 frame entry, and 10T 256×32 and
+  512×32 were rebuilt and compared again on the final tree.
+- **10T 512×32** with its final (round-9) deck: generic frame, DRC 0, LVS
+  CORRECT, extracted (`gate/mac_10T_512x32_k`). Not simulated on this layout.
+- **Unit tests** (local suite on `XRAM-snap-r10k`, `r10/unittest_r10k.log`):
+  508 tests, 35 failures, 2 569 errors; the failing IDs are the same as
+  round 9 (0 new, 0 gone).
+
+### 8.8 Open items
+
+- **PRE release ordering (decision 33): accepted.** The admission and PRE's
+  release race in parallel (7.2). A frame that routes the admission nets long
+  can fail `recovery_state_low_PRE`; `admit_pre.py` and the scorer check it on
+  every macro, and every new frame must be checked again. The by-construction
+  fix is in 8.6.
+- **Narrow arrays (decision 32): closed** by the 32-column floor (8.1).
+- **256-column guards** (8.3): variant C fails strict at FF −40 °C on 6T
+  32×256. Next: precharge-off and isolation kept at 44, the other chains
+  trimmed; 64×256 and 128×256 need their own runs, and 10T inherits these
+  classes.
+- **Unverified tall classes**: 256×64, 256×128, 512×64, 512×128 keep the old
+  chain counts; 4:1 and 8:1 macros of the trimmed classes were built (8.4)
+  but not simulated.
+- **10T from 256 rows** has no measured clock; this round's 10T runs use
+  diagnostic clocks (8.3). 10T 512×32: the trimmed chains miss the
+  driver-release floor (81 ps), and the decision-15 margin is +15 ps at
+  SF −40 °C under the two-stage setup chain, which the pinned deck shares.
+  The pinned deck itself has no post-layout run.
+- **T4**: opt-in; 32×32 2:1 6T only (8.5).
+- **Proposal** (8.6) waits for a decision.
+- From 7.6, unchanged: layout robustness of unbuilt shapes, the 10T PRE-off
+  overrides, clocks for 8 exact shapes only, and the round-8 items.
+
+## 9. Tools (local, under `dev/v232/`)
 
 `source.py` (source deck; `--mux-ratio=N`), `postlayout_run.py` and
 `pl_queue.sh` (post-layout cases, sequential queue), `pl_table.py`
@@ -1333,3 +1663,20 @@ Round 9 (`dev/v232r9/`):
 - `dev/v232/decoder_reserve.py` now skips a `wl_en` bump that falls back
   below 0.1 VDD, and reports the bump and the highest physical wordline
   before the enable (7.2).
+
+Round 10 (`dev/v232r10/`):
+
+- Controller content: `tc_inventory.py` (TIME_CONTROL instances, devices and
+  width from a deck), `tc_dead.py` (devices whose outputs nothing reads).
+- Chains: `chain_delays.py` (delay of every settle chain per access),
+  `order_margins.py` (release order at the far ends), `margins.py` (the
+  scorer margins of a campaign as a table), `strict_kinds.py` (all strict
+  failures of a case, by kind).
+- Layout: `decoder_only.py` (one decoder as a GDS), `drc_gds.sh` (Calibre
+  DRC of one cell), `wide_space.py` (Metal4.5–6.5 on a GDS), `snap.sh`
+  (tree snapshot).
+- T4: `t4_probe.py`, `t4_rows.py`, `t4_rips.py` (placement dump, row fill,
+  rip-up statistics), `t4_ref.py` / `t4_swap.py` (build with the old
+  placement or the old bridge check).
+- Runner: `dev/large_postlayout/campaign.py` puts `shim/host` first on
+  `PATH` and stops a simulator with no CPU progress (8.2).
