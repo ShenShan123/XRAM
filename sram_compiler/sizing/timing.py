@@ -316,8 +316,11 @@ def _validate_envelope(table):
     largest array the compiler is built for (512 rows by 256 columns).
     """
     envelope = table.get('supported_envelope')
-    if not isinstance(envelope, dict) or envelope.keys() != set(_BOUNDS.values()):
+    if not isinstance(envelope, dict) or envelope.keys() - {'min_cols'} != set(_BOUNDS.values()):
         raise ValueError('Timing lookup needs a supported_envelope with max_rows and max_cols')
+    floor = envelope.get('min_cols', 1)
+    if type(floor) is not int or not 0 < floor <= envelope['max_cols']:
+        raise ValueError('Supported envelope min_cols must be a positive integer up to max_cols')
     for group, bound in _BOUNDS.items():
         limit = envelope[bound]
         if type(limit) is not int or limit <= 0:
@@ -341,7 +344,7 @@ def _budget_ladders(table, cell_type, mux):
 
 
 def require_envelope(rows, cols, table=None, *, fixed_diagnostic: bool = False):
-    """Allow explicitly timed physical diagnostics through 512x512."""
+    """Allow explicitly timed physical diagnostics through 512x512 and below min_cols."""
     if fixed_diagnostic and rows <= 512 and cols <= 512:
         return
     envelope = (load_timing_lookup() if table is None else table)['supported_envelope']
@@ -349,6 +352,11 @@ def require_envelope(rows, cols, table=None, *, fixed_diagnostic: bool = False):
         raise ValueError(
             f"{rows}x{cols} is outside the supported array envelope "
             f"of {envelope['max_rows']} rows by {envelope['max_cols']} columns")
+    # V2.3.2 decision 32: below min_cols the PRE line is too short for the precharge-off guard to
+    # cover the decoder (it leads the last decoder output by 14-40 ps post-layout).
+    if cols < envelope.get('min_cols', 1):
+        raise ValueError(f"{rows}x{cols} is outside the supported array envelope: "
+                         f"{envelope['min_cols']} columns and wider")
 
 
 def _half_period_ps(ladders: dict, rows: int, cols: int,
