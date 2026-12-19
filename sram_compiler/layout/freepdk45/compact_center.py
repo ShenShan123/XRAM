@@ -1220,8 +1220,13 @@ _10T_SHAPE_FRAMES = {
 # The generic search widens every 10T frame to 35.6 um (+13.2 % at 32x32);
 # 32x32 routes DRC/LVS-clean at 26.9 um (5 799.7 um2, -7.8 %); 25.1 um left
 # one Metal6.5 error in the controller routing (outputs/v232/r8/dens).
+# V2.3.2 round 10: the tall 10T arrays route on the same 26.9 um frame; the generic 35.6 um
+# frame costs 7 % at 256x32 (30 323 -> 28 203.6 um2) and 512x32 (57 273.7 -> 53 231.3 um2)
+# (outputs/v232/r10/t10).
 _10T_UNSPLIT_FRAMES = {
     (32, 32): ((500., 0., 6200.),),
+    (256, 32): ((2000., 2300., 1700.),),
+    (512, 32): ((2000., 4300., 500.),),
 }
 # V2.3.2 round 9: routed 6T frames, (rows, cols, ratio) -> (pad, gap, extra), tried before the
 # generic search by controllers without a characterized frame (time_control._AREA_FRAMES).
