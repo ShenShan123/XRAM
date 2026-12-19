@@ -447,6 +447,9 @@ def _band_space(sources: dict) -> float:
     (four address bits) need OVERLAP_SMALL_CELL_SPACE."""
     address_bits=sum(path.startswith('Xdff_buf_addr/') and cell.name=='DFF' for path,cell in sources.items())
     if 'Xrecovered_set' in sources and address_bits<=4: return OVERLAP_SMALL_CELL_SPACE
+    # V2.3.2 round 10: a 32-row T4 controller (dummy decode path) keeps it too. At 80 nm its
+    # frame needed 212 rip-ups; at 130 nm it routes in 87 and is DRC clean (outputs/v232/r10/t4).
+    if 'Xrecovered_set' in sources and 'Xdec_track_reg' in sources and address_bits<=5: return OVERLAP_SMALL_CELL_SPACE
     return OVERLAP_CELL_SPACE if 'Xrecovered_set' in sources and address_bits<=8 else 30.
 
 
@@ -514,8 +517,29 @@ def _place_centre(layout,inventory,sources,width,band_span,lanes,x0,local_logic:
         return any(m[k] in FAR_PORTS for _,m in entries[path] for k in m if k not in ('VDD','VSS','Z'))
     tracking=any(m.get(k) in ('pre_far_left','rwl_fold_left') for p in entries for _,m in entries[p] for k in m)
     late=set(p for p in entries if tracking and far_fed(p) and ENABLE_CHAINS.get(p.split('/')[0]) is None)
+    # V2.3.2 round 10, T4 through 256 rows: the dummy decode path goes last as well, into the
+    # top rows under its hairpin feet, one decoder slice per row (the launch buffer before the
+    # first slice, the return driver before the last). In source order its two slices sat in
+    # rows 4-6 of the 32x32 frame and wrapped at the row ends: six foot nets crossed the band
+    # (20-34 um each) and every complement line spanned two rows over the full frame width;
+    # the frame did not route in 300-525 rip-ups at 24.7 and 26.7 um. Only 32x32 is routed
+    # with this rule (outputs/v232/r10/t4); the 512-row T4 frame (routed and verified in
+    # round 8) keeps the source order.
+    dummy=[p for p in order if p.split('/')[0] in ('Xdec_track_buf','Xdec_track_path')] if address_bits<=8 else []
+    def slice_of(path):
+        parts=path.split('/')
+        return int(parts[1][5:]) if len(parts)>2 and parts[1].startswith('XDEC_') else None
+    levels=sorted({slice_of(p) for p in dummy}-{None})
+    groups=[[p for p in dummy if slice_of(p)==level] for level in levels]
+    if groups:
+        groups[0]=[p for p in dummy if slice_of(p) is None and 'RETURN' not in p]+groups[0]
+        groups[-1]=[p for p in dummy if slice_of(p) is None and 'RETURN' in p]+groups[-1]
+    else:dummy=[]
+    late.update(dummy)
+    group_width={g[0]:sum(v.width_nm+space+(500. if _antenna(p,m) else 0.) for p in g for v,m in entries[p]) for g in groups}
     def late_last(order):
-        return [p for p in order if p not in late]+[p for p in order if p in late]
+        return ([p for p in order if p not in late]+[p for p in order if p in late and p not in dummy]
+                +[p for g in groups for p in g])
     def fill(order):
         prepared=[];rows=[];state=dict(cursor=x0,y=y0,height=0.,vdd=0.,row=0,chains=frozenset())
         done=0;budget=BAND_FILL*width*(y1-y0);used=0.
@@ -542,7 +566,9 @@ def _place_centre(layout,inventory,sources,width,band_span,lanes,x0,local_logic:
                 dff=v.standard_family=='DFF'
                 family_break=prepared and (prepared[-1][1].standard_family=='DFF')!=dff
                 chain_break=chain is not None and state['cursor']>x0 and bool(state['chains']-{chain})
-                if (state['cursor']+v.width_nm+tap>width-300 and state['cursor']>x0) or family_break or chain_break:
+                # A T4 dummy slice that the rest of the row cannot hold starts its own row.
+                slice_break=state['cursor']>x0 and state['cursor']+group_width.get(path,0.)>width-300
+                if (state['cursor']+v.width_nm+tap>width-300 and state['cursor']>x0) or family_break or chain_break or slice_break:
                     if chain_break and not family_break:
                         holes.append([state['y'],state['height'],state['row'],state['cursor'],width-300])
                     rows.append((state['y'],state['height'],state['vdd']))
