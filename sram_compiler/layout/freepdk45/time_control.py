@@ -413,13 +413,16 @@ def _bridge_owned(b: Builder,router: ControlRouter,obstacles: list) -> None:
             union=(own+fixed).merged()
             fill=(union.sized(u(70.)).sized(-u(70.))-union)&fixed.sized(u(140.))
             foreign=have.not_interacting(own)+pya.Region([box for owner,box in boxes if owner!=net])
-            # A route along its own bank conductor merges with it into wide metal (0.27 um wide,
-            # 0.9 um long), which needs 0.27 um to every neighbour (Metal6.5 at 6T 256x32, round 10).
+            # A route along its own bank conductor merges with it into wide metal. Metal4.5-6.5:
+            # edges of metal wider than 0.27 um, 0.9 um or longer, keep 0.27 um between each
+            # other (6T 256x32, round 10).
             wide=(union+fill).merged().sized(-u(135.)).sized(u(135.))-fixed.sized(-u(135.)).sized(u(135.))
-            wide=pya.Region([p for p in wide.merged().each() if max(p.bbox().width(),p.bbox().height())>u(900.)])
-            if not (wide.sized(u(270.)-1)&foreign).is_empty():
-                from .router import RoutingError
-                raise RoutingError(net, f'{layer} wide metal along a bank conductor (it crowds foreign metal)', ())
+            if not wide.is_empty():
+                metal=(have+pya.Region([box for _,box in boxes])+fill).merged()
+                edges=(metal.edges()&(metal.sized(-u(135.)).sized(u(135.))&metal).edges()).with_length(u(900.),None,False)
+                if not edges.space_check(u(270.)).polygons(1).interacting(wide.sized(1)).is_empty():
+                    from .router import RoutingError
+                    raise RoutingError(net, f'{layer} wide metal along a bank conductor (Metal6.5 spacing)', ())
             if fill.is_empty():continue
             if not (fill.sized(u(140.)-1)&foreign).is_empty():
                 # A routing outcome of this frame: the macro builder tries its next frame
