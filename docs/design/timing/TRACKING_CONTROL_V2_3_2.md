@@ -43,14 +43,14 @@ the routing, frame-bisect and calibration detail, is at
   build and publish clocks, and the 10T 32×32 2:1 clock is 6.50 ns. T4 at
   32×32 did not route (fixed in round 10). PRE's release and the admission race in
   parallel; the recorded frames keep the order on the verified shapes (7.6).
-- Round 10 (8, decisions 32–36): the envelope starts at 32 columns. The
+- Round 10 (8, decisions 32–37): the envelope starts at 32 columns. The
   256×32 and 512×32 classes run on 2 / 2 / 6 / 4 wordline-off, enable-off,
   read- and write-completion stages instead of 22 / 22 / 12 / 30 (10T: 256×32
   only), verified post-layout at five corners on 6T 256×32, 512×32 and 10T
   256×32. From 256 rows the decoder folds its root predecode slice: 6T
   256×32 is 10.1 % smaller, 6T 512×32 7.6 %, and the decoder settles
   3–107 ps later (decision-15 margin still ≥ 142 ps on 6T, but only +10 ps
-  on 10T 512×32, 8.4). T4 routes at
+  on 10T 512×32, accepted by decision 37). T4 routes at
   6T 32×32 and
   stays opt-in. The 256-column chain trim is rejected as tested, and the
   logic that only a change of every deck can remove is a proposal (8.6).
@@ -536,6 +536,10 @@ margin within 5 %). Decision 17 therefore needs no extra 512-row stages.
 36. (2026-12-18) Priorities: first simpler control logic and guards, then a
     more compact layout for 6T and 10T, larger arrays first; then merge into
     `main` and push (8.3, 8.4).
+37. (2026-12-19) 10T 512×32 stays as shipped: old chain counts, generic
+    frame, folded decoder, decision-15 margin +10 ps at SF −40 °C. No unfold
+    and no extra precharge-off stages; 10T has no measured clock from 256
+    rows, so the shape is not qualified (8.4, 8.8).
 
 ## 4. Post-layout evidence (Calibre R+C+CC, FineSim, unchanged scorer)
 
@@ -1298,11 +1302,12 @@ decision-29 rule. The clocks still apply only to `--no-w-rc` decks.
   10T 32×64 8:1 fails the strict pass on its far half (6.5); calibration
   stays opt-in (6.4).
 
-## 8. Round 10 (2026-12-19, decisions 32–36)
+## 8. Round 10 (2026-12-19, decisions 32–37)
 
 Decisions 32–35 close four open items of 7.6; decision 36 sets the round's
 priorities: first simpler control logic and guards, then a more compact
-layout for 6T and 10T, larger arrays first.
+layout for 6T and 10T, larger arrays first. Decision 37 accepts the thin
+10T 512×32 decoder margin found at the end of the round.
 
 | Item | Result | Section |
 | --- | --- | --- |
@@ -1643,10 +1648,11 @@ column (3.75 µm, 4.9 % of the 6T 512×32 width) and the right edge (3.22 µm,
   but not simulated.
 - **10T from 256 rows** has no measured clock; this round's 10T runs use
   diagnostic clocks (8.3).
-- **10T 512×32 decoder margin**: +10 ps at SF −40 °C on the shipped layout
-  (8.4), hot corners not run. Candidates: no root fold where the controller
-  frame already sets the decoder width (no area lost), or more
-  precharge-off stages for 10T on this class. With wordline-off at 8 stages
+- **10T 512×32 decoder margin (decision 37): accepted as shipped.** +10 ps
+  at SF −40 °C (8.4), hot corners not run; the shape is not qualified. If it
+  is taken up later: no root fold where the controller frame already sets
+  the decoder width (no area lost), or more precharge-off stages for 10T on
+  this class. With wordline-off at 8 stages
   the trimmed controller would likely clear the driver-release floor
   (predicted 146 ps) and keep the 26.9 µm frame (53 231.3 µm², −7.8 %); not
   simulated.
