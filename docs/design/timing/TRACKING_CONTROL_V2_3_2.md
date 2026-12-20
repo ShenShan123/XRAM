@@ -14,7 +14,8 @@ the routing, frame-bisect and calibration detail, is at
   post-layout evidence (4.2) is on 32×32, 512×32 and 32×512, now unsplit: a
   record of T1/T3, not of a shipped floorplan.
 - T2 is done: one replica K per row class in the lookup (2.6).
-- T4 (2.8) has a layout and post-layout evidence on 6T 512×32 (6.2). It holds
+- T4 (2.8) has a layout and post-layout evidence on 6T 512×32 (6.2) and,
+  from round 10, 6T 32×32 (8.5). It holds
   every access at all five corners and opens `wl_en` 0.54–2.3 ns earlier than
   the setup chain, but its bypass control does not fail at any corner (7.1):
   the precharge-off guard alone covers the decoder. T4 stays opt-in; the
@@ -40,14 +41,17 @@ the routing, frame-bisect and calibration detail, is at
   shapes built this round are DRC/LVS-clean, three after a layout fix; an
   unbuilt shape may need one too (7.6). Both 32×32 8:1 macros now
   build and publish clocks, and the 10T 32×32 2:1 clock is 6.50 ns. T4 at
-  32×32 still does not route. PRE's release and the admission race in
+  32×32 did not route (fixed in round 10). PRE's release and the admission race in
   parallel; the recorded frames keep the order on the verified shapes (7.6).
 - Round 10 (8, decisions 32–36): the envelope starts at 32 columns. The
   256×32 and 512×32 classes run on 2 / 2 / 6 / 4 wordline-off, enable-off,
   read- and write-completion stages instead of 22 / 22 / 12 / 30 (10T: 256×32
   only), verified post-layout at five corners on 6T 256×32, 512×32 and 10T
   256×32. From 256 rows the decoder folds its root predecode slice: 6T
-  256×32 is 10.1 % smaller, 6T 512×32 7.6 %. T4 routes at 6T 32×32 and
+  256×32 is 10.1 % smaller, 6T 512×32 7.6 %, and the decoder settles
+  3–107 ps later (decision-15 margin still ≥ 142 ps on 6T, but only +10 ps
+  on 10T 512×32, 8.4). T4 routes at
+  6T 32×32 and
   stays opt-in. The 256-column chain trim is rejected as tested, and the
   logic that only a change of every deck can remove is a proposal (8.6).
   PRE's release still races the admission (decision 33, 8.8).
@@ -1359,7 +1363,8 @@ Measured on the round-9 macros (`dev/v232r10/chain_delays.py`,
 enable-off, 12 read-completion and 30 write-completion stages, against 8 / 8
 / 8 / 4 at 128 rows and 2 / 2 / 6 / 4 at 32 rows. No measurement backed the
 jump: at 6T 512×32, FF −40 °C, the margins behind these chains ran from
-129 ps (read completion) to 634 ps (write completion). The restore chain (16 stages) is decision 17 and stays.
+129 ps (read completion) to 634 ps (write completion). The restore chain
+(16 stages) is decision 17 and stays.
 
 **Rule**, fixed before any run (`r10/t1/predictions.md`): scorer and strict
 pass at five corners, decision 15 held on every access, and the V2.3.0
@@ -1373,8 +1378,9 @@ the 1.5× reserve (read and write completion) ≥ 40 ps.
 predicted from the removed stages × the per-stage delay; 6T 512×32,
 FF −40 °C, predicted → measured for B: enables off before PRE 202 → 193 ps,
 driver release after the wordline 165 → 152, write completion 353 → 357,
-read completion 64 → 69. Both variants meet the rule on both shapes (512×32
-at the two −40 °C corners only), so B is adopted.
+read completion 64 → 69. B meets the rule on 256×32 (five corners) and on
+512×32 (the two −40 °C corners); A was simulated on 512×32 only (the same
+two corners, rule met). B is adopted.
 
 **Adopted** (`fakeram_sizing_lookup.json`, classes 256×32 and 512×32):
 wordline-off 22 → 2, enable-off 22 → 2, read completion 12 → 6, write
@@ -1385,9 +1391,12 @@ class and keeps the old counts on the 512×32 class (below). The classes
 was simulated.
 
 **Confirmation** on the final layout (folded decoder, 8.4; snapshot
-`XRAM-snap-r10g`, `r10/final`), nominal devices, calibrated RC not applied,
-`w_rc` False. 6T runs at its class clock; 10T has no measured clock from
-256 rows, so its clocks are explicit diagnostics (6T + 8 %).
+`XRAM-snap-r10g`, `r10/final`), Calibre R+C+CC, FineSim V-2023.12-SP1,
+nominal devices, calibrated RC not applied, `w_rc` False. 6T runs at its
+class clock; 10T has no measured clock from 256 rows, so its clocks are
+explicit diagnostics (6T + 8 %). The 10T 512×32 rows are the trimmed deck on
+its 26.9 µm frame, which the rule rejects; the shipped 10T 512×32 layout is
+in 8.4.
 
 | Macro (clock / deadline, ns) | Corner | Scorer / strict | ISO before enable | Write drive before WL | Enables off before PRE | Driver release after WL | Read / write completion | Decision 15: held, 1.0× margin | PRE after admission |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -1401,12 +1410,12 @@ was simulated.
 |  | FF 125 °C | pass / pass | 322 | 604 | 443 | 502 | 153 / 670 | 9/9, 359 | +178 |
 |  | FS 125 °C | pass / pass | 453 | 839 | 643 | 751 | 204 / 920 | 9/9, 531 | +214 |
 |  | SS 125 °C | pass / pass | 535 | 996 | 752 | 887 | 231 / 1045 | 9/9, 540 | +228 |
-| 10T 256×32 (12.00 / 8.60 (diagnostic)) | FF −40 °C | pass / pass | 147 | 284 | 192 | 169 | 74 / 259 | 9/9, 147 | +122 |
+| 10T 256×32 (12.00 / 8.60, diagnostic) | FF −40 °C | pass / pass | 147 | 284 | 192 | 169 | 74 / 259 | 9/9, 147 | +122 |
 |  | SF −40 °C | pass / pass | 194 | 373 | 262 | 237 | 92 / 321 | 9/9, 147 | +124 |
 |  | FF 125 °C | pass / pass | 335 | 605 | 384 | 412 | 134 / 472 | 9/9, 316 | +184 |
 |  | FS 125 °C | pass / pass | 474 | 849 | 559 | 624 | 149 / 667 | 9/9, 449 | +221 |
 |  | SS 125 °C | pass / pass | 557 | 1010 | 647 | 731 | 177 / 773 | 9/9, 455 | +237 |
-| 10T 512×32 (16.00 / 12.30 (diagnostic)) | FF −40 °C | pass / pass | 138 | 318 | 114 | **81** | 74 / 246 | 9/9, 38 | +117 |
+| 10T 512×32, trimmed (16.00 / 12.30, diagnostic) | FF −40 °C | pass / pass | 138 | 318 | 114 | **81** | 74 / 246 | 9/9, 38 | +117 |
 |  | SF −40 °C | pass / pass | 184 | 406 | 185 | 146 | 93 / 311 | 9/9, 15 | +118 |
 
 Margins in ps; the floors are 100 ps for the four ordering columns and 40 ps
@@ -1421,9 +1430,8 @@ for the completion columns (bold = below the floor). Scorer checks per case:
   strict pass, but its driver release after the wordline is 81 ps at
   FF −40 °C. The rule rejects it: 10T keeps 22 / 22 / 12 / 30 on the 512×32
   class through `cell_overrides`, so its deck is the round-9 deck. Its
-  decision-15 margin is thin on this deck, +38 and +15 ps; the setup and
-  precharge-off chains behind that margin are the same in the round-9 deck
-  (8.8).
+  decision-15 margin is thin, +38 and +15 ps, and stays thin on the shipped
+  layout (8.4).
 - 6T 512×32 keeps a negative wordline-off-to-`s_en` reading at −40 °C (−40 ps
   here, −34 ps in round 9); the scorer does not judge it.
 
@@ -1441,8 +1449,10 @@ FF −40 °C it trades them for new kinds on columns 164–255
 | Total | 1 530 | 585 |
 | Kinds | PRE exclusion, restore-once | PRE exclusion, isolation, isolate-before-enable, `s_en` more than once, sense hold |
 
-Twelve isolation stages do not cover the tail of a 256-column ISO line, and
-the code requires isolation ≤ precharge-off. C is not adopted. The 128×256
+On those columns ISO is not yet off when the enables rise, and `s_en` pulses
+twice in two read cycles. The isolation chain is the one C cut that guards
+this order, and the code requires isolation ≤ precharge-off. C is not
+adopted. The 128×256
 simulations were stopped half-way to free the shared server, 64×256 was
 built and verified but not simulated. Open (8.8): keep precharge-off and
 isolation, trim only the write-drive, wordline-off, enable-off and
@@ -1472,12 +1482,46 @@ overflows that band, so it keeps the generic frame.
 | --- | --- | --- | --- |
 | 6T 256×32 | 10 500.8 | 9 439.2 | −10.1 % |
 | 6T 512×32 | 18 398.6 | 17 009.3 | −7.6 % |
-| 10T 256×32 | 30 323.0 (generic frame, this round) | 28 203.6 | −7.0 % |
+| 10T 256×32 | 30 323.3 (generic frame, this round; DRC only) | 28 203.6 | −7.0 % |
 | 10T 512×32 | not built | 57 721.1 (generic frame) | — |
 
 6T 512×32 by step: chains 18 398.6 → 17 710.6 (variant A), fold → 17 188.8,
 variant B → 17 009.3. No round-9 10T macro of these shapes exists; the 10T
 256×32 baseline is this round's build on the generic frame, fold included.
+
+**The fold costs decoder settle time.** The folded root slice drives its
+lines from bands 4–7 of the level-1 column, and the decoder settles later
+on the same decks. Decision 15 (1.0×, held) still holds on every access,
+but the margin moved by more than the ±30 ps predicted before the runs
+(`r10/t1/predictions.md`). 6T, round 9 → round 10 (`decoder_reserve.json`):
+
+| Corner | 256×32 settle (ps) | 256×32 1.0× margin (ps) | 512×32 settle (ps) | 512×32 1.0× margin (ps) |
+| --- | --- | --- | --- | --- |
+| FF −40 °C | 288 → 298 | 182 → 165 | 317 → 345 | 168 → 145 |
+| SF −40 °C | 372 → 384 | 190 → 168 | 402 → 443 | 176 → 142 |
+| FF 125 °C | 511 → 528 | 367 → 325 | 490 → 558 | 403 → 359 |
+| FS 125 °C | 674 → 677 | 502 → 463 | 648 → 712 | 549 → 531 |
+| SS 125 °C | 815 → 838 | 545 → 482 | 783 → 890 | 594 → 540 |
+
+The margin also carries the frame's `wl_en` route: on the round-9 layout
+with the trimmed chains (screening, no fold) 6T 256×32 read 243–753 ps. The
+fold's own cost is the settle column: +3 … +23 ps at 256 rows, +28 … +107 ps
+at 512 rows. The wider tall shapes of the coverage list below are not
+simulated, so their margin with the fold is unknown.
+
+**10T 512×32 is the thin case.** The shipped layout (round-9 deck, generic
+frame, folded decoder; `r10/gate/pl_10T_512x32_k`, diagnostic clock 16.00 /
+12.30 ns, the two −40 °C corners):
+
+| 10T 512×32, shipped | Scorer / strict | Ordering slacks (ps) | Read / write completion (ps) | Decoder settle (ps) | Decision 15: held, 1.0× margin | PRE after admission |
+| --- | --- | --- | --- | --- | --- | --- |
+| FF −40 °C | pass / pass | 151 / 303 / 325 / 280 | 159 / 540 | 465 | 9/9, +37 ps | +93 ps |
+| SF −40 °C | pass / pass | 200 / 387 / 455 / 406 | 202 / 664 | 589 | 9/9, +10 ps | +86 ps |
+
+Decision 15 holds, with 10 ps to spare at SF −40 °C and nominal devices
+only. The fold buys this shape no area: its 35.6 µm controller frame sets the
+decoder width (36.9 µm with the pad), folded or not. No unfolded 10T 512×32
+was simulated, so the fold's share of the thin margin is not measured (8.8).
 
 **Wide metal** (`time_control._bridge_owned`). A controller route that runs
 beside a bank conductor of its own net merges with it into metal wider than
@@ -1575,10 +1619,12 @@ column (3.75 µm, 4.9 % of the 6T 512×32 width) and the right edge (3.22 µm,
   on the 512×32 class and the 10T 512×32 frame entry, and 10T 256×32 and
   512×32 were rebuilt and compared again on the final tree.
 - **10T 512×32** with its final (round-9) deck: generic frame, DRC 0, LVS
-  CORRECT, extracted (`gate/mac_10T_512x32_k`). Not simulated on this layout.
-- **Unit tests** (local suite on `XRAM-snap-r10k`, `r10/unittest_r10k.log`):
-  508 tests, 35 failures, 2 569 errors; the failing IDs are the same as
-  round 9 (0 new, 0 gone).
+  CORRECT, extracted (`gate/mac_10T_512x32_k`); post-layout at the two
+  −40 °C corners in 8.4.
+- **Unit tests** (local suite on `XRAM-snap-r10k`, the final tree but for
+  the 10T 512×32 frame entry; `r10/unittest_r10k.log`): 508 tests, 35
+  failures, 2 569 errors; the failing IDs are the same as round 9 (0 new,
+  0 gone).
 
 ### 8.8 Open items
 
@@ -1596,10 +1642,14 @@ column (3.75 µm, 4.9 % of the 6T 512×32 width) and the right edge (3.22 µm,
   chain counts; 4:1 and 8:1 macros of the trimmed classes were built (8.4)
   but not simulated.
 - **10T from 256 rows** has no measured clock; this round's 10T runs use
-  diagnostic clocks (8.3). 10T 512×32: the trimmed chains miss the
-  driver-release floor (81 ps), and the decision-15 margin is +15 ps at
-  SF −40 °C under the two-stage setup chain, which the pinned deck shares.
-  The pinned deck itself has no post-layout run.
+  diagnostic clocks (8.3).
+- **10T 512×32 decoder margin**: +10 ps at SF −40 °C on the shipped layout
+  (8.4), hot corners not run. Candidates: no root fold where the controller
+  frame already sets the decoder width (no area lost), or more
+  precharge-off stages for 10T on this class. With wordline-off at 8 stages
+  the trimmed controller would likely clear the driver-release floor
+  (predicted 146 ps) and keep the 26.9 µm frame (53 231.3 µm², −7.8 %); not
+  simulated.
 - **T4**: opt-in; 32×32 2:1 6T only (8.5).
 - **Proposal** (8.6) waits for a decision.
 - From 7.6, unchanged: layout robustness of unbuilt shapes, the 10T PRE-off

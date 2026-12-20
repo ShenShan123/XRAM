@@ -1221,7 +1221,7 @@ _10T_SHAPE_FRAMES = {
 # 32x32 routes DRC/LVS-clean at 26.9 um (5 799.7 um2, -7.8 %); 25.1 um left
 # one Metal6.5 error in the controller routing (outputs/v232/r8/dens).
 # V2.3.2 round 10: 10T 256x32 routes on a 26.9 um frame; the generic 35.6 um frame costs
-# 7 % (30 323 -> 28 203.6 um2, outputs/v232/r10/t10). 10T 512x32 keeps the generic frame:
+# 7 % (30 323 -> 28 203.6 um2, outputs/v232/r10/wide and t10). 10T 512x32 keeps the generic frame:
 # its controller (old chain counts) overflows a 26.9 um band.
 _10T_UNSPLIT_FRAMES = {
     (32, 32): ((500., 0., 6200.),),
