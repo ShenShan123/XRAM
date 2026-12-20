@@ -24,7 +24,7 @@ The supported timing envelope is 512 rows by 512 columns; `timing_lookup.json` a
 - Preserve supplied evidence, including `docs/data/*.csv` and `docs/qualification/*.json`. Record solver, model, seed, RC, and equivalent-mode provenance with results.
 - Keep ad hoc scripts under ignored `dev/`; regression and waveform Python scripts under ignored `tests/` stay local. The `tests/spice/*.json` case manifests remain tracked. A fresh clone does not include the local Python test runner.
 - Commit with Conventional Commits, run `git diff --check`, and review the final diff.
-- Designing SRAM layout starts from bitcell first, then readout/write peripherals, next row decoder/WL drivers, the last timing controller. We prefer a symmetric column split with the decoder/WL driver centered when 64 <= rows <= cols (V2.3.2; other arrays keep one column span right of a left-edge decoder), squared controller right next to decoder and readout/write peripheral, pessimistic replica row/column to track the worst-case critical path.
+- Designing SRAM layout starts from bitcell first, then readout/write peripherals, next row decoder/WL drivers, the last timing controller. We prefer a symmetry-like column split with the decoder/WL driver centered when 64 <= rows <= cols (V2.3.2; other arrays keep one column span right of a left-edge decoder), squared controller right next to decoder and readout/write peripheral, pessimistic replica row/column to track the worst-case critical path.
 - Check the PNG format layout everytime we change the layout implementation to better understand  floorplan/placement/routing from the layout generator.
 
 ## Environment
