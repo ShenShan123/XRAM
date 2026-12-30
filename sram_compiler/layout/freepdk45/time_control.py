@@ -447,8 +447,8 @@ def _band_space(sources: dict) -> float:
     (four address bits) need OVERLAP_SMALL_CELL_SPACE."""
     address_bits=sum(path.startswith('Xdff_buf_addr/') and cell.name=='DFF' for path,cell in sources.items())
     if 'Xrecovered_set' in sources and address_bits<=4: return OVERLAP_SMALL_CELL_SPACE
-    # V2.3.2 round 10: a 32-row T4 controller (dummy decode path) keeps it too. At 80 nm its
-    # frame needed 212 rip-ups; at 130 nm it routes in 87 and is DRC clean (outputs/v232/r10/t4).
+    # V2.3.2 round 10: the 32-row T4 controller also uses 130 nm spacing.
+    # It routes in 85 numbered rip-ups and is DRC clean (outputs/v232/r10/t4).
     if 'Xrecovered_set' in sources and 'Xdec_track_reg' in sources and address_bits<=5: return OVERLAP_SMALL_CELL_SPACE
     return OVERLAP_CELL_SPACE if 'Xrecovered_set' in sources and address_bits<=8 else 30.
 

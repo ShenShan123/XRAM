@@ -139,7 +139,7 @@
   "qualification": "unqualified diagnostic candidate",
   "selection": "performance first: smallest class whose SS 0.9 V 125 C coupon edge is within 10 % of the frozen class half-period; 512-column wordline at the ladder knee",
   "evidence_sha256": "30b9ed03d233b4c5348dbcfbc465c944971fc3b37733729833ce0c57ca0d0883",
-  "stage_rule": "setup_stages: 2 for every row class (V2.3.2 decision 29): wordline_request also waits for the precharge-off guard, which rises after the last decoder output settles at every corner post-layout; the pass rule is decision 15 (every decoder output within 0.1 VDD before wl_en rises, unselected outputs held below 0.1 VDD), and the V2.3.0 1.5 x settle reserve is informational; guard_stages: even count whose SS chain covers the far-end PRE/w_en tail at the class bitline load, capped at 64 for 512 columns",
+  "stage_rule": "Two setup stages per row class (decision 29). The precharge-off guard can release before decoding settles, as on 10T 512x32. Check every decoder output within 0.1 VDD of its target before wl_en rises and verify hold on every access (decision 15). The 1.5x decoder reserve is informational. Guard stages use even counts covering the far-end PRE/w_en tail at SS, capped at 64 for 512 columns.",
   "cap_rule": "pre_cap/wd_cap: the PRE and w_en control bars limit restore and write completion above 128 columns; larger precharge or write-driver classes only add bar load (joint line + bitline completion metric, line_sweep_01)",
   "controller_evidence_sha256": {
     "control_line_coupons": "0628dea33d95ea33b568f0afaf3c4de3c13cb7a413e150824781ebbef175223e",

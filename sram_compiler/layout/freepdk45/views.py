@@ -36,12 +36,15 @@ def class_reference(cell: str, rows: int, cols: int, lookup: Path | None = None,
     """The FakeRAM timing block's budgets (reference PVT) for this macro: its
     exact anchor, else the joint class of its row and column classes, as the
     compiler resolves the macro's clock (sizing.timing.resolve_timing)."""
-    from sram_compiler.sizing.timing import _completion_time, _within, fakeram_block, load_timing_lookup
+    from sram_compiler.sizing.timing import (
+        _completion_time, _within, fakeram_block, fakeram_envelope, load_timing_lookup, require_envelope,
+    )
     table = load_timing_lookup(str(lookup or ROOT / 'sram_compiler/sizing/layout_timing_lookup.json'))
     name = fakeram_block(CELL_TYPES[cell], mux)
     block = table.get(name)
     if block is None:
         raise ValueError(f'No {name} timing block: no FakeRAM clock for {cell} at {mux}:1')
+    require_envelope(rows, cols, fakeram_envelope(table, name))
     shape = f'{rows}x{cols}'
     if shape in block.get('exact_shapes', []):
         entry = block['anchors'][shape]

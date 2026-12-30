@@ -318,9 +318,6 @@ def _validate_envelope(table):
     envelope = table.get('supported_envelope')
     if not isinstance(envelope, dict) or envelope.keys() - {'min_cols'} != set(_BOUNDS.values()):
         raise ValueError('Timing lookup needs a supported_envelope with max_rows and max_cols')
-    floor = envelope.get('min_cols', 1)
-    if type(floor) is not int or not 0 < floor <= envelope['max_cols']:
-        raise ValueError('Supported envelope min_cols must be a positive integer up to max_cols')
     for group, bound in _BOUNDS.items():
         limit = envelope[bound]
         if type(limit) is not int or limit <= 0:
@@ -331,6 +328,9 @@ def _validate_envelope(table):
         for ladders in ladders_to_check:
             if ladders[group][-1][bound] != limit:
                 raise ValueError(f'The last {group} anchor must equal the supported envelope')
+    floor = envelope.get('min_cols', 1)
+    if type(floor) is not int or not 0 < floor <= envelope['max_cols']:
+        raise ValueError('Supported envelope min_cols must be a positive integer up to max_cols')
 
 
 def _budget_ladders(table, cell_type, mux):
@@ -436,8 +436,15 @@ def _envelope_table(table: dict, driver_sizes: Any) -> dict:
     if not getattr(driver_sizes, 'recovery_overlap', False):
         return table
     name = fakeram_block(driver_sizes.cell_type, getattr(driver_sizes, 'mux_ratio', 2))
+    return fakeram_envelope(table, name)
+
+
+def fakeram_envelope(table: dict, name: str) -> dict:
+    """Measured block maxima override the shared maxima. Keep the common column floor."""
     envelope = table.get(name, {}).get('envelope')
-    return table if envelope is None else {'supported_envelope': envelope}
+    if envelope is None:
+        return table
+    return {'supported_envelope': {**table['supported_envelope'], **envelope}}
 
 
 def _within(block: dict, rows: int, cols: int) -> bool:

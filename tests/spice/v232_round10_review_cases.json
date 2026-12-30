@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "status": "diagnostic protocol",
+  "scope": "V2.3.2 round 10. Full extracted FakeRAM 2:1 macros. All clocks are fixed diagnostics.",
+  "solver": "FineSim V-2023.12-SP1 spicexd",
+  "variation": "nominal",
+  "extraction": "Calibre distributed R+C+CC, 20 ohm reduction ceiling, 1 ohm shorts, 10 aF coupling cutoff",
+  "corners": {
+    "FFc": ["FF", 1.1, -40],
+    "SFc": ["SF", 0.9, -40],
+    "FFh": ["FF", 1.1, 125],
+    "FSh": ["FS", 0.9, 125],
+    "SS": ["SS", 0.9, 125]
+  },
+  "macros": {
+    "6T_256x32": {"period_ns": 11.15, "deadline_ns": 7.85, "set": "adopted"},
+    "6T_512x32": {"period_ns": 14.70, "deadline_ns": 11.15, "set": "adopted"},
+    "10T_256x32": {"period_ns": 12.00, "deadline_ns": 8.60, "set": "adopted"},
+    "10T_512x32": {"period_ns": 16.00, "deadline_ns": 12.30, "set": "pinned"},
+    "6T_32x256": {"period_ns": 14.75, "deadline_ns": 9.95, "set": "baseline"},
+    "6T_32x32_t4": {"period_ns": 6.45, "deadline_ns": 4.15, "set": "t4"}
+  },
+  "sets": {
+    "adopted": ["FFc_overwrite", "SS_overwrite", "SFc_overwrite", "FSh_overwrite", "FFh_overwrite", "FFc_mixed_inv", "FSh_mixed_inv", "SS_hold", "SS_masked", "SS_stopped"],
+    "pinned": ["SFc_first_read_fine", "SS_mixed", "FSh_mixed", "FFh_mixed"],
+    "baseline": ["FFc_first_read", "SFc_first_read", "FFh_mixed", "FSh_mixed", "SS_mixed"],
+    "t4": ["SFc_first_read", "FFh_mixed", "FSh_mixed"]
+  },
+  "overwrite": {
+    "initial": 0,
+    "addresses": [["last", "odd"], ["first", "even"]],
+    "operations_per_address": [["write", 1], ["read", 1], ["write", 0], ["read", 0]],
+    "word": "All selected data bits take the specified value. Check both readbacks and every probed cell, including half-selected neighbours."
+  },
+  "other_patterns": "Use the existing FakeRAM first-read, mixed, inverted background, hold, masked-write and stopped-clock cases. Preserve the original variant C stimulus for the extracted baseline.",
+  "step_ps": {"default": {"sample": 5, "maximum": 20}, "SFc_first_read_fine": {"sample": 2, "maximum": 5}},
+  "criteria": {
+    "scoring": "Report default and strict separately. Check all active decoder windows including the held final request when present.",
+    "decoder": "Positive 1.0x setup and held on every access. The 1.5x decoder reserve is informational under decisions 15 and 29.",
+    "trim_order_min_ps": {"isolation_before_enable": 100, "driver_on_before_wl": 100, "wl_off_before_precharge": 100, "driver_release_after_wl": 100},
+    "trim_completion_min_ps": {"read": 40, "write": 40},
+    "pre_release": "PRE rising through 0.5 VDD at or after the corresponding admission on each active access."
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "status": "post-layout publication protocol",
+  "cell": "SRAM_10T_CELL",
+  "replica": "SRAM_6T_CELL",
+  "rows": [256, 512],
+  "columns": [32, 64, 128, 256],
+  "mux_ratios": [2, 4, 8],
+  "qualification": "Exact shape and mux only. Nominal devices, full cells, w_rc false, no calibrated RC or Monte Carlo. Keep the decision 37 decoder, guards and frame policy.",
+  "physical": "Calibre DRC 0, LVS CORRECT and distributed R+C+CC with extracted supplies. Match layout, source and DSPF hashes. FineSim V-2023.12-SP1 spicexd, 5 ps output grid and 20 ps maximum step.",
+  "corners": {
+    "FFc": ["FF", 1.1, -40],
+    "SFc": ["SF", 0.9, -40],
+    "FFh": ["FF", 1.1, 125],
+    "FSh": ["FS", 0.9, 125],
+    "SS": ["SS", 0.9, 125]
+  },
+  "characterization": ["SS_mixed", "SS_reads", "FSh_mixed"],
+  "initial_period_ns": {"256": {"32": 14, "64": 16, "128": 18, "256": 24}, "512": {"32": 20, "64": 22, "128": 26, "256": 34}},
+  "initial_deadline_fraction": 0.75,
+  "timing_rule": "Initial periods are characterization stimuli only. Bound cycle by worst measured capture to recovered, capture to done and occupancy plus admission. Bound access by the worst measured read settle. Apply 10% once and round up to 50 ps. Confirm every case at one period and deadline per macro. Recheck bounds on the confirmation traces. Only publish a tested pair.",
+  "cases": [
+    "SS_mixed", "FFc_first_read", "SFc_first_read", "SS_reads", "FSh_mixed",
+    "FFh_mixed", "FFc_mixed", "SFc_mixed", "SS_seq", "FFc_seq", "SFc_seq",
+    "FFh_seq", "FSh_seq", "FFc_reads", "FSh_mixed_inv", "FFc_mixed_inv",
+    "SS_hold", "SS_masked", "SS_stopped"
+  ],
+  "select_walks": {
+    "2": [],
+    "4": ["SS_walk", "FFc_walk"],
+    "8": ["SS_walk0", "SS_walk1", "FFc_walk0", "FFc_walk1"]
+  },
+  "publication": "Require the full section 6.5 waveform gate and decision 15 on every active access. Report strict scoring independently. Reject incomplete, stale or mixed-clock evidence. Guard-reduction floors are separate from clock qualification."
+}
