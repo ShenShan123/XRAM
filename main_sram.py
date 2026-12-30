@@ -40,14 +40,14 @@ MC_RUNS: Optional[int] = None   # None: YAML count for sampled modes; custom: ta
 MC_SEED: Optional[int] = 20260711  # Xyce seed; None draws a new seed every run
 RUN_XYCE = True                 # False: generate the deck without simulating it
 # Clock period in seconds; None takes the published clock. V2.3.2 publishes FakeRAM
-# clocks only for the post-layout-confirmed shapes (README); other shapes need a value.
+# clocks only for the post-layout-confirmed shapes. Other shapes need a value.
 PERIOD: Optional[float] = None
 # Equivalent array model; None keeps the `equivalent` block of global.yaml
 # (0: full transistor array, complete local coverage; 1-4: equivalent cells for
 # the unused array, an approximation). See sram_compiler/equivalent_modeling/.
 REAL_CELL_MODE: Optional[int] = None
 W_RC = True                     # Local storage/peripheral series RC (100 ohm / 1 fF)
-# Interconnect YAML mapping applied in memory (see docs/design/interconnect/DISTRIBUTED_RC_MODEL.md),
+# Interconnect YAML mapping applied in memory,
 # e.g. "sram_compiler/config_yaml/interconnect_example.yaml"; None keeps global.yaml's
 # `interconnect` settings (independent per-net RC for the qualified 8x8 reference;
 # separate illustrative route settings outside that scope).

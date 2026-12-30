@@ -4,7 +4,7 @@ Mode 0 keeps every array transistor and is the reference: it is the only mode
 whose per-device local mismatch covers the whole array.  Modes 1 to 4 keep the
 transistors the addressed access touches and replace the remaining cells with
 the extracted five-capacitor network and a static-leakage load at the same
-local wire tap, which is an approximation (see ``README.md`` and
+local wire tap, which is an approximation (see
 ``sram_compiler/subcircuits/sram_cell_add_equivalent.py`` for the model).
 
 The physical wires are independent of this option: every mode keeps every wire

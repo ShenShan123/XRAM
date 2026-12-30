@@ -129,9 +129,6 @@ rbl_delay low, bitlines high, PRE on), so read->read, write->read,
 read->write and write->write need no cross-cycle handover. Clock-low must
 finish (9)-(13) before the next rising edge; the checker requires it.
 
-See docs/design/timing/PHASED_CONTROL_V2_2_2.md for the timing contract, the
-executed screen and its limits.
-
 Physical sizes, model defaults, guard settings and fallback sizing policy live
 in sram_compiler/config_yaml/time_control.yaml. Explicit constructor arguments
 and the compiler's frozen driver-class settings override the YAML defaults.
@@ -863,7 +860,7 @@ class ReplicaRestoreGuard(PrechargeOffGuard):
     0.96 VDD within 2-23 ps of the last data bitline (6T 32x512 and 512x32,
     FF -40 C): the restore is set by the bitline RC and the supply, not the
     flight. A fixed chain against that wire- and supply-limited tail is short
-    at FF -40 C on 512-wide and 512-tall arrays (TRACKING_CONTROL_V2_3_2.md).
+    at FF -40 C on 512-wide and 512-tall arrays.
     """
     NAME = 'REPLICA_RESTORE_GUARD'
 
