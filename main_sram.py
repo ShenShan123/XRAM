@@ -5,7 +5,7 @@ Edit the settings below or override them from the command line. Per-device
 vth0/u0/voff mismatch is the default for every retained MOS. Run from the root:
 
     python main_sram.py --help
-    python main_sram.py simulate --rows 8 --cols 4 --no-run-xyce
+    python main_sram.py simulate --variation-mode nominal --operation read
     python main_sram.py simulate --operation read --mc-runs 10 --run-xyce
     python main_sram.py layout --help
 
@@ -29,7 +29,7 @@ _PROJECT_ROOT = str(Path(__file__).resolve().parent)
 
 # ============================ Settings ============================
 # Array architecture: [num_rows, num_cols] of the compact FakeRAM macro (2:1 mux; --mux-ratio 4|8)
-ARRAY: List[int] = [16, 16]
+ARRAY: List[int] = [32, 32]
 CORNER = "TT"                   # PDK corner: TT / FF / SS / FS / SF
 # 6T cell, applied when global.yaml selects SRAM_6T_CELL (widths/length in metres):
 # [pd_width, pg_width, pu_width, length, pd_model, pg_model, pu_model]
@@ -38,7 +38,7 @@ OPERATION = "write"             # read | write | read&write | hold_snm | read_sn
 VARIATION_MODE = "per-device"   # per-device (default) | nominal | shared | custom
 MC_RUNS: Optional[int] = None   # None: YAML count for sampled modes; custom: table rows
 MC_SEED: Optional[int] = 20260711  # Xyce seed; None draws a new seed every run
-RUN_XYCE = True                 # False: generate the deck without simulating it
+RUN_SIMULATION = True           # FineSim for nominal transients, Xyce for MC and SNM
 # Clock period in seconds; None takes the published clock. V2.3.2 publishes FakeRAM
 # clocks only for the post-layout-confirmed shapes. Other shapes need a value.
 PERIOD: Optional[float] = None
@@ -46,7 +46,7 @@ PERIOD: Optional[float] = None
 # (0: full transistor array, complete local coverage; 1-4: equivalent cells for
 # the unused array, an approximation). See sram_compiler/equivalent_modeling/.
 REAL_CELL_MODE: Optional[int] = None
-W_RC = True                     # Local storage/peripheral series RC (100 ohm / 1 fF)
+W_RC: Optional[bool] = None     # Published clocks use no local stubs. Fixed periods default to local RC.
 # Interconnect YAML mapping applied in memory,
 # e.g. "sram_compiler/config_yaml/interconnect_example.yaml"; None keeps global.yaml's
 # `interconnect` settings (independent per-net RC for the qualified 8x8 reference;
@@ -64,7 +64,7 @@ def main(argv: Sequence[str] = ()) -> int:
         'rows': rows, 'cols': cols,
         'corner': CORNER, 'cell_6t': CELL_6T, 'operation': OPERATION,
         'variation_mode': VARIATION_MODE, 'mc_runs': MC_RUNS, 'seed': MC_SEED,
-        'run_xyce': RUN_XYCE, 'real_cell_mode': REAL_CELL_MODE, 'w_rc': W_RC, 'period': PERIOD,
+        'run_simulation': RUN_SIMULATION, 'real_cell_mode': REAL_CELL_MODE, 'w_rc': W_RC, 'period': PERIOD,
         'interconnect_config': INTERCONNECT_CONFIG,
         'target_row': target_row, 'target_col': target_col,
         'output_dir': Path(_PROJECT_ROOT) / 'outputs/main_sram',

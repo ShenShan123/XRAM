@@ -1,6 +1,6 @@
 from PySpice.Unit import u_Ohm, u_pF
 from typing import Optional
-from sram_compiler.subcircuits.mux_and_sa import SenseAmp, ColumnMux
+from sram_compiler.subcircuits.mux_and_sa import SenseAmp, ReplicaSenseAmpRC, ColumnMux
 from sram_compiler.subcircuits.precharge_and_write_driver import Precharge,WriteDriver,GatedWriteDriver
 from sram_compiler.subcircuits.wordline_driver import WordlineDriver
 from sram_compiler.subcircuits.sram_6t_core import Sram6TCell, Sram6TCore
@@ -94,11 +94,10 @@ class SenseAmpFactory:
             'pi_cap': self.pi_cap,
         }
 
-    def create(self):
+    def create(self, *, replica: bool = False) -> SenseAmp:
         """Generate and return the SenseAmp instance"""
         config = self._get_config()
-        # pass the config dictionary to StandardSenseAmp
-        return SenseAmp(**config)
+        return ReplicaSenseAmpRC(**config) if replica and self.w_rc else SenseAmp(**config)
 
 class ColumnMuxFactory:
     """

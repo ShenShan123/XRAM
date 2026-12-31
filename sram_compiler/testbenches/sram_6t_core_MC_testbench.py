@@ -765,7 +765,17 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
             pre_error = f'ABS(V({pre})-{vdd:.12g})'
             pre_access = (f'MAX(IF(V({wl})>{.1*vdd:.12g},{pre_error},0),'
                           f'IF(V({enable})>{.5*vdd:.12g},{pre_error},0))')
-            if self.driver_sizes.access_speedup:
+            if self.driver_sizes.recovery_overlap:
+                # PRE may overlap the falling write drive after WL is off.
+                # Keep both physical WL and sense exclusion throughout recovery.
+                pre_access = (f'IF(MAX(ABS(V({wl})),V({sense}))>'
+                              f'{.1*vdd:.12g},{pre_error},0)')
+                if kind == 'write':
+                    simulator.measure('TRAN', f'VPRE_DRIVE_ERROR_{cycle}',
+                                      f'FIND {{{pre_error}}} WHEN V({enable})={.1*vdd:.12g} RISE=1 '
+                                      f'TD={1e-9 + (cycle + .2) * period:.12g} '
+                                      f'TO={1e-9 + (cycle + 1.2) * period:.12g}')
+            elif self.driver_sizes.access_speedup:
                 pre_access = (f'IF(MAX(ABS(V({wl})),MAX(V({enable}),V({sense})))>'
                               f'{.1*vdd:.12g},{pre_error},0)')
             simulator.measure('TRAN', f'VPRE_ACCESS_ERROR_{cycle}',
@@ -822,7 +832,8 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
                               f'FIND {{{restore_error}}} AT={recovery_time:.12g}')
 
     @staticmethod
-    def access_validity(measurements, operation, vdd, select_every=1, cycles=None, self_timed: bool = False):
+    def access_validity(measurements, operation, vdd, select_every=1, cycles=None, self_timed: bool = False,
+                        recovery_overlap: bool = False):
         entries = access_cycles(operation, select_every, cycles,self_timed)
         phases = ('ACCESS', 'HOLD', 'PRE_ACCESS', 'BOUNDARY', 'ROLE', 'ISO')
         if self_timed:
@@ -831,6 +842,8 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
                  for phase in phases]
         # V2.1.9: a write's drivers stay on while its wordline is on.
         names += [f'VWEN_ACCESS_ERROR_{cycle}' for cycle, kind, *_ in entries if kind == 'write']
+        if recovery_overlap:
+            names += [f'VPRE_DRIVE_ERROR_{cycle}' for cycle, kind, *_ in entries if kind == 'write']
         limits = [.1 * vdd] * len(names)
         restore = [f'VRESTORE_ERROR_{cycle}' for cycle, kind, data, following, *_ in entries
                    if following is not None or self_timed]
@@ -1703,7 +1716,8 @@ class Sram6TCoreMcTestbench(Sram6TCoreTestbench):
                 mc_df.to_csv(tb_path.replace('.sp', '.data.csv'))
                 self._check_distributed_precharge(mc_df, operation)
                 valid = self.access_validity(mc_df, operation, float(self.vdd),
-                                             select_every=self.select_every,self_timed=self.driver_sizes.access_speedup)
+                                             select_every=self.select_every, self_timed=self.driver_sizes.access_speedup,
+                                             recovery_overlap=self.driver_sizes.recovery_overlap)
                 # Preserve the raw CSV above. Failed samples remain in the
                 # returned ensemble, as NaN, so optimizers/yield count them.
                 delay_name = {'read': 'TREAD_TOTAL', 'write': 'TWRITE_TOTAL',

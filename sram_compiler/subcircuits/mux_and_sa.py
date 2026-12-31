@@ -174,4 +174,10 @@ class SenseAmp(BaseSubcircuit):
             w=self.pmos_width_pass, l=self.length)  # PMOS (wider for lower resistance)
         self.M(7, net1_node, en_node, 'VSS', 'VSS', model=self.nmos_model,
             w=self.nmos_width, l=self.length)  # NMOS
+
+
+class ReplicaSenseAmpRC(SenseAmp):
+    """Expose the actual end of the two input RC segments to TIME_CONTROL."""
+    NAME = 'REPLICA_SENSEAMP_RC'
+    NODES = SenseAmp.NODES + ('IN_end',)
         

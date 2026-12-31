@@ -264,7 +264,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
         # wire configuration end to end.
         # The replica sees the same peripheral ladder, mux and sense-input
         # devices as a real column, including when local series RC is disabled.
-        rbl_node = ('XREPLICA_SENSEAMP:IN_end' if self.w_rc else
+        rbl_node = ('RBL_SENSE_END' if self.w_rc else
                     ('RBL_MUX' if self.choose_columnmux else self.periphery_tap('BL', None, 'sense')))
         control_connections.extend([rbl_node, 'rbl_delay', 'rbl_delay_bar', 's_en', 'w_en', 'PRE', 'sa_iso'])
         if self.driver_sizes.replica_precharge_guard:
@@ -776,7 +776,7 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             # TIME_CONTROL drives SEL0/SEL1 from the registered addr_in[0].
 
         # Sense Amplifer
-        sa = SenseAmpFactory(
+        sa_factory = SenseAmpFactory(
             nmos_model=self.sram_config.senseamp.nmos_model.value,
             pmos_model=self.sram_config.senseamp.pmos_model.value,
             nmos_width=self.sram_config.senseamp.nmos_width.value,
@@ -787,7 +787,8 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             pmos_modle_choices = self.sram_config.senseamp.pmos_model.choices,
             nmos_modle_choices = self.sram_config.senseamp.nmos_model.choices,
             param_model_file =self.sim_path + '/param_sweep_models.data',
-        ).create()
+        )
+        sa = sa_factory.create()
         circuit.subcircuit(sa)  #添加灵敏放大器实例到主电路
         self.sa_inst_prefix = f'X{sa.name}'
         def sa_control(group=None):
@@ -798,11 +799,15 @@ class Sram6TCoreTestbench(BaseTestbench):#sram阵列测试平台，继承自Base
             return self.control_tap('s_en', column), self.control_tap('sa_iso', column)
 
         # The replica amplifier sits in the tracking slot beside the decoder.
-        circuit.X('REPLICA_SENSEAMP', sa.name, self.power_node, self.gnd_node,
+        replica_sa = sa
+        if self.w_rc:
+            replica_sa = sa_factory.create(replica=True)
+            circuit.subcircuit(replica_sa)
+        circuit.X('REPLICA_SENSEAMP', replica_sa.name, self.power_node, self.gnd_node,
                   *sa_control(),
                   'RBL_MUX' if self.choose_columnmux else self.periphery_tap('BL', None, 'sense'),
                   'RBLB_MUX' if self.choose_columnmux else self.periphery_tap('BLB', None, 'sense'),
-                  'REPLICA_SA_Q', 'REPLICA_SA_QB')
+                  'REPLICA_SA_Q', 'REPLICA_SA_QB', *(['RBL_SENSE_END'] if self.w_rc else []))
 
         if self.choose_columnmux:
             # Add SA circuitry for all columns  #为每组多路选择器下接灵敏放大器

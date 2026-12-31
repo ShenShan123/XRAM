@@ -223,7 +223,8 @@ def waveform_columns(summary: dict[str, Any]) -> list[str]:
     if operation in SNM_OPERATIONS:
         return ["{U}", "V(V1)", "V(V2)"]
     if operation == "read&write":
-        return ["V(CLK)", "V(DIN0)", "V(DIN_DFF0)", "V(OUT)"]
+        group = summary['target_col'] // summary['driver_sizes']['mux_ratio']
+        return ["V(CLK)", "V(WD_IN[0])", "V(DIN_DFF0)", f"V(RD_OUT[{group}])"]
 
     rows = int(summary["rows"])
     cols = int(summary["cols"])
@@ -250,7 +251,7 @@ def plot_waveform(deck_path: Path, summary: dict[str, Any]) -> Path:
 
     prn_path = Path(f"{deck_path}.prn")
     if not prn_path.is_file():
-        raise FileNotFoundError(f"Xyce waveform output was not generated: {prn_path}")
+        raise FileNotFoundError(f"Waveform output was not generated: {prn_path}")
     output_path = Path(summary["run_dir"]) / "waveform.png"
     process_simulation_data(
         prn_path=prn_path,
@@ -389,8 +390,8 @@ def parse_seed(value: str) -> Optional[int]:
 
 def parse_args(argv: Optional[Sequence[str]] = None, *, defaults=None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, prog="main_sram.py simulate")
-    parser.add_argument("--rows", type=int, default=16)
-    parser.add_argument("--cols", type=int, default=16)
+    parser.add_argument("--rows", type=int, default=32)
+    parser.add_argument("--cols", type=int, default=32)
     parser.add_argument("--target-row", type=int)
     parser.add_argument("--target-col", type=int)
     parser.add_argument("--operation", choices=OPERATIONS, default="read")
@@ -424,8 +425,12 @@ def parse_args(argv: Optional[Sequence[str]] = None, *, defaults=None) -> argpar
         default=True,
         help="retain .PRINT lines and waveform output",
     )
-    parser.add_argument("--run-xyce", action=argparse.BooleanOptionalAction, default=False,
-                        help="execute Xyce; --no-run-xyce generates decks only")
+    solver = parser.add_mutually_exclusive_group()
+    solver.add_argument("--simulator", choices=("finesim", "xyce"),
+                        help="default FineSim for nominal transients, Xyce for sampling and SNM")
+    solver.add_argument("--run-xyce", action=argparse.BooleanOptionalAction,
+                        help="force Xyce or use --no-run-xyce to generate decks only")
+    parser.add_argument("--finesim", default="finesim")
     parser.add_argument("--xyce", default="Xyce")
     parser.add_argument("--seed", type=parse_seed, default=20260711,
                         help="positive integer for repeatable draws, or random")
@@ -444,7 +449,7 @@ def parse_args(argv: Optional[Sequence[str]] = None, *, defaults=None) -> argpar
     parser.add_argument('--cell-6t', nargs=7, metavar=('PD_W', 'PG_W', 'PU_W', 'L',
                                                    'PD_MODEL', 'PG_MODEL', 'PU_MODEL'),
                         help='6T widths/length in SI metres and model names')
-    parser.add_argument('--w-rc', action=argparse.BooleanOptionalAction, default=True,
+    parser.add_argument('--w-rc', action=argparse.BooleanOptionalAction, default=None,
                         help='local device stubs, separate from distributed interconnect')
     if defaults:
         parser.set_defaults(**defaults)
@@ -452,6 +457,16 @@ def parse_args(argv: Optional[Sequence[str]] = None, *, defaults=None) -> argpar
         # retain their types so invalid MC_RUNS values fail the shared resolver.
         parser.set_defaults(mc_runs=None)
     args = parser.parse_args(argv)
+    if args.w_rc is None:
+        args.w_rc = args.period is not None
+    nominal = args.variation_mode == 'nominal' and args.operation not in SNM_OPERATIONS
+    if args.simulator == 'finesim' and not nominal:
+        parser.error('FineSim requires a nominal transient. Use Xyce for sampling and SNM.')
+    if args.run_xyce is not None:
+        args.simulator = 'xyce' if args.run_xyce else None
+    elif args.simulator is None and getattr(args, 'run_simulation', True):
+        args.simulator = 'finesim' if nominal else 'xyce'
+    args.run_xyce = args.simulator == 'xyce'
     if defaults and args.mc_runs is None:
         args.mc_runs = defaults.get('mc_runs')
     if args.rows <= 0 or args.cols <= 0:
@@ -478,6 +493,7 @@ def main(argv: Optional[Sequence[str]] = None, *, defaults=None) -> int:
     args = parse_args() if argv is None and defaults is None else parse_args(argv, defaults=defaults)
     deck_path, summary = generate_deck(args)
     rejection: Exception | None = None
+    summary['simulator'] = args.simulator
     if args.run_xyce:
         # Solver/MPI stacks differ between environments; keep the installation
         # even when the run fails before producing measurements.
@@ -486,10 +502,20 @@ def main(argv: Optional[Sequence[str]] = None, *, defaults=None) -> int:
         except FileNotFoundError:
             summary["xyce"] = None
     try:
-        if args.run_xyce:
-            run_xyce(deck_path, args.xyce, args.seed)
-            summary["xyce_exit"] = 0
+        if args.simulator:
+            if args.simulator == 'finesim':
+                from utils.finesim import run_finesim
+                binary = shutil.which(args.finesim)
+                if not binary:
+                    raise FileNotFoundError(f'FineSim not found: {args.finesim}. Set --finesim or use --simulator xyce.')
+                summary['finesim'] = str(Path(binary).absolute())
+                run_finesim(deck_path, summary['finesim'])
+                summary['finesim_exit'] = 0
+            else:
+                run_xyce(deck_path, args.xyce, args.seed)
+                summary["xyce_exit"] = 0
             if summary['operation'] not in SNM_OPERATIONS:
+                self_timed = summary['driver_sizes']['access_speedup']
                 from utils.measurements import parse_mc_measurements, generate_mc_statistics
                 measurements = parse_mc_measurements(str(deck_path), num_runs=summary['mc_runs'])
                 measurements.to_csv(Path(str(deck_path) + '.data.csv'))
@@ -497,6 +523,7 @@ def main(argv: Optional[Sequence[str]] = None, *, defaults=None) -> int:
                 try:
                     Sram6TCoreMcTestbench.validate_distributed_precharge(
                         measurements, summary['operation'], summary['vdd'],
+                        self_timed=self_timed,
                         split=summary.get('column_split', True))
                 except RuntimeError as exc:
                     # An unsafe release is evidence, not an aborted run: keep the
@@ -509,7 +536,8 @@ def main(argv: Optional[Sequence[str]] = None, *, defaults=None) -> int:
                     summary['precharge_release_checked'] = True
             if summary['operation'] not in SNM_OPERATIONS:
                 valid = Sram6TCoreMcTestbench.access_validity(
-                    measurements, summary['operation'], summary['vdd'])
+                    measurements, summary['operation'], summary['vdd'], self_timed=self_timed,
+                    recovery_overlap=summary['driver_sizes']['recovery_overlap'])
                 summary['access_checked'] = bool(len(valid) and valid.all())
                 if not summary['access_checked'] and rejection is None:
                     rejection = RuntimeError('SRAM access/precharge, frozen data deadline, retention or restore check failed')
