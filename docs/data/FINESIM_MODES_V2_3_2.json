@@ -65,6 +65,72 @@
    "reference_failures": 0,
    "reference_deck_sha256": "d78b80211aebd040bde386df45489d0dc54f4cce5eb483b1628eed232e42a632",
    "trials": {
+    "prohd": {
+     "status": "scored",
+     "elapsed_s": 1877.0845414,
+     "solver_speedup": 1.2583911,
+     "postprocess_s": 101.7195349,
+     "startup": true,
+     "waveform_passed": true,
+     "strict": true,
+     "failure_count": 0,
+     "same_failures": true,
+     "first_failures": [],
+     "timing_change_ps": {
+      "access_ps": -2.4342331,
+      "write_data_ps": -6.1235118,
+      "admit_ps": -4.0713705,
+      "done_ps": -0.8543535,
+      "recovered_ps": -14.9521596,
+      "occupancy_ps": -10.9734992
+     },
+     "delta": {
+      "min_read_completion_margin_ps": 1.6900759,
+      "min_write_completion_margin_ps": -8.3876554,
+      "min_isolation_before_enable_ps": -4.2646303,
+      "min_storage_polarity_margin_v": -0.0001028,
+      "min_sense_margin_v": 0.0002143,
+      "min_enable_off_before_precharge_ps": -6.3857719,
+      "min_restore_before_admission_ps": -0.3533246
+     },
+     "combined": true,
+     "decoder_held": true,
+     "decoder_margin_ps": 1306.4,
+     "pre_after_admit_ps": 187.7
+    },
+    "promd": {
+     "status": "scored",
+     "elapsed_s": 992.2156098,
+     "solver_speedup": 2.3806383,
+     "postprocess_s": 103.4421988,
+     "startup": true,
+     "waveform_passed": true,
+     "strict": true,
+     "failure_count": 0,
+     "same_failures": true,
+     "first_failures": [],
+     "timing_change_ps": {
+      "access_ps": 28.1198783,
+      "write_data_ps": 2.3928647,
+      "admit_ps": -1.0342823,
+      "done_ps": 28.5905316,
+      "recovered_ps": 20.6460329,
+      "occupancy_ps": 20.8391035
+     },
+     "delta": {
+      "min_read_completion_margin_ps": -1.5172714,
+      "min_write_completion_margin_ps": -5.3563367,
+      "min_isolation_before_enable_ps": -5.1450962,
+      "min_storage_polarity_margin_v": 0.0005065,
+      "min_sense_margin_v": 0.0009761,
+      "min_enable_off_before_precharge_ps": -9.6292398,
+      "min_restore_before_admission_ps": -21.3927
+     },
+     "combined": true,
+     "decoder_held": true,
+     "decoder_margin_ps": 1288.7,
+     "pre_after_admit_ps": 189.2
+    },
     "proxd": {
      "status": "scored",
      "elapsed_s": 249.394552,
@@ -126,6 +192,72 @@
    "reference_failures": 0,
    "reference_deck_sha256": "58ea34fadb5b026aa8dacdaa2fea3b012cbc0275eee5a25912a0fccebff4b3f6",
    "trials": {
+    "prohd": {
+     "status": "scored",
+     "elapsed_s": 2805.0133981,
+     "solver_speedup": 1.1512876,
+     "postprocess_s": 90.5158443,
+     "startup": true,
+     "waveform_passed": true,
+     "strict": false,
+     "failure_count": 0,
+     "same_failures": true,
+     "first_failures": [],
+     "timing_change_ps": {
+      "access_ps": -1.9861784,
+      "write_data_ps": -1.2574292,
+      "admit_ps": -2.6297703,
+      "done_ps": -3.1230763,
+      "recovered_ps": -7.2148445,
+      "occupancy_ps": -4.5281271
+     },
+     "delta": {
+      "min_read_completion_margin_ps": -1.6460807,
+      "min_write_completion_margin_ps": -2.0993891,
+      "min_isolation_before_enable_ps": -1.5969755,
+      "min_storage_polarity_margin_v": 0.0006902,
+      "min_sense_margin_v": -0.000429,
+      "min_enable_off_before_precharge_ps": -1.0866418,
+      "min_restore_before_admission_ps": 1.8610402
+     },
+     "combined": true,
+     "decoder_held": true,
+     "decoder_margin_ps": 438.3,
+     "pre_after_admit_ps": 120.2
+    },
+    "promd": {
+     "status": "scored",
+     "elapsed_s": 1277.4937248,
+     "solver_speedup": 2.5279005,
+     "postprocess_s": 97.0177912,
+     "startup": true,
+     "waveform_passed": true,
+     "strict": true,
+     "failure_count": 0,
+     "same_failures": true,
+     "first_failures": [],
+     "timing_change_ps": {
+      "access_ps": -11.2651285,
+      "write_data_ps": -9.6739441,
+      "admit_ps": -5.0747103,
+      "done_ps": -6.2921298,
+      "recovered_ps": -16.4302227,
+      "occupancy_ps": -10.8407552
+     },
+     "delta": {
+      "min_read_completion_margin_ps": -5.9105129,
+      "min_write_completion_margin_ps": -6.5382398,
+      "min_isolation_before_enable_ps": -2.6074931,
+      "min_storage_polarity_margin_v": -0.0024079,
+      "min_sense_margin_v": 0.002483,
+      "min_enable_off_before_precharge_ps": -3.3433407,
+      "min_restore_before_admission_ps": 3.8774973
+     },
+     "combined": true,
+     "decoder_held": true,
+     "decoder_margin_ps": 425.4,
+     "pre_after_admit_ps": 119.5
+    },
     "proxd": {
      "status": "solver_error",
      "elapsed_s": 314.5169824,
@@ -278,6 +410,39 @@
    "reference_failures": 0,
    "reference_deck_sha256": "522708acd564c516d45b7ab1bab6c5bf7f3445fdbdf97783b183a1aa91595381",
    "trials": {
+    "prohd": {
+     "status": "scored",
+     "elapsed_s": 1312.5816537,
+     "solver_speedup": 2.4970911,
+     "postprocess_s": 237.5449292,
+     "startup": true,
+     "waveform_passed": true,
+     "strict": true,
+     "failure_count": 0,
+     "same_failures": true,
+     "first_failures": [],
+     "timing_change_ps": {
+      "access_ps": -17.7603286,
+      "write_data_ps": -11.9077822,
+      "admit_ps": -2.4337902,
+      "done_ps": -20.47673,
+      "recovered_ps": -32.8887985,
+      "occupancy_ps": -29.2289948
+     },
+     "delta": {
+      "min_read_completion_margin_ps": -0.3976806,
+      "min_write_completion_margin_ps": -5.8930206,
+      "min_isolation_before_enable_ps": -5.5963614,
+      "min_storage_polarity_margin_v": -0.000251,
+      "min_sense_margin_v": -0.0014189,
+      "min_enable_off_before_precharge_ps": -5.2419826,
+      "min_restore_before_admission_ps": 23.555566
+     },
+     "combined": true,
+     "decoder_held": true,
+     "decoder_margin_ps": 474.9,
+     "pre_after_admit_ps": 228.0
+    },
     "promd": {
      "status": "scored",
      "elapsed_s": 926.0936324,
@@ -752,6 +917,39 @@
    "reference_failures": 0,
    "reference_deck_sha256": "c5ee4ba58d7f408a5b42015d6f5ebc5e2bce2935d712dc6b6ca5a5682570c678",
    "trials": {
+    "promd": {
+     "status": "scored",
+     "elapsed_s": 2118.280127,
+     "solver_speedup": 4.1791583,
+     "postprocess_s": 526.5048704,
+     "startup": true,
+     "waveform_passed": true,
+     "strict": true,
+     "failure_count": 0,
+     "same_failures": true,
+     "first_failures": [],
+     "timing_change_ps": {
+      "access_ps": 4.5899804,
+      "write_data_ps": -3.6393587,
+      "admit_ps": -4.4791753,
+      "done_ps": 14.7386479,
+      "recovered_ps": 12.9627272,
+      "occupancy_ps": 20.3986022
+     },
+     "delta": {
+      "min_read_completion_margin_ps": -4.0538718,
+      "min_write_completion_margin_ps": -13.174077,
+      "min_isolation_before_enable_ps": -6.3917601,
+      "min_storage_polarity_margin_v": 0.0003267,
+      "min_sense_margin_v": -0.0043598,
+      "min_enable_off_before_precharge_ps": -7.8661512,
+      "min_restore_before_admission_ps": 0.4317788
+     },
+     "combined": true,
+     "decoder_held": true,
+     "decoder_margin_ps": 517.4,
+     "pre_after_admit_ps": 226.9
+    },
     "proxd": {
      "status": "solver_error",
      "elapsed_s": 238.3823032,
