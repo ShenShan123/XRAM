@@ -50,6 +50,7 @@ class ViewTests(unittest.TestCase):
 
     def test_exact_liberty_models_cover_published_hardware(self) -> None:
         model = load_model()
+        rebuilt = json.loads((ROOT / 'docs/data/SRAM_VERIFICATION_V2_3_2.json').read_text())['macros']
         names = set()
         for e in ENTRIES:
             cell, mux = e['cell'], e['mux_ratio']
@@ -58,12 +59,18 @@ class ViewTests(unittest.TestCase):
             self.assertNotIn(name, names)
             names.add(name)
             anchor = anchor_for(model, cell, r, c, mux)
+            evidence = rebuilt[f"{cell}_{e['shape']}_m{mux}"]
+            self.assertEqual(evidence['rebuilt_geometry_sha256'], anchor['anchor']['geometry_sha256'])
+            self.assertEqual((evidence['drc_violations'], evidence['lvs'], evidence['xrc']),
+                             (0, 'CORRECT', 'extracted'))
+            self.assertEqual(set(evidence['libraries']), set(anchor['pvts']))
             for key in ('layout_sha256', 'dspf_sha256'):
                 self.assertEqual(anchor['anchor'][key], e['macro'][key])
             self.assertEqual(set(anchor['pvts']), set(anchor['measurements']))
             self.assertIn(model['reference_pvt'], anchor['pvts'])
             for pvt, run in anchor['measurements'].items():
                 with self.subTest(name=name, pvt=pvt):
+                    self.assertGreater(evidence['libraries'][pvt]['delay_headroom_ps'], 0)
                     self.assertGreater(run['checks'], 0)
                     self.assertGreaterEqual(run['min_read_completion_margin_ps'], 0)
                     ref = class_reference(cell, r, c, mux=mux)

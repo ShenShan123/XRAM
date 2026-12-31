@@ -1,0 +1,608 @@
+{
+ "version": "V2.3.2",
+ "device_variation": "nominal",
+ "pvt_screen": "finite corners",
+ "digital": {
+  "passed": 28224,
+  "word_addresses": 25546752,
+  "rows": "16..512 by 8",
+  "columns": "2*mux..512 by 2*mux",
+  "mux": [
+   2,
+   4,
+   8
+  ],
+  "cells": [
+   "6T",
+   "10T"
+  ]
+ },
+ "extracted_replay": "FAKERAM_CLOCKS_V2_3_2.json",
+ "views": "sram_compiler/views/liberty_characterization.json",
+ "loaded_period_ns": 9.0,
+ "macros": {
+  "6T_32x32_m2": {
+   "rebuilt_geometry_sha256": "fc7d0e2ab8bcbf21e6a55dd1e809a8ed6e24359ebca836193110e9a6938d6994",
+   "drc_violations": 0,
+   "lvs": "CORRECT",
+   "xrc": "extracted",
+   "cli_TT_finesim": [
+    "read",
+    "write",
+    "read&write"
+   ],
+   "waveform_replay": {
+    "clock_ns": 6.45,
+    "deadline_ns": 4.15,
+    "cases": 19,
+    "passed": 19,
+    "strict_passed": 19,
+    "checks": 434110,
+    "minima": {
+     "min_read_completion_margin_ps": 50.21748825733936,
+     "min_write_completion_margin_ps": 211.68915497059268,
+     "min_read_output_margin_ps": 362.50313495850236,
+     "min_read_output_hold_margin_mv": 73.64463139,
+     "min_storage_polarity_margin_v": 0.3017920403,
+     "min_sense_margin_v": 0.7978519264403918,
+     "min_isolation_before_enable_ps": 119.84598732983066,
+     "min_enable_off_before_precharge_ps": 144.36041325405415,
+     "min_driver_release_after_wl_ps": 161.16318331541598,
+     "min_restore_before_admission_ps": 1728.5402332565425
+    }
+   },
+   "lef_pin_rectangles": 78,
+   "libraries": {
+    "ff_1p10v_m40c": {
+     "transitions": 64,
+     "delay_headroom_ps": 106.20363835121572
+    },
+    "ss_0p90v_125c": {
+     "transitions": 64,
+     "delay_headroom_ps": 365.3418256578331
+    },
+    "tt_1p00v_25c": {
+     "transitions": 64,
+     "delay_headroom_ps": 168.22031117700865
+    }
+   }
+  },
+  "10T_32x32_m2": {
+   "rebuilt_geometry_sha256": "9db17e8539e44233f74254246307e88c587c2cbc2039a7b85bea24ee20756519",
+   "drc_violations": 0,
+   "lvs": "CORRECT",
+   "xrc": "extracted",
+   "cli_TT_finesim": [
+    "read",
+    "write",
+    "read&write"
+   ],
+   "waveform_replay": {
+    "clock_ns": 6.5,
+    "deadline_ns": 4.3,
+    "cases": 19,
+    "passed": 19,
+    "strict_passed": 19,
+    "checks": 434110,
+    "minima": {
+     "min_read_completion_margin_ps": 63.42946477960398,
+     "min_write_completion_margin_ps": 161.80074021679698,
+     "min_read_output_margin_ps": 251.00604680257587,
+     "min_read_output_hold_margin_mv": 70.10914441000001,
+     "min_storage_polarity_margin_v": 0.276338367,
+     "min_sense_margin_v": 0.7326740572166657,
+     "min_isolation_before_enable_ps": 116.30455549737235,
+     "min_enable_off_before_precharge_ps": 139.00425887161396,
+     "min_driver_release_after_wl_ps": 137.2870498029403,
+     "min_restore_before_admission_ps": 1503.8456690967046
+    }
+   },
+   "lef_pin_rectangles": 97,
+   "libraries": {
+    "ff_1p10v_m40c": {
+     "transitions": 64,
+     "delay_headroom_ps": 116.8320756480199
+    },
+    "ss_0p90v_125c": {
+     "transitions": 64,
+     "delay_headroom_ps": 395.93635654141804
+    },
+    "tt_1p00v_25c": {
+     "transitions": 64,
+     "delay_headroom_ps": 185.03287410383408
+    }
+   }
+  },
+  "6T_32x32_m4": {
+   "rebuilt_geometry_sha256": "08c4b13d815ba457e4dc5306cd2c7ce095f1dbda69c877485adc2ae19e93f7b8",
+   "drc_violations": 0,
+   "lvs": "CORRECT",
+   "xrc": "extracted",
+   "cli_TT_finesim": [
+    "read",
+    "write",
+    "read&write"
+   ],
+   "waveform_replay": {
+    "clock_ns": 6.45,
+    "deadline_ns": 4.15,
+    "cases": 21,
+    "passed": 21,
+    "strict_passed": 21,
+    "checks": 482984,
+    "minima": {
+     "min_read_completion_margin_ps": 36.650397996638034,
+     "min_write_completion_margin_ps": 215.2162197542824,
+     "min_read_output_margin_ps": 444.3566102358225,
+     "min_read_output_hold_margin_mv": 81.32674185100001,
+     "min_storage_polarity_margin_v": 0.30211031140000005,
+     "min_sense_margin_v": 0.7417900369313071,
+     "min_isolation_before_enable_ps": 121.54503811005493,
+     "min_enable_off_before_precharge_ps": 142.38093840009262,
+     "min_driver_release_after_wl_ps": 139.62479582934984,
+     "min_restore_before_admission_ps": 1842.663692949214
+    }
+   },
+   "lef_pin_rectangles": 64,
+   "libraries": {
+    "ff_1p10v_m40c": {
+     "transitions": 32,
+     "delay_headroom_ps": 102.62894267600853
+    },
+    "ss_0p90v_125c": {
+     "transitions": 32,
+     "delay_headroom_ps": 355.7189510022751
+    },
+    "tt_1p00v_25c": {
+     "transitions": 32,
+     "delay_headroom_ps": 163.07310916473062
+    }
+   }
+  },
+  "10T_32x32_m4": {
+   "rebuilt_geometry_sha256": "c71714052d35b1f65bfa0b5d7de076a2c4c90523e34d084e22bbe906d050a2b1",
+   "drc_violations": 0,
+   "lvs": "CORRECT",
+   "xrc": "extracted",
+   "cli_TT_finesim": [
+    "read",
+    "write",
+    "read&write"
+   ],
+   "waveform_replay": {
+    "clock_ns": 7.0,
+    "deadline_ns": 4.65,
+    "cases": 21,
+    "passed": 21,
+    "strict_passed": 21,
+    "checks": 482984,
+    "minima": {
+     "min_read_completion_margin_ps": 59.75432403209287,
+     "min_write_completion_margin_ps": 157.94588774511882,
+     "min_read_output_margin_ps": 521.1869860868075,
+     "min_read_output_hold_margin_mv": 78.90824535000002,
+     "min_storage_polarity_margin_v": 0.2766531477,
+     "min_sense_margin_v": 0.6558972920928784,
+     "min_isolation_before_enable_ps": 114.69681428291176,
+     "min_enable_off_before_precharge_ps": 150.0882231353249,
+     "min_driver_release_after_wl_ps": 150.31730903320428,
+     "min_restore_before_admission_ps": 1916.9404480336113
+    }
+   },
+   "lef_pin_rectangles": 85,
+   "libraries": {
+    "ff_1p10v_m40c": {
+     "transitions": 32,
+     "delay_headroom_ps": 116.17423987666808
+    },
+    "ss_0p90v_125c": {
+     "transitions": 32,
+     "delay_headroom_ps": 396.1066166310019
+    },
+    "tt_1p00v_25c": {
+     "transitions": 32,
+     "delay_headroom_ps": 183.46999397660935
+    }
+   }
+  },
+  "6T_32x64_m8": {
+   "rebuilt_geometry_sha256": "cb882103de7025b3c9dbe2dadc28121d69fd2a1f5fc3c975e04c9572ddc726ac",
+   "drc_violations": 0,
+   "lvs": "CORRECT",
+   "xrc": "extracted",
+   "cli_TT_finesim": [
+    "read",
+    "write",
+    "read&write"
+   ],
+   "waveform_replay": {
+    "clock_ns": 6.75,
+    "deadline_ns": 4.4,
+    "cases": 23,
+    "passed": 23,
+    "strict_passed": 23,
+    "checks": 434600,
+    "minima": {
+     "min_read_completion_margin_ps": 68.85001810046938,
+     "min_write_completion_margin_ps": 247.74243951022876,
+     "min_read_output_margin_ps": 410.17966188630436,
+     "min_read_output_hold_margin_mv": 85.75126923800002,
+     "min_storage_polarity_margin_v": 0.3039260339,
+     "min_sense_margin_v": 0.6571937461202684,
+     "min_isolation_before_enable_ps": 112.70901066632092,
+     "min_enable_off_before_precharge_ps": 213.62601673254298,
+     "min_driver_release_after_wl_ps": 188.7726807420785,
+     "min_restore_before_admission_ps": 1794.4807253026827
+    }
+   },
+   "lef_pin_rectangles": 68,
+   "libraries": {
+    "ff_1p10v_m40c": {
+     "transitions": 32,
+     "delay_headroom_ps": 121.0184155379892
+    },
+    "ss_0p90v_125c": {
+     "transitions": 32,
+     "delay_headroom_ps": 381.96572798641523
+    },
+    "tt_1p00v_25c": {
+     "transitions": 32,
+     "delay_headroom_ps": 183.43375137989048
+    }
+   }
+  },
+  "10T_32x64_m8": {
+   "rebuilt_geometry_sha256": "0fcdd0de0b084f1af356adab0f7377a12ddd6361e314a4a3b08e5ea2b331d51f",
+   "drc_violations": 0,
+   "lvs": "CORRECT",
+   "xrc": "extracted",
+   "cli_TT_finesim": [
+    "read",
+    "write",
+    "read&write"
+   ],
+   "waveform_replay": {
+    "clock_ns": 7.2,
+    "deadline_ns": 4.85,
+    "cases": 23,
+    "passed": 23,
+    "strict_passed": 3,
+    "checks": 434600,
+    "minima": {
+     "min_read_completion_margin_ps": 88.2017012909116,
+     "min_write_completion_margin_ps": 206.442025287663,
+     "min_read_output_margin_ps": 566.3378963567791,
+     "min_read_output_hold_margin_mv": 80.59476634100002,
+     "min_storage_polarity_margin_v": 0.2754873883,
+     "min_sense_margin_v": 0.6153321244342398,
+     "min_isolation_before_enable_ps": 140.14525670484554,
+     "min_enable_off_before_precharge_ps": 212.35754856241917,
+     "min_driver_release_after_wl_ps": 187.46074391250565,
+     "min_restore_before_admission_ps": 1879.1753378706026
+    }
+   },
+   "lef_pin_rectangles": 90,
+   "libraries": {
+    "ff_1p10v_m40c": {
+     "transitions": 32,
+     "delay_headroom_ps": 133.55473588731215
+    },
+    "ss_0p90v_125c": {
+     "transitions": 32,
+     "delay_headroom_ps": 412.85114160253045
+    },
+    "tt_1p00v_25c": {
+     "transitions": 32,
+     "delay_headroom_ps": 200.04494454942102
+    }
+   }
+  },
+  "6T_32x32_m8": {
+   "rebuilt_geometry_sha256": "5d8ec4ff7808cd9b8e4e30d97db9ea87614ba91381275641a8ed034f4a155e6a",
+   "drc_violations": 0,
+   "lvs": "CORRECT",
+   "xrc": "extracted",
+   "cli_TT_finesim": [
+    "read",
+    "write",
+    "read&write"
+   ],
+   "waveform_replay": {
+    "clock_ns": 6.45,
+    "deadline_ns": 4.15,
+    "cases": 23,
+    "passed": 23,
+    "strict_passed": 20,
+    "checks": 534900,
+    "minima": {
+     "min_read_completion_margin_ps": 15.409393596886144,
+     "min_write_completion_margin_ps": 232.17461274295334,
+     "min_read_output_margin_ps": 237.92393047228072,
+     "min_read_output_hold_margin_mv": 84.91688023,
+     "min_storage_polarity_margin_v": 0.30242365639999996,
+     "min_sense_margin_v": 0.6571041340048218,
+     "min_isolation_before_enable_ps": 122.92947331885544,
+     "min_enable_off_before_precharge_ps": 143.4878978664018,
+     "min_driver_release_after_wl_ps": 141.75272449142608,
+     "min_restore_before_admission_ps": 1518.4418644824073
+    }
+   },
+   "lef_pin_rectangles": 55,
+   "libraries": {
+    "ff_1p10v_m40c": {
+     "transitions": 16,
+     "delay_headroom_ps": 106.98764426974128
+    },
+    "ss_0p90v_125c": {
+     "transitions": 16,
+     "delay_headroom_ps": 375.5813207427661
+    },
+    "tt_1p00v_25c": {
+     "transitions": 16,
+     "delay_headroom_ps": 171.70623708628608
+    }
+   }
+  },
+  "10T_32x32_m8": {
+   "rebuilt_geometry_sha256": "d160eb9d780ab850bbf56a52bc6113d7ae464ae33b7e19eb1b6507a02ae5bf00",
+   "drc_violations": 0,
+   "lvs": "CORRECT",
+   "xrc": "extracted",
+   "cli_TT_finesim": [
+    "read",
+    "write",
+    "read&write"
+   ],
+   "waveform_replay": {
+    "clock_ns": 7.0,
+    "deadline_ns": 4.65,
+    "cases": 23,
+    "passed": 23,
+    "strict_passed": 23,
+    "checks": 534900,
+    "minima": {
+     "min_read_completion_margin_ps": 79.8085505915027,
+     "min_write_completion_margin_ps": 170.57005015900455,
+     "min_read_output_margin_ps": 451.4687468905767,
+     "min_read_output_hold_margin_mv": 80.41248272200001,
+     "min_storage_polarity_margin_v": 0.27660731089999996,
+     "min_sense_margin_v": 0.5689481046292197,
+     "min_isolation_before_enable_ps": 110.06375901955742,
+     "min_enable_off_before_precharge_ps": 177.98493069481484,
+     "min_driver_release_after_wl_ps": 174.2553258828279,
+     "min_restore_before_admission_ps": 1864.5279404990579
+    }
+   },
+   "lef_pin_rectangles": 82,
+   "libraries": {
+    "ff_1p10v_m40c": {
+     "transitions": 16,
+     "delay_headroom_ps": 117.89610644073689
+    },
+    "ss_0p90v_125c": {
+     "transitions": 16,
+     "delay_headroom_ps": 406.17921608760366
+    },
+    "tt_1p00v_25c": {
+     "transitions": 16,
+     "delay_headroom_ps": 185.41089405044485
+    }
+   }
+  }
+ },
+ "load_experiment": {
+  "status": "diagnostic. Mixed loads across bits. Do not infer a single-load failure threshold.",
+  "cases": [
+   {
+    "macro": "10T_32x32_m2",
+    "pvt": "ss_0p90v_125c",
+    "passed": true,
+    "loads_ff": [
+     1.0,
+     5.0,
+     20.0,
+     50.0,
+     100.0
+    ],
+    "min_read_completion_margin_ps": 106.7273829121605,
+    "failures": []
+   },
+   {
+    "macro": "10T_32x32_m2",
+    "pvt": "tt_1p00v_25c",
+    "passed": true,
+    "loads_ff": [
+     1.0,
+     5.0,
+     20.0,
+     50.0,
+     100.0
+    ],
+    "min_read_completion_margin_ps": 83.86011702321755,
+    "failures": []
+   },
+   {
+    "macro": "10T_32x32_m4",
+    "pvt": "ss_0p90v_125c",
+    "passed": false,
+    "loads_ff": [
+     1.0,
+     5.0,
+     20.0,
+     50.0,
+     100.0
+    ],
+    "min_read_completion_margin_ps": -71.84476943259834,
+    "failures": [
+     "min_read_completion_margin_ps_nonnegative"
+    ]
+   },
+   {
+    "macro": "10T_32x32_m4",
+    "pvt": "tt_1p00v_25c",
+    "passed": false,
+    "loads_ff": [
+     1.0,
+     5.0,
+     20.0,
+     50.0,
+     100.0
+    ],
+    "min_read_completion_margin_ps": -17.623755229011223,
+    "failures": [
+     "min_read_completion_margin_ps_nonnegative"
+    ]
+   },
+   {
+    "macro": "10T_32x32_m8",
+    "pvt": "ss_0p90v_125c",
+    "passed": false,
+    "loads_ff": [
+     1.0,
+     5.0,
+     20.0,
+     100.0
+    ],
+    "min_read_completion_margin_ps": -612.7419429281152,
+    "failures": [
+     "min_read_completion_margin_ps_nonnegative"
+    ]
+   },
+   {
+    "macro": "10T_32x64_m8",
+    "pvt": "ss_0p90v_125c",
+    "passed": false,
+    "loads_ff": [
+     1.0,
+     5.0,
+     20.0,
+     50.0,
+     100.0
+    ],
+    "min_read_completion_margin_ps": -11.782804086719521,
+    "failures": [
+     "min_read_completion_margin_ps_nonnegative"
+    ]
+   },
+   {
+    "macro": "10T_32x64_m8",
+    "pvt": "tt_1p00v_25c",
+    "passed": true,
+    "loads_ff": [
+     1.0,
+     5.0,
+     20.0,
+     50.0,
+     100.0
+    ],
+    "min_read_completion_margin_ps": 25.907851606458475,
+    "failures": []
+   },
+   {
+    "macro": "6T_32x32_m2",
+    "pvt": "ss_0p90v_125c",
+    "passed": true,
+    "loads_ff": [
+     1.0,
+     5.0,
+     20.0,
+     50.0,
+     100.0
+    ],
+    "min_read_completion_margin_ps": 91.8825456449138,
+    "failures": []
+   },
+   {
+    "macro": "6T_32x32_m2",
+    "pvt": "tt_1p00v_25c",
+    "passed": true,
+    "loads_ff": [
+     1.0,
+     5.0,
+     20.0,
+     50.0,
+     100.0
+    ],
+    "min_read_completion_margin_ps": 42.33817086877001,
+    "failures": []
+   },
+   {
+    "macro": "6T_32x32_m4",
+    "pvt": "ss_0p90v_125c",
+    "passed": false,
+    "loads_ff": [
+     1.0,
+     5.0,
+     20.0,
+     50.0,
+     100.0
+    ],
+    "min_read_completion_margin_ps": -103.17993380241853,
+    "failures": [
+     "min_read_completion_margin_ps_nonnegative"
+    ]
+   },
+   {
+    "macro": "6T_32x32_m4",
+    "pvt": "tt_1p00v_25c",
+    "passed": false,
+    "loads_ff": [
+     1.0,
+     5.0,
+     20.0,
+     50.0,
+     100.0
+    ],
+    "min_read_completion_margin_ps": -21.98976092550841,
+    "failures": [
+     "min_read_completion_margin_ps_nonnegative"
+    ]
+   },
+   {
+    "macro": "6T_32x32_m8",
+    "pvt": "ss_0p90v_125c",
+    "passed": false,
+    "loads_ff": [
+     1.0,
+     5.0,
+     20.0,
+     100.0
+    ],
+    "min_read_completion_margin_ps": -699.582898847394,
+    "failures": [
+     "min_read_completion_margin_ps_nonnegative"
+    ]
+   },
+   {
+    "macro": "6T_32x64_m8",
+    "pvt": "ss_0p90v_125c",
+    "passed": false,
+    "loads_ff": [
+     1.0,
+     5.0,
+     20.0,
+     50.0,
+     100.0
+    ],
+    "min_read_completion_margin_ps": -54.77152155802855,
+    "failures": [
+     "min_read_completion_margin_ps_nonnegative"
+    ]
+   },
+   {
+    "macro": "6T_32x64_m8",
+    "pvt": "tt_1p00v_25c",
+    "passed": true,
+    "loads_ff": [
+     1.0,
+     5.0,
+     20.0,
+     50.0,
+     100.0
+    ],
+    "min_read_completion_margin_ps": 0.4616495951239641,
+    "failures": []
+   }
+  ]
+ }
+}

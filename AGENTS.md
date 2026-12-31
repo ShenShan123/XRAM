@@ -1,18 +1,9 @@
-A generated deck alone cannot establish SRAM timing. For sign-off, inspect waveforms at the far end and check data retention.
+Inspect far-end waveforms and data retention before SRAM timing sign-off. Establish read, write, hold, sense and recovery margins before tuning drivers or yield. Trace TIME_CONTROL from clock and selects through replicas, enables, precharge and sense isolation. Report which waveform checks ran.
 
-Before tuning drivers or yield, establish read, write, hold, sense and recovery margins. Trace TIME_CONTROL from clock and selects through replicas, enables, precharge and sense isolation. Say which waveform checks ran.
-Keep topology separate from sizing and timing policy. Derive loads from physical routes. Treat equivalent cells as approximations.
-Start layout with the bitcell, then read and write periphery, decoder and wordline drivers, and finally control. Favor a square controller beside the decoder and periphery. Size replica paths for worst-case delay. Inspect the layout PNG for routing and placement after physical changes.
+Keep topology separate from sizing and timing policy. Derive loads from physical routes. Treat equivalent cells as approximations. Size replicas for worst-case delay.
 
-Resolve ambiguity before coding. Wait for the user's decision on any critical change to the plan. Maintain the plan after changes in the project.
+Start layout with the bitcell, then read and write periphery, decoder and wordline drivers, and finally control. Favor a square controller beside the decoder and periphery. Inspect routing and placement in the layout PNG after physical changes.
 
-Before a task is done, do the following checks:
+Resolve ambiguity before coding and wait for the user's decision on critical plan changes. Keep the plan current. Write plainly, with conclusions first. Commit and push to main.
 
-1. Write plainly, with conclusions first. Update the plan and changelog. Commit and push to `main`.
-2. Inventory: list every doc, rule, and skill file, its byte size, and classify eachclaim into:
-
-- Restates code or types (delete)
-- Mechanically enforceable (convert into a linter, compiler check, typed API, or test, then delete the prose)
-- Irreducible judgment call (candidate to keep, only if concise)
-
-3. Prune and enforce: move enforceable rules into CI/lints/tests first, deletethe dead prose, and shrink root instructions to only what automatedchecks cannot catch.
+Before finishing, inventory repository docs, rules and skills by path and byte size. Classify each claim. Delete restatements, enforce mechanical rules in CI or tests before pruning the prose, and keep only concise judgment calls.

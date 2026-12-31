@@ -38,6 +38,12 @@ def check_api(path: Path, base: str) -> None:
 
 def main(base: str) -> None:
     subprocess.run(['git', 'diff', '--check', base], check=True)
+    changed = set(git('diff', '--name-only', base).splitlines())
+    if any(p.startswith(('sram_compiler/', 'utils/', 'tran_models/')) or p == 'main_sram.py'
+           for p in changed):
+        for path in ('docs/PLAN.md', 'docs/CHANGELOG.md'):
+            if path not in changed or not Path(path).is_file() or not Path(path).read_text().strip():
+                sys.exit(f'Update {path} alongside compiler changes')
     for subject in git('log', '--no-merges', '--format=%s', f'{base}..HEAD').splitlines():
         if not re.fullmatch(r'[a-z]+(?:\([^)]+\))?!?: \S.*', subject):
             sys.exit(f'Expected a Conventional Commit subject, got {subject!r}')
