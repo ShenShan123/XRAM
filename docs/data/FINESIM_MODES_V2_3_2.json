@@ -1,0 +1,767 @@
+{
+ "version": "V2.3.2",
+ "matrix": {
+  "axes": [
+   32,
+   64,
+   128,
+   256,
+   512
+  ],
+  "cells": [
+   "6T",
+   "10T"
+  ],
+  "mux": [
+   2,
+   4,
+   8
+  ],
+  "digital_models": 150,
+  "word_addresses": 138880,
+  "previously_screened": 8,
+  "diagnostic_macros": 142,
+  "planned_diagnostic_cases": 2978
+ },
+ "scope": "Snapshot of completed trials only. Diagnostic post-layout mode comparisons. Solver wall time relative to archived spicexd on the same extracted network. Only completed and scored traces have speedups.",
+ "solver": "FineSim V-2023.12-SP1 linux64",
+ "executable_sha256": "e4f313a42d70837ccf5507dce7cc3f1652fcd67ce6af494fd6a3d729a695b2d7",
+ "scorer_sha256": "f19bc552e2bd07913d686a6543df946a8026d2909f59577570dd5f790fa76f49",
+ "reference_options": [
+  "-mode",
+  "spicexd",
+  "-format",
+  "psfascii",
+  "-mt",
+  "2"
+ ],
+ "sample_interval_ps": 5,
+ "max_step_ps": 20,
+ "base_implementation": "2fdf3ab",
+ "records": {
+  "10T_256x32": {
+   "cell": "10T",
+   "rows": 256,
+   "cols": 32,
+   "mux": 8,
+   "case": "SS_seq",
+   "corner": "SS",
+   "vdd": 0.9,
+   "temperature": 125,
+   "clock_ns": 10.5,
+   "dspf_sha256": "16005769c8079e2ce9fcebaac20a1d90b5c048e132d71dae7da7f9782f6f16f5",
+   "layout_sha256": "4002e5924ce6977a873f8a86ee05bb0db5dc1f1e05672dafc1a72470c16cfcd2",
+   "reference_s": 2362.106531,
+   "deck": {
+    "deck.sp": "fd628a18ab3e7de2eb49296ee62f7440c303ab57e6248421f0a905f88f177b27",
+    "macro.sp": "993eab5d1c4d87136b093739f2d2f9bfc9ca93f37607a5c5ed24729f3d6bd37b",
+    "initial_state.sp": "85ade446fcd1ba3ac2695eeb1b896bc61223350c27fcd4d5b10e724420ac3b57"
+   },
+   "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+   "reference": "r10_review/clocks/10T_256x32_m8/confirmation/SS_seq",
+   "reference_passed": true,
+   "reference_strict": true,
+   "reference_checks": 18192,
+   "reference_failures": 0,
+   "reference_deck_sha256": "d78b80211aebd040bde386df45489d0dc54f4cce5eb483b1628eed232e42a632",
+   "trials": {
+    "proxd": {
+     "status": "scored",
+     "elapsed_s": 249.394552,
+     "solver_speedup": 9.4713638,
+     "postprocess_s": 98.3374973,
+     "startup": true,
+     "waveform_passed": true,
+     "strict": true,
+     "failure_count": 0,
+     "same_failures": true,
+     "first_failures": [],
+     "timing_change_ps": {
+      "access_ps": -46.1000444,
+      "write_data_ps": 25.2037999,
+      "admit_ps": -3.3623324,
+      "done_ps": -42.2709585,
+      "recovered_ps": -62.2659027,
+      "occupancy_ps": -61.8853406
+     },
+     "delta": {
+      "min_read_completion_margin_ps": -10.3860682,
+      "min_write_completion_margin_ps": 18.4060641,
+      "min_isolation_before_enable_ps": -15.9951921,
+      "min_storage_polarity_margin_v": 0.0048478,
+      "min_sense_margin_v": -0.0112497,
+      "min_enable_off_before_precharge_ps": -53.2807609,
+      "min_restore_before_admission_ps": 71.9841394
+     },
+     "combined": true,
+     "decoder_held": true,
+     "decoder_margin_ps": 1372.2,
+     "pre_after_admit_ps": 187.6
+    }
+   }
+  },
+  "10T_256x32_ff": {
+   "cell": "10T",
+   "rows": 256,
+   "cols": 32,
+   "mux": 8,
+   "case": "FFc_seq",
+   "corner": "FF",
+   "vdd": 1.1,
+   "temperature": -40,
+   "clock_ns": 10.5,
+   "dspf_sha256": "16005769c8079e2ce9fcebaac20a1d90b5c048e132d71dae7da7f9782f6f16f5",
+   "layout_sha256": "4002e5924ce6977a873f8a86ee05bb0db5dc1f1e05672dafc1a72470c16cfcd2",
+   "reference_s": 3229.3770161,
+   "deck": {
+    "deck.sp": "230b54a2baf33589b052b62884f282fc7cabfdad729d72a83eee3c40f541eedc",
+    "macro.sp": "993eab5d1c4d87136b093739f2d2f9bfc9ca93f37607a5c5ed24729f3d6bd37b",
+    "initial_state.sp": "8efa015d153064d9ce2cb9dcc8b15bd5b74a86880dc0a16550b7d1fada4a7849"
+   },
+   "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+   "reference": "r10_review/clocks/10T_256x32_m8/confirmation/FFc_seq",
+   "reference_passed": true,
+   "reference_strict": false,
+   "reference_checks": 18192,
+   "reference_failures": 0,
+   "reference_deck_sha256": "58ea34fadb5b026aa8dacdaa2fea3b012cbc0275eee5a25912a0fccebff4b3f6",
+   "trials": {
+    "proxd": {
+     "status": "solver_error",
+     "elapsed_s": 314.5169824,
+     "returncode": 255,
+     "evidence": [
+      "ERROR! time step too small (diverged).",
+      "finished at 3.818ns (tstop = 53.500ns) by error"
+     ]
+    }
+   }
+  },
+  "6T_128x32_negative": {
+   "cell": "6T",
+   "rows": 128,
+   "cols": 32,
+   "mux": 2,
+   "case": "SS_mixed",
+   "corner": "SS",
+   "vdd": 0.9,
+   "temperature": 125,
+   "clock_ns": 8.0,
+   "dspf_sha256": "bfb6119dc063126f7e154e709f7e43d2c78af1283cb8edc0a89ec7bf18c760fd",
+   "layout_sha256": "8b7ece94cefc5c7f77438d2ab892e420c3c3f7feef7d136868f54b5acd607d8b",
+   "reference_s": 1399.6665276,
+   "deck": {
+    "deck.sp": "103488d1fadabd922d4b44b7af734700a9d8a9adda45e02ced06052f561905cb",
+    "macro.sp": "1a26e07a360e308cf2cc83fcfe47a2fe393c7470c8d1bc9cf57b23ec09e5f738",
+    "initial_state.sp": "4041bdee75aa1152a527862fbd24928b4c4cae91a79a60808a4918a55b385f84"
+   },
+   "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+   "reference": "r9/v2/pl_6T_128x32/SS_mixed",
+   "reference_passed": false,
+   "reference_strict": false,
+   "reference_checks": 22842,
+   "reference_failures": 69,
+   "reference_deck_sha256": "ca8370b5784a3050e7129688376245ebecfcbe2b1aa98f897d8c4bda1f6145c0",
+   "trials": {
+    "prohd": {
+     "status": "scored",
+     "elapsed_s": 596.80659,
+     "solver_speedup": 2.3452598,
+     "postprocess_s": 104.587125,
+     "startup": true,
+     "waveform_passed": false,
+     "strict": false,
+     "failure_count": 69,
+     "same_failures": true,
+     "first_failures": [
+      "cycle1_write_recovery_state_low_PRE",
+      "cycle1_write_recovery_state_low_PRE_line_tap0"
+     ],
+     "timing_change_ps": null,
+     "delta": {
+      "min_read_completion_margin_ps": 0.7077325,
+      "min_write_completion_margin_ps": -4.3754552,
+      "min_isolation_before_enable_ps": -6.6466156,
+      "min_storage_polarity_margin_v": -0.0001497,
+      "min_sense_margin_v": -0.0018582,
+      "min_enable_off_before_precharge_ps": -7.1886594,
+      "min_restore_before_admission_ps": 16.909841
+     },
+     "combined": false,
+     "decoder_held": true,
+     "decoder_margin_ps": 436.3,
+     "pre_after_admit_ps": -63.9
+    },
+    "promd": {
+     "status": "scored",
+     "elapsed_s": 395.5880156,
+     "solver_speedup": 3.5381924,
+     "postprocess_s": 113.2669167,
+     "startup": true,
+     "waveform_passed": false,
+     "strict": false,
+     "failure_count": 69,
+     "same_failures": true,
+     "first_failures": [
+      "cycle1_write_recovery_state_low_PRE",
+      "cycle1_write_recovery_state_low_PRE_line_tap0"
+     ],
+     "timing_change_ps": null,
+     "delta": {
+      "min_read_completion_margin_ps": -3.3290868,
+      "min_write_completion_margin_ps": -10.14943,
+      "min_isolation_before_enable_ps": -4.2512225,
+      "min_storage_polarity_margin_v": 5.09e-05,
+      "min_sense_margin_v": -0.0031298,
+      "min_enable_off_before_precharge_ps": -6.3648192,
+      "min_restore_before_admission_ps": 6.3873358
+     },
+     "combined": false,
+     "decoder_held": true,
+     "decoder_margin_ps": 424.5,
+     "pre_after_admit_ps": -66.6
+    },
+    "proxd": {
+     "status": "scored",
+     "elapsed_s": 136.2900944,
+     "solver_speedup": 10.2697598,
+     "postprocess_s": 106.8523364,
+     "startup": true,
+     "waveform_passed": false,
+     "strict": false,
+     "failure_count": 69,
+     "same_failures": true,
+     "first_failures": [
+      "cycle1_write_recovery_state_low_PRE",
+      "cycle1_write_recovery_state_low_PRE_line_tap0"
+     ],
+     "timing_change_ps": null,
+     "delta": {
+      "min_read_completion_margin_ps": -9.5549097,
+      "min_write_completion_margin_ps": -0.7064523,
+      "min_isolation_before_enable_ps": -7.7979556,
+      "min_storage_polarity_margin_v": 0.0003579,
+      "min_sense_margin_v": -0.0200356,
+      "min_enable_off_before_precharge_ps": -34.6954548,
+      "min_restore_before_admission_ps": 44.8003011
+     },
+     "combined": false,
+     "decoder_held": true,
+     "decoder_margin_ps": 411.8,
+     "pre_after_admit_ps": -46.3
+    }
+   }
+  },
+  "6T_256x32": {
+   "cell": "6T",
+   "rows": 256,
+   "cols": 32,
+   "mux": 2,
+   "case": "SS_mixed",
+   "corner": "SS",
+   "vdd": 0.9,
+   "temperature": 125,
+   "clock_ns": 11.15,
+   "dspf_sha256": "ac23793a378ee055da5505cd8addd2af89c1fa7b8f44adfa8604c7f088e5a58d",
+   "layout_sha256": "a17505b5bafb76794674e0260aa67e3ce8c5cee8edaea7e77ed596f4de092a91",
+   "reference_s": 3277.6359826,
+   "deck": {
+    "deck.sp": "3dc15ed55b936796c4e0faeaa60387f1845827f27b5f518f21a187d607c9e019",
+    "macro.sp": "405b1bc758873143834207ec2da738a6648207e2c4b4cc44fd30f452f930f4c6",
+    "initial_state.sp": "a18101ddee1c31259702449fef21f90899087e4a971d56737652e4f0d4a0b547"
+   },
+   "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+   "reference": "r10/final/pl_6T_256x32_f/SS_mixed",
+   "reference_passed": true,
+   "reference_strict": true,
+   "reference_checks": 35642,
+   "reference_failures": 0,
+   "reference_deck_sha256": "522708acd564c516d45b7ab1bab6c5bf7f3445fdbdf97783b183a1aa91595381",
+   "trials": {
+    "promd": {
+     "status": "scored",
+     "elapsed_s": 926.0936324,
+     "solver_speedup": 3.5392058,
+     "startup": true,
+     "waveform_passed": true,
+     "strict": true,
+     "failure_count": 0,
+     "same_failures": true,
+     "first_failures": [],
+     "timing_change_ps": {
+      "access_ps": 14.0397812,
+      "write_data_ps": -3.2046047,
+      "admit_ps": 0.7771021,
+      "done_ps": 18.4527573,
+      "recovered_ps": 12.2498588,
+      "occupancy_ps": 9.7954701
+     },
+     "delta": {
+      "min_read_completion_margin_ps": -2.5418361,
+      "min_write_completion_margin_ps": -10.3103019,
+      "min_isolation_before_enable_ps": -2.7042809,
+      "min_storage_polarity_margin_v": 0.0001375,
+      "min_sense_margin_v": -0.0035155,
+      "min_enable_off_before_precharge_ps": -5.982288,
+      "min_restore_before_admission_ps": 5.5765979
+     },
+     "scoring_only_s": 154.1662827,
+     "combined": true,
+     "decoder_held": true,
+     "decoder_margin_ps": 476.4,
+     "pre_after_admit_ps": 227.2
+    },
+    "proxd": {
+     "status": "scored",
+     "elapsed_s": 385.5656248,
+     "solver_speedup": 8.5008511,
+     "postprocess_s": 279.8505931,
+     "startup": true,
+     "waveform_passed": true,
+     "strict": true,
+     "failure_count": 0,
+     "same_failures": true,
+     "first_failures": [],
+     "timing_change_ps": {
+      "access_ps": -37.8435173,
+      "write_data_ps": 38.843321,
+      "admit_ps": 3.3811174,
+      "done_ps": -33.1655567,
+      "recovered_ps": -45.6441909,
+      "occupancy_ps": -54.5726509
+     },
+     "delta": {
+      "min_read_completion_margin_ps": -9.8098155,
+      "min_write_completion_margin_ps": -3.7995138,
+      "min_isolation_before_enable_ps": -8.4849982,
+      "min_storage_polarity_margin_v": 0.000363,
+      "min_sense_margin_v": -0.0260394,
+      "min_enable_off_before_precharge_ps": -33.4713569,
+      "min_restore_before_admission_ps": 70.6579166
+     },
+     "combined": true,
+     "decoder_held": true,
+     "decoder_margin_ps": 503.7,
+     "pre_after_admit_ps": 228.3
+    }
+   }
+  },
+  "6T_32x32": {
+   "cell": "6T",
+   "rows": 32,
+   "cols": 32,
+   "mux": 2,
+   "case": "SS_seq",
+   "corner": "SS",
+   "vdd": 0.9,
+   "temperature": 125,
+   "clock_ns": 6.45,
+   "dspf_sha256": "ac6af8b261cd480231fc4315cc1ee30b789e47eca88e97f7fbff20644dbc431b",
+   "layout_sha256": "9e18d906d55e785f90509ff0cbc80a2e1703c0f0119b4f1a56d0ca6a03471404",
+   "reference_s": 205.4178728,
+   "deck": {
+    "deck.sp": "db9d03e1fb9842d44f8a34b43eca7966b28ad6760e0d73e7f861afde9645790f",
+    "macro.sp": "40f00363f23cbc900a54ee2b64e95806d0f37172d8308516c74d6592c93be354",
+    "initial_state.sp": "59be707c7f5abd07bd0bc2319a1e4e747f4f22d783ce011c3b82b8714b8e3cc7"
+   },
+   "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+   "reference": "r8/clk/c_6T_32x32_m2/SS_seq",
+   "reference_passed": true,
+   "reference_strict": true,
+   "reference_checks": 14188,
+   "reference_failures": 0,
+   "reference_deck_sha256": "9c7ce5055c60615707edc203adcdb300f053e7eca3f633dda76f782615292902",
+   "trials": {
+    "prohd": {
+     "status": "scored",
+     "elapsed_s": 127.3277103,
+     "solver_speedup": 1.6133006,
+     "postprocess_s": 48.0469472,
+     "startup": true,
+     "waveform_passed": true,
+     "strict": true,
+     "failure_count": 0,
+     "same_failures": true,
+     "first_failures": [],
+     "timing_change_ps": {
+      "access_ps": -16.5195257,
+      "write_data_ps": -8.6709474,
+      "admit_ps": -2.6854543,
+      "done_ps": -13.8001793,
+      "recovered_ps": -24.4028377,
+      "occupancy_ps": -22.7846339
+     },
+     "delta": {
+      "min_read_completion_margin_ps": -0.480897,
+      "min_write_completion_margin_ps": -2.822078,
+      "min_isolation_before_enable_ps": -2.7741278,
+      "min_storage_polarity_margin_v": -0.000373,
+      "min_sense_margin_v": -0.0016194,
+      "min_enable_off_before_precharge_ps": -2.5626059,
+      "min_restore_before_admission_ps": 20.1695253
+     }
+    },
+    "promd": {
+     "status": "scored",
+     "elapsed_s": 92.308008,
+     "solver_speedup": 2.2253527,
+     "postprocess_s": 55.7560413,
+     "startup": true,
+     "waveform_passed": true,
+     "strict": true,
+     "failure_count": 0,
+     "same_failures": true,
+     "first_failures": [],
+     "timing_change_ps": {
+      "access_ps": 3.4763,
+      "write_data_ps": -0.3147933,
+      "admit_ps": -1.258073,
+      "done_ps": 5.8809643,
+      "recovered_ps": 11.8325073,
+      "occupancy_ps": 16.8990982
+     },
+     "delta": {
+      "min_read_completion_margin_ps": -4.8189864,
+      "min_write_completion_margin_ps": -1.2281234,
+      "min_isolation_before_enable_ps": -1.6912457,
+      "min_storage_polarity_margin_v": -0.0003278,
+      "min_sense_margin_v": -0.0012087,
+      "min_enable_off_before_precharge_ps": -1.8491522,
+      "min_restore_before_admission_ps": -7.7824779
+     }
+    },
+    "proxd": {
+     "status": "scored",
+     "elapsed_s": 50.2526467,
+     "solver_speedup": 4.0877026,
+     "postprocess_s": 44.8836001,
+     "startup": true,
+     "waveform_passed": true,
+     "strict": true,
+     "failure_count": 0,
+     "same_failures": true,
+     "first_failures": [],
+     "timing_change_ps": {
+      "access_ps": -17.9396788,
+      "write_data_ps": 12.8312324,
+      "admit_ps": -10.2939737,
+      "done_ps": 2.7034377,
+      "recovered_ps": -29.0745526,
+      "occupancy_ps": -15.7719512
+     },
+     "delta": {
+      "min_read_completion_margin_ps": 5.4315188,
+      "min_write_completion_margin_ps": 4.0100678,
+      "min_isolation_before_enable_ps": -7.4866841,
+      "min_storage_polarity_margin_v": 0.0048243,
+      "min_sense_margin_v": -0.0046559,
+      "min_enable_off_before_precharge_ps": -26.1732667,
+      "min_restore_before_admission_ps": 12.9959518
+     }
+    },
+    "spicexd": {
+     "status": "scored",
+     "elapsed_s": 222.4104816,
+     "solver_speedup": 0.923598,
+     "postprocess_s": 52.1845219,
+     "startup": true,
+     "waveform_passed": true,
+     "strict": true,
+     "failure_count": 0,
+     "same_failures": true,
+     "first_failures": [],
+     "timing_change_ps": {
+      "access_ps": 0.0,
+      "write_data_ps": 0.0,
+      "admit_ps": 0.0,
+      "done_ps": 0.0,
+      "recovered_ps": 0.0,
+      "occupancy_ps": 0.0
+     },
+     "delta": {
+      "min_read_completion_margin_ps": 0.0,
+      "min_write_completion_margin_ps": 0.0,
+      "min_isolation_before_enable_ps": 0.0,
+      "min_storage_polarity_margin_v": 0.0,
+      "min_sense_margin_v": 0.0,
+      "min_enable_off_before_precharge_ps": 0.0,
+      "min_restore_before_admission_ps": 0.0
+     }
+    }
+   }
+  },
+  "cache_1p32/10T_256x32_ff": {
+   "cell": "10T",
+   "rows": 256,
+   "cols": 32,
+   "mux": 8,
+   "case": "FFc_seq",
+   "corner": "FF",
+   "vdd": 1.1,
+   "temperature": -40,
+   "clock_ns": 10.5,
+   "dspf_sha256": "16005769c8079e2ce9fcebaac20a1d90b5c048e132d71dae7da7f9782f6f16f5",
+   "layout_sha256": "4002e5924ce6977a873f8a86ee05bb0db5dc1f1e05672dafc1a72470c16cfcd2",
+   "reference_s": 3229.3770161,
+   "deck": {
+    "deck.sp": "3b52649e68e5ca3ae4ee3875f1f308bcc48abe605d6506083122eab96ce46425",
+    "macro.sp": "993eab5d1c4d87136b093739f2d2f9bfc9ca93f37607a5c5ed24729f3d6bd37b",
+    "initial_state.sp": "8efa015d153064d9ce2cb9dcc8b15bd5b74a86880dc0a16550b7d1fada4a7849"
+   },
+   "model_sha256": "5056d79c94eb8d4c67829f942432fd1252f5560ab888ca8ba7c00b376712bc86",
+   "mos_table_vdd": 1.32,
+   "reference": "r10_review/clocks/10T_256x32_m8/confirmation/FFc_seq",
+   "reference_passed": true,
+   "reference_strict": false,
+   "reference_checks": 18192,
+   "reference_failures": 0,
+   "reference_deck_sha256": "58ea34fadb5b026aa8dacdaa2fea3b012cbc0275eee5a25912a0fccebff4b3f6",
+   "trials": {
+    "proxd": {
+     "status": "solver_error",
+     "elapsed_s": 271.4759547,
+     "returncode": 255,
+     "evidence": [
+      "ERROR! time step too small (diverged).",
+      "finished at 5.998ns (tstop = 53.500ns) by error"
+     ]
+    }
+   }
+  },
+  "cache_1p32/6T_32x256": {
+   "cell": "6T",
+   "rows": 32,
+   "cols": 256,
+   "mux": 2,
+   "case": "SS_mixed",
+   "corner": "SS",
+   "vdd": 0.9,
+   "temperature": 125,
+   "clock_ns": 14.75,
+   "dspf_sha256": "1f3636eadb6ff81bd96e7f1b834beb074f719954aa0b4cfcaae9e1556b13e155",
+   "layout_sha256": "29c8408e11f469f65de59d7a6c6899d04fe8cdfe8ad66d3c8ce0b191baea9baa",
+   "reference_s": 8954.0973819,
+   "deck": {
+    "deck.sp": "9a528ac1e75a9d0528201102e78b5f874eb0d74b7206ebe3e2ab0e105b05be2a",
+    "macro.sp": "60a63158a6924e4d07fd72f77c12e36210c279f9dde352d0267411686d21fa64",
+    "initial_state.sp": "88120a51eb7d5746e3cbbc613b837bdc78406a1565d0ccaa7b1574a84b405762"
+   },
+   "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+   "reference": "r10_review/pl_6T_32x256/SS_mixed",
+   "reference_passed": true,
+   "reference_strict": true,
+   "reference_checks": 79434,
+   "reference_failures": 0,
+   "reference_deck_sha256": "52d8bcba30fb8f5dfd3c3c263e739e268797671d07d2f8a98c2c1421a87c205d",
+   "option": "finesim_vdd=1.32",
+   "trials": {
+    "proxd": {
+     "status": "solver_error",
+     "elapsed_s": 508.692783,
+     "returncode": 255,
+     "evidence": [
+      "ERROR! time step too small (diverged).",
+      "finished at 7.392ns (tstop = 133.750ns) by error"
+     ]
+    }
+   }
+  },
+  "cache_1p32/6T_512x32": {
+   "cell": "6T",
+   "rows": 512,
+   "cols": 32,
+   "mux": 2,
+   "case": "SS_mixed",
+   "corner": "SS",
+   "vdd": 0.9,
+   "temperature": 125,
+   "clock_ns": 14.7,
+   "dspf_sha256": "63e863a7fc8cd21628667a78cd27f003c252c700924547ec77ddad3d7c8f44c1",
+   "layout_sha256": "e23398b3a34c2d2b0db49fb00a9520ed2a9a59741122ded60f9287a61114d3b4",
+   "reference_s": 8852.6280047,
+   "deck": {
+    "deck.sp": "2d27df4906fa3bf8c028b4b01ca464aa4c8afe2fe78f83afc16c31ba0f192665",
+    "macro.sp": "a0a33e9ed96c20762d53d706da90c0fdebe3ab1283117273d5169fc69a13a18f",
+    "initial_state.sp": "713fb075eec7e8fc5bf72fbf4b37934e8e793bbb0aa58ee461e5209f0c5ba6dc"
+   },
+   "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+   "reference": "r10/final/pl_6T_512x32_f/SS_mixed",
+   "reference_passed": true,
+   "reference_strict": true,
+   "reference_checks": 61242,
+   "reference_failures": 0,
+   "reference_deck_sha256": "c5ee4ba58d7f408a5b42015d6f5ebc5e2bce2935d712dc6b6ca5a5682570c678",
+   "option": "finesim_vdd=1.32",
+   "trials": {
+    "proxd": {
+     "status": "solver_error",
+     "elapsed_s": 251.4563106,
+     "returncode": 255,
+     "evidence": [
+      "ERROR! time step too small (diverged).",
+      "finished at 529ps (tstop = 133.300ns) by error"
+     ]
+    }
+   }
+  },
+  "conv1/6T_32x256": {
+   "cell": "6T",
+   "rows": 32,
+   "cols": 256,
+   "mux": 2,
+   "case": "SS_mixed",
+   "corner": "SS",
+   "vdd": 0.9,
+   "temperature": 125,
+   "clock_ns": 14.75,
+   "dspf_sha256": "1f3636eadb6ff81bd96e7f1b834beb074f719954aa0b4cfcaae9e1556b13e155",
+   "layout_sha256": "29c8408e11f469f65de59d7a6c6899d04fe8cdfe8ad66d3c8ce0b191baea9baa",
+   "reference_s": 8954.0973819,
+   "deck": {
+    "deck.sp": "63b2e5c58378b3da2e3b54487866ba48ad39172b1ba02951a5257d6fbc49f731",
+    "macro.sp": "60a63158a6924e4d07fd72f77c12e36210c279f9dde352d0267411686d21fa64",
+    "initial_state.sp": "88120a51eb7d5746e3cbbc613b837bdc78406a1565d0ccaa7b1574a84b405762"
+   },
+   "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+   "reference": "r10_review/pl_6T_32x256/SS_mixed",
+   "reference_passed": true,
+   "reference_strict": true,
+   "reference_checks": 79434,
+   "reference_failures": 0,
+   "reference_deck_sha256": "52d8bcba30fb8f5dfd3c3c263e739e268797671d07d2f8a98c2c1421a87c205d",
+   "option": "finesim_convlevel=1",
+   "trials": {
+    "proxd": {
+     "status": "solver_error",
+     "elapsed_s": 256.4973426,
+     "returncode": 255,
+     "evidence": [
+      "ERROR! time step too small (diverged).",
+      "finished at 7.351ns (tstop = 133.750ns) by error"
+     ]
+    }
+   }
+  },
+  "conv1/6T_512x32": {
+   "cell": "6T",
+   "rows": 512,
+   "cols": 32,
+   "mux": 2,
+   "case": "SS_mixed",
+   "corner": "SS",
+   "vdd": 0.9,
+   "temperature": 125,
+   "clock_ns": 14.7,
+   "dspf_sha256": "63e863a7fc8cd21628667a78cd27f003c252c700924547ec77ddad3d7c8f44c1",
+   "layout_sha256": "e23398b3a34c2d2b0db49fb00a9520ed2a9a59741122ded60f9287a61114d3b4",
+   "reference_s": 8852.6280047,
+   "deck": {
+    "deck.sp": "a2edb7b791a15ed59174057ef361725771a28ee7244b748affb3eba79681dc7a",
+    "macro.sp": "a0a33e9ed96c20762d53d706da90c0fdebe3ab1283117273d5169fc69a13a18f",
+    "initial_state.sp": "713fb075eec7e8fc5bf72fbf4b37934e8e793bbb0aa58ee461e5209f0c5ba6dc"
+   },
+   "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+   "reference": "r10/final/pl_6T_512x32_f/SS_mixed",
+   "reference_passed": true,
+   "reference_strict": true,
+   "reference_checks": 61242,
+   "reference_failures": 0,
+   "reference_deck_sha256": "c5ee4ba58d7f408a5b42015d6f5ebc5e2bce2935d712dc6b6ca5a5682570c678",
+   "option": "finesim_convlevel=1",
+   "trials": {
+    "proxd": {
+     "status": "solver_error",
+     "elapsed_s": 248.460858,
+     "returncode": 255,
+     "evidence": [
+      "ERROR! time step too small (diverged).",
+      "finished at 553ps (tstop = 133.300ns) by error"
+     ]
+    }
+   }
+  },
+  "extras/6T_32x256": {
+   "cell": "6T",
+   "rows": 32,
+   "cols": 256,
+   "mux": 2,
+   "case": "SS_mixed",
+   "corner": "SS",
+   "vdd": 0.9,
+   "temperature": 125,
+   "clock_ns": 14.75,
+   "dspf_sha256": "1f3636eadb6ff81bd96e7f1b834beb074f719954aa0b4cfcaae9e1556b13e155",
+   "layout_sha256": "29c8408e11f469f65de59d7a6c6899d04fe8cdfe8ad66d3c8ce0b191baea9baa",
+   "reference_s": 8954.0973819,
+   "deck": {
+    "deck.sp": "c9c0a5fdfe91b3e5be5bc1370157c6546598e57a6fe893c60d796e51bd0a21e2",
+    "macro.sp": "60a63158a6924e4d07fd72f77c12e36210c279f9dde352d0267411686d21fa64",
+    "initial_state.sp": "88120a51eb7d5746e3cbbc613b837bdc78406a1565d0ccaa7b1574a84b405762"
+   },
+   "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+   "reference": "r10_review/pl_6T_32x256/SS_mixed",
+   "reference_passed": true,
+   "reference_strict": true,
+   "reference_checks": 79434,
+   "reference_failures": 0,
+   "reference_deck_sha256": "52d8bcba30fb8f5dfd3c3c263e739e268797671d07d2f8a98c2c1421a87c205d",
+   "trials": {
+    "promd": {
+     "status": "solver_error",
+     "elapsed_s": 328.5218011,
+     "returncode": 255,
+     "evidence": [
+      "ERROR! time step too small (diverged).",
+      "finished at 7.155ns (tstop = 133.750ns) by error"
+     ]
+    },
+    "proxd": {
+     "status": "solver_error",
+     "elapsed_s": 204.3805045,
+     "returncode": 255,
+     "evidence": [
+      "ERROR! time step too small (diverged).",
+      "finished at 7.383ns (tstop = 133.750ns) by error"
+     ]
+    }
+   }
+  },
+  "extras/6T_512x32": {
+   "cell": "6T",
+   "rows": 512,
+   "cols": 32,
+   "mux": 2,
+   "case": "SS_mixed",
+   "corner": "SS",
+   "vdd": 0.9,
+   "temperature": 125,
+   "clock_ns": 14.7,
+   "dspf_sha256": "63e863a7fc8cd21628667a78cd27f003c252c700924547ec77ddad3d7c8f44c1",
+   "layout_sha256": "e23398b3a34c2d2b0db49fb00a9520ed2a9a59741122ded60f9287a61114d3b4",
+   "reference_s": 8852.6280047,
+   "deck": {
+    "deck.sp": "ee0294f29a656ac9643b80ac0f506a947c924a505864ecaaf32dca6e44177e44",
+    "macro.sp": "a0a33e9ed96c20762d53d706da90c0fdebe3ab1283117273d5169fc69a13a18f",
+    "initial_state.sp": "713fb075eec7e8fc5bf72fbf4b37934e8e793bbb0aa58ee461e5209f0c5ba6dc"
+   },
+   "model_sha256": "c9bb0542f833901f64dee1e1f2eb38ccd5e14cbf6f7abe5e4d9d0dd7ebbf30ba",
+   "reference": "r10/final/pl_6T_512x32_f/SS_mixed",
+   "reference_passed": true,
+   "reference_strict": true,
+   "reference_checks": 61242,
+   "reference_failures": 0,
+   "reference_deck_sha256": "c5ee4ba58d7f408a5b42015d6f5ebc5e2bce2935d712dc6b6ca5a5682570c678",
+   "trials": {
+    "proxd": {
+     "status": "solver_error",
+     "elapsed_s": 238.3823032,
+     "returncode": 255,
+     "evidence": [
+      "ERROR! time step too small (diverged).",
+      "finished at 529ps (tstop = 133.300ns) by error"
+     ]
+    }
+   }
+  }
+ }
+}

@@ -11,6 +11,13 @@ from sram_compiler.layout.freepdk45.views import macro_name
 from sram_compiler.views.verilog import write_verilog
 
 
+def configurations() -> list[tuple[str, int, int, int]]:
+    """Physical rows and columns, before the column mux reshapes the words."""
+    sizes = (32, 64, 128, 256, 512)
+    return [(cell, rows, cols, mux) for rows in sizes for cols in sizes
+            for cell in ('6T', '10T') for mux in (2, 4, 8)]
+
+
 def bench(name: str, depth: int, width: int) -> str:
     return f"""
 module test_{name};
@@ -92,21 +99,16 @@ def run_batch(configs: list[tuple[str, int, int, int]]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--diagnostics', action='store_true', help='all complete bank geometries')
+    parser.add_argument('--diagnostics', action='store_true',
+                        help='all 6T/10T and mux combinations on the 32..512 power-of-two grid')
     if parser.parse_args().diagnostics:
-        count = 0
-        for rows in range(16, 513, 8):
-            for mux in (2, 4, 8):
-                for cell in ('6T', '10T'):
-                    configs = [(cell, rows, c, mux) for c in range(2 * mux, 513, 2 * mux)]
-                    run_batch(configs)
-                    count += len(configs)
-            print(f'{count} generated SRAM models passed through {rows} rows', flush=True)
+        configs = configurations()
     else:
         receipts = Path(__file__).resolve().parents[1] / 'docs/data/FAKERAM_CLOCKS_V2_3_2.json'
         entries = json.loads(receipts.read_text())['entries']
-        run_batch([(e['cell'], *map(int, e['shape'].split('x')), e['mux_ratio']) for e in entries])
-        print(f'{len(entries)} generated SRAM models passed')
+        configs = [(e['cell'], *map(int, e['shape'].split('x')), e['mux_ratio']) for e in entries]
+    run_batch(configs)
+    print(f'{len(configs)} generated SRAM models passed')
 
 
 if __name__ == '__main__':

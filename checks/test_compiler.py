@@ -9,6 +9,7 @@ import unittest
 
 import pandas as pd
 
+from checks.verify_models import configurations
 from sram_compiler.config_yaml.loader import load_config
 from sram_compiler.experiments.simulation import generate_deck, parse_args
 from sram_compiler.interconnect import column_split
@@ -23,6 +24,57 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ClockTests(unittest.TestCase):
+    def test_finesim_trials_distinguish_nonconvergence_from_electrical_failure(self) -> None:
+        report = json.loads((ROOT / 'docs/data/FINESIM_MODES_V2_3_2.json').read_text())
+        grid = configurations()
+        self.assertEqual(report['matrix']['digital_models'], len(grid))
+        self.assertEqual(report['matrix']['word_addresses'], sum(r * m for _, r, _, m in grid))
+        for case in report['records'].values():
+            self.assertIn((case['cell'], case['rows'], case['cols'], case['mux']), grid)
+            for mode, trial in case['trials'].items():
+                with self.subTest(mode=mode, reference=case['reference']):
+                    if trial['status'] == 'solver_error':
+                        self.assertNotIn('solver_speedup', trial)
+                        self.assertNotIn('waveform_passed', trial)
+                        self.assertTrue(trial['evidence'])
+                        continue
+                    self.assertEqual(trial['status'], 'scored')
+                    self.assertAlmostEqual(trial['solver_speedup'],
+                                           case['reference_s'] / trial['elapsed_s'], places=6)
+                    if trial['waveform_passed']:
+                        self.assertTrue(trial['startup'])
+                        self.assertEqual(trial['failure_count'], 0)
+        # Matching a known failing layout tests sensitivity, not just successful solver exit.
+        negative = report['records']['6T_128x32_negative']
+        self.assertFalse(negative['reference_passed'])
+        for mode in ('prohd', 'promd', 'proxd'):
+            trial = negative['trials'][mode]
+            self.assertTrue(trial['same_failures'])
+            self.assertIn('cycle1_write_recovery_state_low_PRE', trial['first_failures'])
+
+    def test_diagnostic_grid_includes_rectangles_without_publishing_new_clocks(self) -> None:
+        sizes = {1 << n for n in range(5, 10)}
+        self.assertCountEqual(configurations(), [
+            (cell, r, c, m) for cell in ('6T', '10T') for m in (2, 4, 8)
+            for r in sizes for c in sizes])
+        receipts = json.loads((ROOT / 'docs/data/FAKERAM_CLOCKS_V2_3_2.json').read_text())
+        measured = {(e['cell'], e['shape'], e['mux_ratio']) for e in receipts['entries']}
+        config = load_config(32, 32, 'TT')
+        settings = config.global_config
+        context = physical_context(interconnect=settings.interconnect)
+        settings.timing = dict(mode='fixed', t_period=50e-9)
+        for cell, rows, cols, mux in configurations():
+            with self.subTest(cell=cell, rows=rows, cols=cols, mux=mux):
+                settings.num_rows, settings.num_cols = rows, cols
+                settings.sram_cell_type = f'SRAM_{cell}_CELL'
+                drivers = resolve_driver_sizes(config, physical_context=context, mux_ratio=mux)
+                clock = resolve_timing(config, drivers, context)
+                self.assertEqual((drivers.rows, drivers.cols, drivers.mux_ratio), (rows, cols, mux))
+                self.assertEqual((clock.source, clock.t_period), ('fixed', 50e-9))
+                if (cell, f'{rows}x{cols}', mux) not in measured:
+                    with self.assertRaises(ValueError):
+                        class_reference(cell, rows, cols, mux=mux)
+
     def test_published_clocks_match_extracted_receipts(self) -> None:
         receipts = json.loads((ROOT / 'docs/data/FAKERAM_CLOCKS_V2_3_2.json').read_text())
         self.assertTrue(receipts['entries'])
