@@ -1,21 +1,7 @@
-"""Liberty characterization model for FakeRAM-interface macros (V2.3.1).
+"""Extracted FineSim output fits and estimated pin constraints from the standalone DFF.
 
-Inputs (``liberty_characterization.json``, written by the local
-characterization flow from extracted FineSim runs):
-
-* per cell type, an anchor macro characterized at every PVT: zero-load
-  clk->rd_out (worst bit, reference clock slew), the output stage's
-  delay-per-load and transition fits, clk->clk_buf against clock slew,
-  read occupancy and admission, per-access energies and deselected current;
-* per PVT, setup/hold/clk->Q of the input flip-flop over clock and data
-  slews (standalone transistor-level runs of the frozen TG DFF);
-* the reference PVT (the timing table's SS 0.9 V 125 C screen corner).
-
-A macro of another size scales access and cycle by its class budgets in
-the reference PVT (the compiler's timing table, as for its clock) times
-the anchor's PVT ratio; energies and leakage scale with the bit count.
-This extrapolation is the documented "large array" approximation; the
-characterization record lists which sizes were measured.
+Schema 2 binds each fit to one geometry and mux. Schema 1 models remain
+available for legacy 2:1 scaling experiments.
 """
 from __future__ import annotations
 
@@ -35,6 +21,16 @@ def load_model(path: Path | None = None) -> dict:
     return json.loads(Path(path or MODEL).read_text())
 
 
+def anchor_for(model: dict, cell: str, rows: int, cols: int, mux: int) -> dict:
+    """Never substitute a different column path for an unmeasured mux."""
+    if model.get('schema', 1) == 1 and mux == 2:
+        return model['cells'][cell]
+    key = f'{cell}_{rows}x{cols}_m{mux}'
+    if key not in model['cells']:
+        raise ValueError(f'No Liberty characterization for {key}')
+    return model['cells'][key]
+
+
 def _interp2(xs: list[float], ys: list[float], table: list[list[float]], x: float, y: float) -> float:
     """Bilinear interpolation, clamped extrapolation at the grid edge."""
     xs, ys, t = np.asarray(xs), np.asarray(ys), np.asarray(table, dtype=float)
@@ -50,9 +46,8 @@ def pvt_view(model: dict, cell: str, pvt: str, rows: int, cols: int, reference: 
     (unmargined budgets), its tested clock_ns and the timing margin; pins:
     input capacitances (pF).
     """
-    if mux != 2:
-        raise ValueError(f'{cell} Liberty anchors are characterized at 2:1, not {mux}:1')
-    anchors = model['cells'][cell]
+    anchors = anchor_for(model, cell, rows, cols, mux)
+    loads = anchors.get('loads_pf', LOADS)
     ref_pvt = model['reference_pvt']
     if pvt not in anchors['pvts']:
         raise ValueError(f'{cell} {pvt}: no passing characterization run')
@@ -62,22 +57,24 @@ def pvt_view(model: dict, cell: str, pvt: str, rows: int, cols: int, reference: 
     margin = reference.get('margin', 0.1)
     # Access: the class's reference access scaled by this PVT's anchor ratio,
     # one margin, then the output stage and clock-slew terms.
-    scale_access = reference['access_ps'] / anchors['anchor']['access_ps']
+    measured = (rows, cols) == tuple(anchors['anchor']['shape'])
+    scale_access = 1. if measured else reference['access_ps'] / anchors['anchor']['access_ps']
     cell_rise, cell_fall = [], []
     for slew in SLEWS:
         d_clk = np.polyval(a['clk_to_clkbuf_poly'], slew) - np.polyval(a['clk_to_clkbuf_poly'], a['reference_slew_ns'])
         cell_rise.append([(a['t0_rise_ns'] * scale_access + d_clk) * (1 + margin) + a['r_rise_ns_per_pf'] * c
-                          for c in LOADS])
+                          for c in loads])
         cell_fall.append([(a['t0_fall_ns'] * scale_access + d_clk) * (1 + margin) + a['r_fall_ns_per_pf'] * c
-                          for c in LOADS])
-    rise_tr = [a['tr_rise'][0] + a['tr_rise'][1] * c for c in LOADS]
-    fall_tr = [a['tr_fall'][0] + a['tr_fall'][1] * c for c in LOADS]
+                          for c in loads])
+    rise_tr = [a['tr_rise'][0] + a['tr_rise'][1] * c for c in loads]
+    fall_tr = [a['tr_fall'][0] + a['tr_fall'][1] * c for c in loads]
     # Minimum period: the class clock (tested at the reference PVT) scaled
     # by the larger of this PVT's anchor ratios for the stream bound (read
     # occupancy plus admission) and the idle bound (capture -> recovered).
     occ = lambda p: p['occupancy_ps'] + p['admit_ps']
     ratio = max(occ(a) / occ(r), a['recovered_ps'] / r['recovered_ps'])
-    min_period = reference['clock_ns'] * ratio
+    # A faster characterization corner alone cannot qualify a faster clock.
+    min_period = reference['clock_ns'] * max(1., ratio)
     # Setup/hold at the pins: flip-flop constraint at the internal clock
     # edge, shifted by the clock insertion (clk -> clk_buf) at the pin slew.
     dff = model['dff'][pvt]
@@ -113,9 +110,11 @@ def pvt_view(model: dict, cell: str, pvt: str, rows: int, cols: int, reference: 
 
     inputs = {}
     for pin, extra in (('addr_in', 0.), ('wd_in', 0.), ('ce_in', a['input_inverter_ns']), ('we_in', a['input_inverter_ns'])):
+        # The external rising edge at CE/WE is a falling DFF input edge.
+        rising_d = pin not in ('ce_in', 'we_in')
         inputs[pin] = dict(capacitance_pf=pins.get(pin, 0.002),
-                           setup_rise=constraint('setup', True, extra), setup_fall=constraint('setup', False, extra),
-                           hold_rise=constraint('hold', True, extra), hold_fall=constraint('hold', False, extra),
+                           setup_rise=constraint('setup', rising_d, extra), setup_fall=constraint('setup', not rising_d, extra),
+                           hold_rise=constraint('hold', rising_d, extra), hold_fall=constraint('hold', not rising_d, extra),
                            energy_pj=a['input_energy_pj'])
     bits = rows * cols
     ratio = bits / anchors['anchor']['bits']
@@ -124,15 +123,15 @@ def pvt_view(model: dict, cell: str, pvt: str, rows: int, cols: int, reference: 
     corner, vdd, temp = a['corner'], a['vdd'], a['temperature']
     return dict(
         name=name, depth=depth, width=width, addr_width=addr_width, area_um2=area_um2,
-        comment=f'OpenYield {cell} {rows}x{cols} FakeRAM interface; {pvt}; '
-                f"{'measured anchor' if (rows, cols) == tuple(anchors['anchor']['shape']) else 'scaled from the measured anchor'}",
+        comment=f'OpenYield {cell} {rows}x{cols} mux {mux} FakeRAM interface, {pvt}, '
+                f"{'measured anchor' if measured else 'scaled from the measured anchor'}",
         pvt=dict(name=pvt, process=1.0, voltage=vdd, temperature=temp),
-        slews_ns=list(SLEWS), loads_pf=list(LOADS),
+        slews_ns=list(SLEWS), loads_pf=list(loads),
         clk=dict(capacitance_pf=pins.get('clk', 0.005), min_period_ns=min_period,
                  energy_read_pj=energy('energy_read_pj'), energy_write_pj=energy('energy_write_pj'),
                  energy_idle_pj=energy('energy_idle_pj')),
         rd_out=dict(cell_rise=cell_rise, cell_fall=cell_fall, rise_transition=rise_tr, fall_transition=fall_tr,
-                    max_capacitance_pf=max(LOADS)),
+                    max_capacitance_pf=max(loads)),
         inputs=inputs, leakage_uw=leakage)
 
 
@@ -156,11 +155,14 @@ def fit_pvt(char: dict, dff_table: dict, dff_slews: list[float]) -> dict:
         if len(points) < 3:
             raise ValueError(f"{char['pvt']}: too few {'rising' if rise else 'falling'} rd_out samples")
         c_, d_, tr_ = (np.array(v, dtype=float) for v in zip(*points))
-        slope = float(np.polyfit(c_, d_, 1)[0])
+        if len(set(c_)) < 2 or not np.isfinite([c_, d_, tr_]).all():
+            raise ValueError(f"{char['pvt']}: need finite samples at multiple output loads")
+        # Bit-to-bit skew can exceed the load effect. Bound every observed
+        # bit and never predict a faster edge just because a load is larger.
+        slope = max(0., float(np.polyfit(c_, d_, 1)[0]))
         t0 = float(np.max(d_ - slope * c_))
-        good = np.isfinite(tr_)
-        tr = np.polyfit(c_[good], tr_[good], 1)
-        fits[rise] = (t0, slope, [float(tr[1]), float(tr[0])])
+        tr_slope = max(0., float(np.polyfit(c_, tr_, 1)[0]))
+        fits[rise] = (t0, slope, [float(np.max(tr_ - tr_slope * c_)), tr_slope])
     energies = {op: [c['energy_pj'] for c in cycles if c['op'] == op] for op in ('read', 'write', 'idle')}
     idle = [c['deselected_current_ua'] for c in cycles if c['op'] == 'idle']
     q = dff_table[f'{dff_slews[1]}_{dff_slews[1]}_1']['clk_to_q_ns']

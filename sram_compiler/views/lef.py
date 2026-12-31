@@ -81,10 +81,18 @@ class Abstract:
     def pin_shape(self, record: dict, power: bool) -> db.Region:
         """Metal of the pin's own conductor at its label; signal pins only near their edge."""
         layer, x, y = record['layer'], record['x_nm'], record['y_nm']
-        probe = db.Region(self.box(x - 1, y - 1, x + 1, y + 1))
+        box = self.box(x - 1, y - 1, x + 1, y + 1)
+        probe = db.Region(box)
         touched = self.region(layer).interacting(probe)
         if touched.is_empty():
             raise ValueError(f"{record['port']}: no {layer} metal at its label ({x}, {y})")
+        shapes = self.top.begin_shapes_rec_touching(self.ly.find_layer(*LAYERS[layer]), box)
+        while not shapes.at_end():
+            if shapes.shape().is_text() and shapes.shape().text_string == record['port']:
+                break
+            shapes.next()
+        else:
+            raise ValueError(f"{record['port']}: missing GDS label at ({x}, {y}) on {layer}")
         if power:
             return touched
         x0, y0, x1, y1 = self.bbox

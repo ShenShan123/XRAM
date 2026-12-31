@@ -15,7 +15,7 @@ from sram_compiler.interconnect import column_split
 from sram_compiler.layout.freepdk45.views import class_reference
 from sram_compiler.sizing import load_timing_lookup, resolve_driver_sizes, resolve_timing
 from sram_compiler.sizing.table import physical_context
-from sram_compiler.sizing.timing import require_envelope
+from sram_compiler.sizing.timing import fakeram_block, require_envelope
 from sram_compiler.testbenches.parameter_factor import Sram6TCellFactory
 from sram_compiler.testbenches.sram_6t_core_MC_testbench import Sram6TCoreMcTestbench, full_device_coverage
 
@@ -29,6 +29,12 @@ class ClockTests(unittest.TestCase):
         self.assertTrue(receipts['solver']['name'])
         self.assertTrue(receipts['rc'])
         self.assertEqual(receipts['equivalent_mode'], 0)
+        lookup = load_timing_lookup()
+        published = [(key, shape) for key, block in lookup.items()
+                     if key.startswith('overlapped_recovery_fakeram') for shape in block['exact_shapes']]
+        self.assertCountEqual(published, [
+            (fakeram_block(f"SRAM_{e['cell']}_CELL", e['mux_ratio']), e['shape'])
+            for e in receipts['entries']])
         for entry in receipts['entries']:
             cell, mux = entry['cell'], entry['mux_ratio']
             rows, cols = map(int, entry['shape'].split('x'))

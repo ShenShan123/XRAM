@@ -16,8 +16,11 @@ import hashlib
 import json
 from pathlib import Path
 import re
+from tempfile import TemporaryDirectory
 
 import klayout.db as db
+
+from .reduce_rc import sha256
 
 ROOT = Path(__file__).resolve().parents[3]
 GATE_F_PER_UM = 1.0e-15
@@ -89,15 +92,25 @@ def pin_capacitance(verify: Path, ports: list[str]) -> dict[str, float]:
     for port in ports:
         base = port.split('[')[0]
         gate_um = sum(widths.get(d, 0.) for d in on_gate.get(port.upper(), [])) * 1e6
-        cap = wires.get(port.upper(), 0.) + gate_um * GATE_F_PER_UM
+        if port.upper() not in wires:
+            raise ValueError(f'Missing DSPF net for {port}')
+        cap = wires[port.upper()] + gate_um * GATE_F_PER_UM
         group[base] = max(group.get(base, 0.), cap * 1e12)
     return group
 
 
-def write_gds(layout_dir: Path, output: Path, name: str) -> None:
+def geometry_digest(ly: db.Layout) -> str:
+    options = db.SaveLayoutOptions()
+    options.gds2_write_timestamps = False
+    return hashlib.sha256(ly.write_bytes(options)).hexdigest()
+
+
+def write_gds(layout_dir: Path, output: Path, name: str, *, anchor: dict | None = None) -> None:
     ly = db.Layout()
     ly.read(str(layout_dir / 'full_macro.gds'))
     top = ly.top_cell()
+    if anchor and anchor.get('geometry_sha256') and geometry_digest(ly) != anchor['geometry_sha256']:
+        raise ValueError('Macro geometry differs from the characterized GDS')
     if ly.cell(name) is not None and ly.cell(name).cell_index() != top.cell_index():
         raise ValueError(f'{name} already names another cell in the macro GDS')
     top.name = name
@@ -106,7 +119,7 @@ def write_gds(layout_dir: Path, output: Path, name: str) -> None:
 
 def generate(layout_dir: Path, output: Path, verify: Path | None = None, name: str | None = None,
              model_path: Path | None = None, pvts: list[str] | None = None) -> dict:
-    from sram_compiler.views.characterize import load_model, pvt_view
+    from sram_compiler.views.characterize import MODEL, anchor_for, load_model, pvt_view
     from sram_compiler.views.lef import write_lef
     from sram_compiler.views.liberty import write_lib
     from sram_compiler.views.verilog import write_verilog
@@ -117,37 +130,56 @@ def generate(layout_dir: Path, output: Path, verify: Path | None = None, name: s
     if receipt.get('status') != 'extracted' or receipt.get('lvs') != 'CORRECT' or receipt.get('drc_violations') != 0:
         raise ValueError('Views need a DRC-clean, LVS-correct, extracted macro')
     rows, cols, cell = meta['rows'], meta['cols'], meta.get('cell_type', '6T')
-    ports = sorted({r['port'] for r in meta['macro_pins']} - {'VDD', 'VSS'})
-    if not {'clk', 'ce_in', 'we_in'} <= set(ports) or not any(p.startswith('rd_out[') for p in ports):
-        raise ValueError('Views follow the FakeRAM interface; build the macro with sizing.interface: fakeram')
     mux = meta.get('column_mux', 2)
+    reference = class_reference(cell, rows, cols, mux=mux)
     name = name or macro_name(cell, rows, cols, mux)
+    if not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', name):
+        raise ValueError(f'Invalid macro identifier: {name}')
     width, depth = cols // mux, mux * rows
+    addr_width = (depth - 1).bit_length()
+    pins = {r['port'] for r in meta['macro_pins']}
+    expected = {'VDD', 'VSS', 'clk', 'ce_in', 'we_in'}
+    for bus, count in (('addr_in', addr_width), ('wd_in', width), ('rd_out', width)):
+        expected.update(f'{bus}[{bit}]' for bit in range(count))
+    if pins != expected:
+        raise ValueError(f'FakeRAM port mismatch: {sorted(pins ^ expected)}')
+    for key in ('primary', 'rows', 'cols', 'layout_sha256', 'source_sha256', 'source_deck_sha256'):
+        if not meta.get(key) or meta[key] != receipt.get(key):
+            raise ValueError(f'Layout and verification disagree on {key}')
+    for key, path in [('layout_sha256', layout_dir / 'full_macro.gds'),
+                      ('source_sha256', layout_dir / 'source.sp'),
+                      ('dspf_sha256', verify / 'xrc/full_macro.dspf')]:
+        if sha256(path) != receipt.get(key):
+            raise ValueError(f'{path.name} differs from the verification receipt')
+    model = load_model(model_path)
+    anchors = anchor_for(model, cell, rows, cols, mux)
+    ports = sorted(pins - {'VDD', 'VSS'})
+    caps = pin_capacitance(verify, ports)
+    views = {}
+    for pvt in pvts or sorted(anchors['pvts']):
+        views[pvt] = pvt_view(model, cell, pvt, rows, cols, reference, caps, meta['macro_area_um2'], name, mux=mux)
+    if not views:
+        raise ValueError('No passing Liberty characterization points')
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    write_gds(layout_dir, output / f'{name}.gds', name)
     directions = {p: ('OUTPUT' if p.startswith('rd_out') else 'INPUT') for p in ports}
-    lef = write_lef(layout_dir, output / f'{name}.lef', name, width_bits=width, depth=depth,
-                    signal_directions=directions)
-    addr_width = sum(1 for p in ports if p.startswith('addr_in['))
-    write_verilog(output, name, width, depth, addr_width)
-    model = load_model(model_path)
-    reference = class_reference(cell, rows, cols, mux=mux)
-    caps = pin_capacitance(verify, ports)
-    written = []
-    for pvt in pvts or sorted(model['cells'][cell]['pvts']):
-        view = pvt_view(model, cell, pvt, rows, cols, reference, caps, meta['macro_area_um2'], name, mux=mux)
-        view['addr_width'] = addr_width
-        path = write_lib(output / f'{name}_{pvt}.lib', view)
-        written.append(path.name)
-    digest = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+    # Finish all views before publishing any file or updating the manifest.
+    with TemporaryDirectory(dir=output) as tmp:
+        stage = Path(tmp)
+        write_gds(layout_dir, stage / f'{name}.gds', name, anchor=anchors['anchor'])
+        lef = write_lef(layout_dir, stage / f'{name}.lef', name, width_bits=width, depth=depth,
+                        signal_directions=directions)
+        write_verilog(stage, name, width, depth, addr_width)
+        written = [write_lib(stage / f'{name}_{pvt}.lib', view).name for pvt, view in views.items()]
+        files = {p.name: sha256(p) for p in sorted(stage.iterdir())}
+        for filename in files:
+            (stage / filename).replace(output / filename)
     manifest = dict(macro=name, cell=cell, rows=rows, cols=cols, column_mux=mux, width=width, depth=depth,
                     layout_sha256=meta.get('layout_sha256'), dspf_sha256=receipt.get('dspf_sha256'),
                     class_reference=reference, pin_capacitance_pf=caps, lef=lef, libs=written,
-                    characterization=dict(model_sha256=digest(model_path or ROOT / 'sram_compiler/views/liberty_characterization.json'),
-                                          anchor=model['cells'][cell]['anchor'],
-                                          scaling=model['cells'][cell]['scaling']),
-                    files={p.name: digest(p) for p in sorted(output.iterdir()) if p.is_file() and p.name != 'views.json'})
+                    characterization=dict(model_sha256=sha256(model_path or MODEL),
+                                          anchor=anchors['anchor'], scaling=anchors['scaling']),
+                    files=files)
     (output / 'views.json').write_text(json.dumps(manifest, indent=2) + '\n')
     return manifest
 
