@@ -1,4 +1,5 @@
 """FreePDK45 stream map and dimensions shared by generation and readback."""
+import re
 
 GRID_NM = 2.5
 DBU_UM = 0.0005  # um per database unit
@@ -22,4 +23,19 @@ LAYERS = {
 CONT = 65.0      # contact size (exact)
 VIA = 70.0       # via1..via3 size (KLayout deck requires exactly 70)
 VIA4 = 140.0
-RAIL_WIDTH_NM = {"m2": 70., "m3": 70., "m4": 140.}
+MINW = {'m1': 65., 'm2': 70., 'm3': 70., 'm4': 140., 'm5': 140., 'm6': 140.,
+        'm7': 400., 'm8': 400., 'm9': 800., 'm10': 800.}
+SPACE = MINW.copy()
+
+
+def check_metal_rules(deck: str) -> None:
+    """Check the FreePDK45 layer numbers and simple metal width and spacing rules."""
+    for key in MINW:
+        layer = 'metal' + key[1:]
+        numbers = re.findall(rf'(?im)^layer\s+{layer}\s+(\d+)\s*$', deck)
+        if numbers != [str(LAYERS[key][0])]:
+            raise ValueError(f'Unexpected stream layer for {layer}')
+        for op, expected in [('INTERNAL', MINW[key]), ('EXTERNAL', SPACE[key])]:
+            limits = re.findall(rf'(?im)^{op}\s+{layer}\s+<\s+([\d.]+)\s*$', deck)
+            if len(limits) != 1 or float(limits[0])*1000 != expected:
+                raise ValueError(f'Unexpected {op} limit for {layer}')

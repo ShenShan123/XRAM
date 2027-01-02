@@ -6,7 +6,7 @@ from pathlib import Path
 from . import compact_10t, compact_core
 from .bank_core_10t import Y10
 from .lib import pya, u
-from .technology import DBU_UM, LAYERS, RAIL_WIDTH_NM
+from .technology import DBU_UM, LAYERS, MINW
 
 
 def require_metal(name: str, expected: pya.Region, actual: pya.Region) -> None:
@@ -37,7 +37,7 @@ def check_array(gds: Path, meta: dict) -> dict:
 
     def probe(name: str, actual: pya.Region, tracks: list[float], start: float, end: float,
               seam: float, layer: str, vertical: bool) -> None:
-        half = RAIL_WIDTH_NM[layer] / 2
+        half = MINW[layer] / 2
 
         def strip(at: float, lo: float, hi: float) -> pya.Box:
             coords = (at-half, lo, at+half, hi) if vertical else (lo, at-half, hi, at+half)

@@ -11,6 +11,7 @@ import subprocess
 from typing import Sequence
 
 from .reduce_rc import sha256
+from .technology import check_metal_rules
 from sram_compiler.parasitics import read_dspf
 
 
@@ -118,6 +119,8 @@ def main(argv=None):
     save()
     common=[f'LAYOUT PATH "{gds}"',f'LAYOUT PRIMARY {primary}','LAYOUT SYSTEM GDSII']
     try:
+        deck=(rules/'calibreDRC.rul').read_text()
+        check_metal_rules(deck)
         if bank and 'column_mux' in manifest:
             from .rail_check import check_array
             receipt['array_check']=check_array(gds,manifest)
@@ -127,7 +130,7 @@ def main(argv=None):
         summary=(drc/'summary').read_text()
         count=re.search(r'TOTAL DRC Results Generated:\s*(\d+)',summary)
         receipt['drc_violations']=int(count[1]) if count else None;save()
-        receipt['drc_rules']=check_drc(summary,(rules/'calibreDRC.rul').read_text(),primary)
+        receipt['drc_rules']=check_drc(summary,deck,primary)
         receipt['drc_summary_sha256']=sha256(drc/'summary')
         if args.drc_only:
             receipt['status']='drc_passed';save();return 0

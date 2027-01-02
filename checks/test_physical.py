@@ -7,10 +7,20 @@ import unittest
 from sram_compiler.layout.freepdk45 import compact_core as cell
 from sram_compiler.layout.freepdk45.lib import Builder, new_layout, pya, u
 from sram_compiler.layout.freepdk45.rail_check import check_array
+from sram_compiler.layout.freepdk45.technology import check_metal_rules
 from sram_compiler.layout.freepdk45.verify_full import check_drc, check_lvs
 
 
 class PhysicalChecks(unittest.TestCase):
+    def test_wrong_metal_map_or_process_cannot_reuse_pitches(self) -> None:
+        pitch = [65, 70, 70, 140, 140, 140, 400, 400, 800, 800]
+        rules = ''.join(f'layer metal{i} {9+2*i}\nINTERNAL metal{i} < {nm/1000}\n'
+                        f'EXTERNAL metal{i} < {nm/1000}\n' for i, nm in enumerate(pitch, 1))
+        check_metal_rules(rules)
+        for text in (rules.replace('metal2 13', 'metal2 15'), rules.replace('0.14', '0.16')):
+            with self.assertRaises(ValueError):
+                check_metal_rules(text)
+
     def test_zero_violations_does_not_prove_all_rules_ran(self) -> None:
         deck = 'Well.1 {\n}\nAntenna.poly{\n}\n// old {\n'
         report = """Layout Primary Cell: SRAM

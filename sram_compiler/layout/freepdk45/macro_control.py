@@ -2,11 +2,10 @@
 from collections import defaultdict
 
 from .lib import pya, u
+from .technology import LAYERS, MINW, SPACE
 
 GRID=100.
 WIDTH={'m1':70.,'m2':70.,'m3':70.,'m4':140.,'m5':145.,'m6':145.,'m7':400.,'m8':405.,'m9':805.,'m10':805.}
-MINW={'m1':65.,'m2':70.,'m3':70.,'m4':140.,'m5':140.,'m6':140.,'m7':400.,'m8':400.,'m9':800.,'m10':800.}
-SPACE={'m1':65.,'m2':70.,'m3':70.,'m4':140.,'m5':140.,'m6':140.,'m7':400.,'m8':400.,'m9':800.,'m10':800.}
 VIA={1:65.,2:70.,3:70.,4:140.,5:140.,6:140.,7:400.,8:400.,9:800.}
 LANDING={4:140.,5:145.,6:145.,7:400.,8:405.,9:805.,10:805.}
 
@@ -19,7 +18,7 @@ def bank_conductor(cell,layer,x,y):
     """Bounding box (nm) of the merged bank conductor containing a point."""
     key=cell.cell_index(),layer
     if key not in _conductors:
-        _conductors[key]=pya.Region(cell.begin_shapes_rec(cell.layout().layer(*{'m3':(15,0),'m4':(17,0),'m5':(19,0),'m6':(21,0)}[layer]))).merged()
+        _conductors[key]=pya.Region(cell.begin_shapes_rec(cell.layout().layer(*LAYERS[layer]))).merged()
     hits=[pg.bbox() for pg in _conductors[key].each() if pg.inside(pya.Point(u(x),u(y)))]
     if len(hits)!=1:raise ValueError(f'No unique bank {layer} conductor at {x},{y}')
     s=cell.layout().dbu*1000;b=hits[0]
@@ -54,7 +53,7 @@ class Planner:
         for layer,space in SPACE.items():
             mine=self.drawn[layer].merged()
             if mine.is_empty():continue
-            full=pya.Region(cell.begin_shapes_rec(ly.layer(*{f'm{i}':(9+2*i,0) for i in range(1,11)}[layer]))).merged()
+            full=pya.Region(cell.begin_shapes_rec(ly.layer(*LAYERS[layer]))).merged()
             near=mine.sized(u(space))
             for pairs in (full.space_check(u(space)),full.width_check(u(MINW[layer]))):
                 for pair in pairs.each():
