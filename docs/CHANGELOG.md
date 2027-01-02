@@ -1,5 +1,7 @@
 # Unreleased
 
+Each GDS export names its internal cells after the macro. Importing a second memory into the same library previously merged unrelated banks and decoders that shared cell names.
+
 Clock review checks the complete mux-specific case list, corner conditions, decoder setup and hold, and precharge timing. It recomputes the period and read deadline from the active accesses. Reference packages are staged until the requested checks pass.
 
 FreePDK45 verification checks the metal map, rule coverage, cell identity, device counts and array rail continuity. Refingered devices can change the raw LVS totals. Physical and schematic counts are checked separately before reduction.

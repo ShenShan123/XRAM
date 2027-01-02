@@ -3,7 +3,7 @@
     python main_sram.py layout views --layout-dir L [--verify-dir V] --output-dir O
                                      [--name N] [--model M] [--pvt P ...]
 
-Writes <name>.gds (the macro GDS with its top cell renamed), <name>.lef,
+Writes <name>.gds (a private cell hierarchy per macro), <name>.lef,
 <name>.v / <name>.bb.v and one <name>_<pvt>.lib per characterized PVT, plus
 views.json (sources, hashes, class reference, which PVTs and whether the
 size was measured or scaled). Pin capacitances are the extracted net
@@ -113,8 +113,15 @@ def write_gds(layout_dir: Path, output: Path, name: str, *, anchor: dict | None 
         raise ValueError('Macro geometry differs from the characterized GDS')
     if ly.cell(name) is not None and ly.cell(name).cell_index() != top.cell_index():
         raise ValueError(f'{name} already names another cell in the macro GDS')
+    # The same bank or decoder name can describe different geometry in another
+    # array. GDS readers merge cells by name even when the top names differ.
+    for cell in ly.each_cell():
+        if cell.cell_index() != top.cell_index():
+            cell.name = f'{name}_{cell.cell_index()}'
     top.name = name
-    ly.write(str(output))
+    options = db.SaveLayoutOptions()
+    options.gds2_write_timestamps = False
+    ly.write(str(output), options)
 
 
 def generate(layout_dir: Path, output: Path, verify: Path | None = None, name: str | None = None,

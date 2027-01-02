@@ -9,7 +9,7 @@ import unittest
 import klayout.db as db
 
 from sram_compiler.layout.freepdk45.lib import LAYERS
-from sram_compiler.layout.freepdk45.views import class_reference, generate, macro_name, pin_capacitance
+from sram_compiler.layout.freepdk45.views import class_reference, generate, macro_name, pin_capacitance, write_gds
 from sram_compiler.views.characterize import anchor_for, fit_pvt, load_model, pvt_view
 from sram_compiler.views.lef import Abstract
 from sram_compiler.views.liberty import write_lib
@@ -19,6 +19,33 @@ ENTRIES = json.loads((ROOT / 'docs/data/FAKERAM_CLOCKS_V2_3_2.json').read_text()
 
 
 class ViewTests(unittest.TestCase):
+    def test_combining_macros_preserves_internal_masters_and_pins(self) -> None:
+        # Different bitcell pitches use the same bank and decoder names internally.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            library = db.Layout()
+            layer = LAYERS['m4']
+            for name, width in [('six', 120), ('ten', 270)]:
+                layout = db.Layout()
+                top = layout.create_cell('BANK')
+                child = layout.create_cell('DECODER')
+                metal = child.shapes(layout.layer(*layer))
+                metal.insert(db.Box(0, 0, width, 50))
+                metal.insert(db.Text('clk', db.Trans(10, 10)))
+                top.insert(db.CellInstArray(child.cell_index(), db.Trans(0, 0)))
+                layout.write(str(root / 'full_macro.gds'))
+                path = root / f'{name}.gds'
+                write_gds(root, path, name)
+                library.read(str(path))
+            self.assertEqual({c.name for c in library.top_cells()}, {'six', 'ten'})
+            for name, width in [('six', 120), ('ten', 270)]:
+                top = library.cell(name)
+                self.assertEqual(top.bbox(), db.Box(0, 0, width, 50))
+                child, = top.called_cells()
+                labels = [s.text.string for s in library.cell(child).shapes(library.layer(*layer)).each()
+                          if s.is_text()]
+                self.assertEqual(labels, ['clk'])
+
     def test_bit_skew_cannot_make_a_heavier_load_look_faster(self) -> None:
         # Three separate bits. The slowest route happens to have the smallest load.
         bits = {str(k): dict(load_pf=.001 * (k + 1), delay_ns=1. - .01*k,

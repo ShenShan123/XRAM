@@ -11,4 +11,4 @@ Qualify the [150 whole-word configurations](../checks/verify_models.py) individu
 
 ## Release
 
-Use the [extracted clock protocol](../tests/spice/v232_large_10t_cases.json) for each new clock. Check every active decoder window, data retention and far-end controls. Keep strict failures visible. Publish GDS, LEF, Verilog and characterized Liberty together only for passing configurations. Keep measurements for pending cases separate.
+Use the [extracted clock protocol](../tests/spice/v232_large_10t_cases.json) for each new clock. Check every active decoder window, data retention and far-end controls. Keep strict failures visible. Publish GDS, LEF, Verilog and characterized Liberty together only for passing configurations. Import all published GDS files together and compare each hierarchy with its verified layout. Keep measurements for pending cases separate.
