@@ -14,6 +14,54 @@ from .reduce_rc import sha256
 from sram_compiler.parasitics import read_dspf
 
 
+def check_drc(summary: str, deck: str, primary: str) -> int:
+    """Audit the flat FreePDK45 deck independently of the results total."""
+    deck = re.sub(r'//[^\n]*|/\*.*?\*/', '', deck, flags=re.S)
+    expected = re.findall(r'(?m)^[ \t]*([\w.]+)\s*\{', deck)
+    if (not expected or len(expected) != len(set(expected)) or len(expected) != deck.count('{')
+            or deck.count('}') != len(expected) or re.search(r'(?im)^\s*include\b', deck)):
+        raise ValueError('Expected a flat FreePDK45 DRC deck with unique named checks')
+    if re.findall(r'(?m)^Layout Primary Cell:\s*(\S+)', summary) != [primary]:
+        raise ValueError('DRC primary differs from layout')
+    actual = re.findall(r'(?m)^RULECHECK\s+(\S+)[^\n]*TOTAL Result Count = 0[ \t]*$', summary)
+    if (sorted(actual) != sorted(expected) or len(re.findall(r'(?m)^RULECHECK\b', summary)) != len(expected)
+            or re.findall(r'(?m)^TOTAL DRC RuleChecks Executed:\s*(\d+)\s*$', summary) != [str(len(expected))]
+            or re.findall(r'(?m)^TOTAL DRC Results Generated:\s*(\d+)\s*$', summary) != ['0']):
+        raise ValueError('DRC violations or incomplete rule coverage. Inspect the summary')
+    return len(expected)
+
+
+def check_lvs(report: str, manifest: dict) -> dict:
+    """Physical fingers and schematic devices can differ before reduction."""
+    primary = manifest['primary'].upper()
+    names = re.findall(r'(?im)^[ \t]*CORRECT[ \t]+(\S+)[ \t]+(\S+)[ \t]*$', report.upper())
+    if 'INCORRECT' in report.upper() or (primary, primary) not in names:
+        raise ValueError('LVS failed or wrong primary')
+    sections = report.split('INITIAL NUMBERS OF OBJECTS')
+    if len(sections) != 2:
+        raise ValueError('Missing or ambiguous initial LVS counts')
+    before, marker, after = sections[1].partition('NUMBERS OF OBJECTS AFTER TRANSFORMATION')
+
+    def counts(section: str, label: str) -> tuple[int, int]:
+        match = re.search(rf'(?m)^[ \t]*{label}:[ \t]+(\d+)[ \t]+(\d+)[ \t]*$', section)
+        if not match or min(map(int, match.groups())) <= 0:
+            raise ValueError(f'Missing LVS {label} counts')
+        return int(match[1]), int(match[2])
+
+    ports = counts(before, 'Ports')
+    raw = counts(before, 'Total Inst')
+    if (not marker or ports[0] != ports[1] or counts(after, 'Ports') != ports
+            or ('pins' in manifest and len(manifest['pins']) != ports[0])):
+        raise ValueError('LVS port mismatch or missing reduction')
+    if (raw[0] != manifest.get('physical_gate_count', raw[0])
+            or raw[1] != manifest.get('source_mos', raw[1])):
+        raise ValueError('Initial LVS counts differ from layout or schematic')
+    reduced = counts(after, 'Total Inst')
+    if reduced[0] != reduced[1]:
+        raise ValueError('Reduced LVS counts differ')
+    return dict(ports=ports[0], physical=raw[0], schematic=raw[1], reduced=reduced[0])
+
+
 def run_command(arguments: Sequence[str], directory: Path, log: str,
                 environment: dict[str, str]) -> None:
     with (directory / log).open('w') as stream:
@@ -70,12 +118,17 @@ def main(argv=None):
     save()
     common=[f'LAYOUT PATH "{gds}"',f'LAYOUT PRIMARY {primary}','LAYOUT SYSTEM GDSII']
     try:
+        if bank and 'column_mux' in manifest:
+            from .rail_check import check_array
+            receipt['array_check']=check_array(gds,manifest)
         drc=output/'drc';drc.mkdir();runset=drc/'runset'
         runset.write_text('\n'.join(common+['DRC RESULTS DATABASE "results" ASCII','DRC SUMMARY REPORT "summary"','DRC MAXIMUM RESULTS ALL',f'INCLUDE "{rules/"calibreDRC.rul"}"','']))
         run_command(['calibre','-drc',str(runset)],drc,'drc.log',env)
-        count=re.search(r'TOTAL DRC Results Generated:\s*(\d+)',(drc/'summary').read_text())
+        summary=(drc/'summary').read_text()
+        count=re.search(r'TOTAL DRC Results Generated:\s*(\d+)',summary)
         receipt['drc_violations']=int(count[1]) if count else None;save()
-        if receipt['drc_violations']!=0: raise ValueError('DRC violations; inspect results and summary')
+        receipt['drc_rules']=check_drc(summary,(rules/'calibreDRC.rul').read_text(),primary)
+        receipt['drc_summary_sha256']=sha256(drc/'summary')
         if args.drc_only:
             receipt['status']='drc_passed';save();return 0
         xrc=output/'xrc';xrc.mkdir();runset=xrc/'runset'
@@ -85,7 +138,8 @@ def main(argv=None):
         run_command(['calibre','-lvs','-hier','-spice','layout.sp',str(runset)],xrc,'lvs.log',env)
         report=(xrc/'mask.lvs.rep').read_text()
         shutil.copyfile(xrc/'mask.lvs.rep',output/'lvs.report')
-        if 'INCORRECT' in report or not re.search(r'\bCORRECT\b',report):raise ValueError('LVS failed; physical passives remain independently checked')
+        receipt['lvs_counts']=check_lvs(report,manifest)
+        receipt['lvs_report_sha256']=sha256(output/'lvs.report')
         receipt['lvs']='CORRECT';save()
         if args.lvs_only:
             receipt.update(status='lvs_passed',extraction='not run');save();return 0

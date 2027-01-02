@@ -8,35 +8,15 @@ try:
 except ImportError:
     import klayout.db as pya
 
-DBU_UM = 0.0005  # um per database unit
-
-# GDS layer numbers used by the FreePDK45 KLayout DRC/LVS decks.
-LAYERS = {
-    "active": (1, 0), "pwell": (2, 0), "nwell": (3, 0),
-    "nplus": (4, 0), "pplus": (5, 0), "vtg": (6, 0),
-    "poly": (9, 0), "cont": (10, 0),
-    "m1": (11, 0), "v1": (12, 0), "m2": (13, 0), "v2": (14, 0),
-    "m3": (15, 0), "v3": (16, 0), "m4": (17, 0), "v4": (18, 0),
-    "m5": (19, 0), "v5": (20, 0), "m6": (21, 0),
-    "v6": (22, 0), "m7": (23, 0),
-    "v7": (24, 0), "m8": (25, 0),
-    "v8": (26, 0), "m9": (27, 0),
-    "v9": (28, 0), "m10": (29, 0),
-    "bnd": (235, 0),
-}
-
-# Rule values (nm) from the FreePDK45 Calibre/KLayout decks.
-CONT = 65.0      # contact size (exact)
-VIA = 70.0       # via1..via3 size (KLayout deck requires exactly 70)
-VIA4 = 140.0
+from .technology import CONT, DBU_UM, GRID_NM, LAYERS, VIA, VIA4
 
 
-def u(v):
+def u(v: float) -> int:
     """nm -> database units; refuses off-grid values."""
-    r = round(v / 2.5)
-    if abs(v / 2.5 - r) > 1e-6:
+    r = round(v / GRID_NM)
+    if abs(v / GRID_NM - r) > 1e-6:
         raise ValueError("off-grid coordinate %r nm" % v)
-    return int(r) * 5
+    return int(r) * round(GRID_NM / (1000 * DBU_UM))
 
 
 class Builder(object):

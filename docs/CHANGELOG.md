@@ -1,5 +1,7 @@
 # Unreleased
 
+The FreePDK45 verification flow checks the executed deck and cell identity. Compare the physical and schematic instance totals with their respective inputs before comparing reduced counts. Refingered devices can change the raw total.
+
 The post-layout campaign now screens nominal SS (0.9 V, 125 °C) cases in proxd when either physical dimension is at least 128. The 6T 2:1 arrays at 32×256 and 512×32 go directly to spicexd after repeated convergence failures. A solver error, incomplete review, failed strict check or low margin triggers one reference replay. The reference result takes precedence. Other corners and all clock qualification stay on spicexd.
 
 The verification campaign now covers the five power-of-two sizes from 32 to 512 independently on each axis. This includes rectangles. The earlier 28,224-model sweep remains historical evidence.

@@ -1,0 +1,69 @@
+from __future__ import annotations
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from sram_compiler.layout.freepdk45 import compact_core as cell
+from sram_compiler.layout.freepdk45.lib import Builder, new_layout, pya, u
+from sram_compiler.layout.freepdk45.rail_check import check_array
+from sram_compiler.layout.freepdk45.verify_full import check_drc, check_lvs
+
+
+class PhysicalChecks(unittest.TestCase):
+    def test_zero_violations_does_not_prove_all_rules_ran(self) -> None:
+        deck = 'Well.1 {\n}\nAntenna.poly{\n}\n// old {\n'
+        report = """Layout Primary Cell: SRAM
+RULECHECK Well.1 ... TOTAL Result Count = 0
+RULECHECK Antenna.poly ... TOTAL Result Count = 0
+TOTAL DRC RuleChecks Executed: 2
+TOTAL DRC Results Generated: 0
+"""
+        self.assertEqual(check_drc(report, deck, 'SRAM'), 2)
+        for damaged in (report.replace('SRAM', 'other'), report.replace('Well.1', 'Antenna.poly'),
+                        report.replace('Executed: 2', 'Executed: 1'), report.replace('Generated: 0', 'Generated: 1'),
+                        report.replace('Count = 0', 'Count = 1'), report + report):
+            with self.subTest(damaged=damaged), self.assertRaises(ValueError):
+                check_drc(damaged, deck, 'SRAM')
+
+    def test_lvs_checks_independent_counts_before_refingering_is_reduced(self) -> None:
+        meta = dict(primary='SRAM', pins=['BL', 'WL'], physical_gate_count=9, source_mos=6)
+        report = """  CORRECT SRAM SRAM
+INITIAL NUMBERS OF OBJECTS
+ Ports: 2 2
+ Total Inst: 9 6
+NUMBERS OF OBJECTS AFTER TRANSFORMATION
+ Ports: 2 2
+ Total Inst: 4 4
+"""
+        self.assertEqual(check_lvs(report, meta)['reduced'], 4)
+        for original, bad in [('SRAM SRAM', 'SRAM other'), ('2 2', '1 1'), ('9 6', '9 7'),
+                              ('9 6', '8 6'), ('4 4', '4 3'), ('CORRECT', 'INCORRECT')]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                check_lvs(report.replace(original, bad), meta)
+
+    def test_hidden_gap_in_one_of_two_supply_rails(self) -> None:
+        ly = new_layout()
+        bank = Builder(ly, 'SRAM')
+        half = Builder(ly, 'COMPACT_CORE_2X2_C0_2')
+        bank.place(half, 0, 0)
+        bit = Builder(ly, 'CELL')
+        cell.draw(bit)
+        y = cell.H + cell.HS
+        for col in (0, 2, 3):
+            for row in (0, 1):
+                half.place(bit, (col + col % 2)*cell.W, y + 2*row*cell.H, mx=bool(col % 2), my=bool(row))
+        meta = dict(primary='SRAM', cell_type='6T', rows=2, cols=2, column_split=False, column_mux=2)
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'test.gds'
+            ly.write(str(path))
+            self.assertEqual(check_array(path, meta)['opens_detected'], 7)
+            # Cut only the first VDD trunk in the shared master. Its twin remains intact.
+            metal = bit.cell.shapes(bit.li('m2'))
+            area = pya.Region(metal)
+            x = cell.X_VDD[0]
+            metal.clear()
+            metal.insert(area - pya.Region(pya.Box(u(x-35), u(100), u(x+35), u(110))))
+            ly.write(str(path))
+            with self.assertRaisesRegex(ValueError, 'VDD'):
+                check_array(path, meta)

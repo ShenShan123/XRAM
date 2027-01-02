@@ -1,4 +1,6 @@
-# V2.3.2 verification plan
+# Verification plan
+
+Start the [OpenSRAM follow-up](OPENSRAM_REVIEW.md) alongside the frozen V2.3.2 sweep. First harden physical checks, exercise the loaded periphery and retain strict exceptions. Benchmark both floorplans before changing placement. Keep mask experiments separate from the published interface and isolate the process rules without claiming another PDK.
 
 All 150 Verilog models passed on the 32, 64, 128, 256 and 512 row and column grid. Finish the 142 fixed-period post-layout diagnostics separately from the eight published clocks.
 
