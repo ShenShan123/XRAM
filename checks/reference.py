@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from checks.peripherals import CORNERS, run
-from checks.qualification import PROTOCOL, check_cases, read_case
+from checks.qualification import PROTOCOL, check_cases, read_case, verified_run
 from checks.verify_models import verify
 from sram_compiler.layout.freepdk45.rail_check import check_array
 from sram_compiler.layout.freepdk45.reduce_rc import sha256
@@ -51,13 +51,25 @@ def package(entry: dict, pdk: Path, target: Path, level: str) -> None:
     if sha256(ROOT/entry['source']/'deck.sp') != receipt['source_deck_sha256']:
         raise ValueError('Source deck changed since extraction')
     policy = json.loads(CLOCKS.read_text())
+    if 'measured_bounds_ns' in entry:
+        for pvt, sample in fit['measurements'].items():
+            directory = ROOT/entry['characterization']/pvt
+            _, result = verified_run(directory, receipt, policy, entry['drivers_sha256'])
+            meta = result['metadata']
+            if (result['checks'] != sample['checks'] or result['strict']['passed'] != sample['strict_passed']
+                    or meta['model_sha256'] != sample['model_sha256']
+                    or meta['solver']['hspice_deck_sha256'] != sample['translated_deck_sha256']
+                    or sha256(directory/'char.json') != sample['char_sha256']
+                    or meta['characterization']['loads_pf'] != fit['loads_pf']):
+                raise ValueError(f'{directory}: stale or mismatched loaded measurement')
     for case in entry['cases']:
         if sha256(ROOT/f"tran_models/models_{case['corner']}.spice") != case['model_sha256']:
             raise ValueError(f"Model changed for {case['case']}")
         if 'measured_bounds_ns' in entry:
             directory = ROOT/entry['evidence']/case['case']
             stimulus = json.loads((directory/'case.json').read_text())
-            if policy['protocol_sha256'] != sha256(PROTOCOL) or read_case(directory, stimulus, receipt, policy) != case:
+            if (policy['protocol_sha256'] != sha256(PROTOCOL)
+                    or read_case(directory, stimulus, receipt, policy, entry['drivers_sha256']) != case):
                 raise ValueError(f"Stale clock evidence for {case['case']}")
     rules = pdk/'ncsu_basekit/techfile/calibre'
     for name in ('calibreDRC.rul', 'calibreLVS.rul', 'calibrexRC.rul'):

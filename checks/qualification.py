@@ -1,6 +1,7 @@
 """Recheck full-cell clock evidence before adding a macro to the release."""
 from __future__ import annotations
 
+import hashlib
 import json
 from math import isclose, isfinite
 from pathlib import Path
@@ -12,6 +13,12 @@ ROOT = Path(__file__).resolve().parents[1]
 PROTOCOL = ROOT / 'tests/spice/v232_large_10t_cases.json'
 PLAN = json.loads(PROTOCOL.read_text())
 TIMES = ('done_ps', 'recovered_ps', 'occupancy_ps', 'admit_ps', 'access_ps')
+
+
+def driver_signature(sizes: dict) -> str:
+    """Bind the resolved circuit even when the lookup adds other size classes."""
+    settings = {k: v for k, v in sizes.items() if k not in ('key', 'lookup_sha256')}
+    return hashlib.sha256(json.dumps(settings, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 
 def case_names(mux: int) -> list[str]:
@@ -57,6 +64,13 @@ def check_windows(case: dict, cycles: list[dict], decoder: list[dict], leads: li
             or any(not d['held'] or not isfinite(d['margin_1_0_ps']) or d['margin_1_0_ps'] <= 0
                    for d in decoder) or any(not isfinite(v) or v < 0 for v in leads)):
         raise ValueError('Decoder setup, hold or precharge failed')
+    for cycle, decoded in zip(active, decoder):
+        row = (case['pattern'][cycle['cycle']]['row'] if 'pattern' in case
+               else case.get('row', case['rows'] - 1))
+        if decoded['selected_row'] != row:
+            raise ValueError('Decoder settled on the wrong row')
+    if windows > len(active) and decoder[-1]['selected_row'] != decoder[-2]['selected_row']:
+        raise ValueError('Decoder changed rows after the final stimulus')
     return {key: max(c[key] for c in active if key in c) for key in TIMES}
 
 
@@ -65,6 +79,7 @@ def check_cases(entry: dict) -> None:
     period, deadline = entry['confirmed_period_ns'], entry['confirmed_deadline_ns']
     names = case_names(entry['mux_ratio'])
     if (sorted(c['case'] for c in records) != sorted(names) or entry['passed'] != len(names)
+            or len({c['translated_deck_sha256'] for c in records}) != len(names)
             or sum(c['strict_passed'] for c in records) != entry['strict_passed']
             or not 0 < deadline <= period or not isfinite(period)
             or any(not c['passed'] or c['checks'] <= 0 or c['period_ns'] != period
@@ -75,6 +90,7 @@ def check_cases(entry: dict) -> None:
         limits = bounds(records)
         if (tuple(entry.get('measured_bounds_ns', ())) != limits or period < limits[0] or deadline < limits[1]
                 or any(c['deadline_ns'] != deadline or c['decoder_windows'] <= 0
+                       or c['strict_passed'] != (c['strict_failures'] == 0)
                        or not 0 < c['decoder_setup_ps'] < period * 1000
                        or not 0 <= c['pre_after_admission_ps'] < period * 1000 for c in records)):
             raise ValueError('Clock lacks measured setup or recovery margin')
@@ -94,14 +110,14 @@ def check_includes(deck: Path) -> None:
         raise ValueError(f'{deck}: stale or missing macro or initial state include')
 
 
-def read_case(directory: Path, stimulus: dict, receipt: dict, policy: dict) -> dict:
-    """Derive one receipt from the scorer and independent per-access measurements."""
+def verified_run(directory: Path, receipt: dict, policy: dict, drivers_sha256: str) -> tuple[dict, dict]:
+    """Check a full-cell transient before using its clock or loaded outputs."""
     def read(name: str) -> dict:
         return json.loads((directory / (name + '.json')).read_text())
 
     summary, result, meta = read('execution_summary'), read('result'), read('metadata')
     case = read('case')
-    if (case != stimulus or case['name'] != directory.name or not case['first_read']
+    if (case['name'] != directory.name
             or meta['case'] != {k: v for k, v in case.items() if k != 'first_read'}
             or meta != result['metadata'] or 'scoring_deadline_override' in result
             or meta['sample_interval'] != 5e-12 or meta['period'] != case['period']
@@ -117,6 +133,7 @@ def read_case(directory: Path, stimulus: dict, receipt: dict, policy: dict) -> d
             or result['scorer_sha256'] != policy['scorer_sha256']):
         raise ValueError(f'{directory}: solver, model or scoring mismatch')
     if (any(meta[k] != case[k] for k in ('rows', 'cols', 'vdd', 'corner', 'temperature'))
+            or driver_signature(meta['driver_sizes']) != drivers_sha256
             or meta['driver_sizes']['cell_type'] != case.get('cell', 'SRAM_6T_CELL')
             or meta['driver_sizes']['mux_ratio'] != case['mux_ratio']
             or post['deck_sha256'] != sha256(directory / 'deck.sp')
@@ -127,9 +144,23 @@ def read_case(directory: Path, stimulus: dict, receipt: dict, policy: dict) -> d
             or post['identity']['source_devices'] != post['identity']['extracted_base_mos']):
         raise ValueError(f'{directory}: wrong extraction, supply or device population')
     if (not result['passed'] or not summary['passed'] or summary['failures'] or result['failures']
-            or summary['checks'] != result['checks'] or any(k.endswith('_error') for k in summary)
-            or not read('first_read')['decoder_setup_passed']):
+            or summary['checks'] != result['checks'] or any(k.endswith('_error') for k in summary)):
         raise ValueError(f'{directory}: incomplete or failing waveform checks')
+    return summary, result
+
+
+def read_case(directory: Path, stimulus: dict, receipt: dict, policy: dict,
+              drivers_sha256: str) -> dict:
+    """Derive one receipt from the scorer and independent per-access measurements."""
+    def read(name: str) -> dict:
+        return json.loads((directory / (name + '.json')).read_text())
+
+    summary, result = verified_run(directory, receipt, policy, drivers_sha256)
+    meta = result['metadata']
+    solver = meta['solver']
+    case = read('case')
+    if case != stimulus or not case['first_read'] or not read('first_read')['decoder_setup_passed']:
+        raise ValueError(f'{directory}: wrong clock stimulus or failed first read')
     decoder = read('decoder_reserve')['accesses']
     guards = read('guard_edges')['accesses']
     leads = read('admit_pre')['leads_ps']
