@@ -96,17 +96,16 @@ class ReferenceTests(unittest.TestCase):
                 self.assertCountEqual([m['case'] for m in exceptions.get(tag, [])], flags)
 
     def test_matching_shape_is_insufficient_to_reuse_a_clock(self) -> None:
-        meta = dict(cell_type='6T', rows=32, cols=32, column_mux=2)
-        macro = dict(layout_sha256='l', dspf_sha256='a', source_deck_sha256='d', schematic_source_sha256='s')
-        receipt = dict(macro, source_sha256='s')
-        case = dict(case='SS', passed=True, strict_passed=False, period_ns=6., checks=12)
-        entry = dict(macro=macro, cell='6T', shape='32x32', mux_ratio=2, passed=1,
-                     strict_passed=0, confirmed_period_ns=6., cases=[case])
+        entry = json.loads(CLOCKS.read_text())['entries'][0]
+        rows, cols = map(int, entry['shape'].split('x'))
+        meta = dict(cell_type=entry['cell'], rows=rows, cols=cols, column_mux=entry['mux_ratio'])
+        macro = entry['macro']
+        receipt = dict(macro, source_sha256=macro['schematic_source_sha256'])
         bind(entry, receipt, meta)
         with self.assertRaisesRegex(ValueError, 'dspf'):
             bind(entry, dict(receipt, dspf_sha256='b'), meta)
         with self.assertRaisesRegex(ValueError, 'mixed-clock'):
-            bind(dict(entry, confirmed_period_ns=7.), receipt, meta)
+            bind(dict(entry, confirmed_period_ns=entry['confirmed_period_ns'] + .1), receipt, meta)
 
     def test_intervals_need_via_clearance_and_reuse_disjoint_tracks(self) -> None:
         tracks = pack([(310., 450., 'c'), (0., 100., 'a'), (309., 500., 'b')], 210.)

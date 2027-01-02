@@ -1,9 +1,14 @@
-# Verification plan
+# FreePDK45 timing and publication
 
-Finish the 142 fixed-period post-layout diagnostics separately from the eight published clocks. Keep the frozen V2.3.2 sweep running. The independent strict trace observer can only capture cases while the waveform still exists.
+Qualify the [150 whole-word configurations](../checks/verify_models.py) individually. Defer physical write masks and the second process. Keep the frozen 50 ns runs as diagnostics. Preserve their evidence and finish in-flight calculations. A changed layout, circuit or clock requires a new qualification.
 
-Use proxd for exploratory large-array SS checks. Recheck suspect screens on the same extracted circuit in spicexd and use that verdict. Keep clock qualification on spicexd. Preserve earlier measurements and finish any in-flight reference run before switching modes.
+## Before the grid
 
-The [OpenSRAM experiments](OPENSRAM_REVIEW.md) point to the far-end sense-enable excursion during isolation on 10T 32×64 mux8. Compare coupled and grounded parasitics on that path. Replay the three 6T 32×32 mux8 idle cases at a finer time step before changing recovery policy. Recover the five earlier 10T 256×32 mux8 strict traces by reference replay when resources permit.
+* Replay the three 6T 32×32 mux8 idle failures at finer resolution. Measure when recovery reaches 90% of VDD before selecting a clock.
+* Separate sense-enable coupling from incomplete precharge on the 10T mux8 path. Compare the grounded diagnostic with the coupled 32×64 extraction and recover the five 256×32 fast-corner traces.
+* Check the row 511 decode against wordline enable on 10T 512×32 mux4. Test any guard change on a new layout and extraction.
+* Audit the publication checks for missing or mixed evidence. Keep the [OpenSRAM comparison](OPENSRAM_REVIEW.md) as the original baseline.
 
-Keep the existing controller placement. Next compare the loaded peripheral screens with extracted blocks. Mask support still needs a physical write path, retention checks on inhibited lanes and matched views. A second PDK requires independent device and layout validation.
+## Release
+
+Use the [extracted clock protocol](../tests/spice/v232_large_10t_cases.json) for each new clock. Check every active decoder window, data retention and far-end controls. Keep strict failures visible. Publish GDS, LEF, Verilog and characterized Liberty together only for passing configurations. Keep measurements for pending cases separate.

@@ -4,15 +4,18 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from checks.peripherals import CORNERS, run
+from checks.qualification import PROTOCOL, check_cases, read_case
 from checks.verify_models import verify
 from sram_compiler.layout.freepdk45.rail_check import check_array
 from sram_compiler.layout.freepdk45.reduce_rc import sha256
 from sram_compiler.layout.freepdk45.verify_full import check_drc, check_lvs
-from sram_compiler.layout.freepdk45.views import generate
-from sram_compiler.views.characterize import MODEL
+from sram_compiler.layout.freepdk45.views import class_reference, generate
+from sram_compiler.sizing.timing import _completion_time
+from sram_compiler.views.characterize import MODEL, anchor_for, load_model
 
 ROOT = Path(__file__).resolve().parents[1]
 CLOCKS = ROOT/'docs/data/FAKERAM_CLOCKS_V2_3_2.json'
@@ -27,12 +30,11 @@ def bind(entry: dict, receipt: dict, meta: dict) -> None:
             raise ValueError(f'Published extraction differs on {key}')
     if receipt['source_sha256'] != entry['macro']['schematic_source_sha256']:
         raise ValueError('Wrong schematic')
-    cases = entry['cases']
-    if (not cases or len({c['case'] for c in cases}) != entry['passed'] or len(cases) != entry['passed']
-            or sum(c['strict_passed'] for c in cases) != entry['strict_passed']
-            or any(not c['passed'] or not c['checks'] or c['period_ns'] != entry['confirmed_period_ns']
-                   for c in cases)):
-        raise ValueError('Incomplete or mixed-clock evidence')
+    check_cases(entry)
+    clock = class_reference(meta['cell_type'], meta['rows'], meta['cols'], mux=meta['column_mux'])
+    deadline = round(_completion_time(clock['access_ps'], clock['margin']) * 1e9, 3)
+    if (clock['clock_ns'], deadline) != (entry['confirmed_period_ns'], entry['confirmed_deadline_ns']):
+        raise ValueError('Timing lookup differs from the confirmed period or deadline')
 
 
 def package(entry: dict, pdk: Path, target: Path, level: str) -> None:
@@ -41,9 +43,22 @@ def package(entry: dict, pdk: Path, target: Path, level: str) -> None:
     receipt = json.loads((checked/'receipt.json').read_text())
     meta = json.loads((layout/'layout.json').read_text())
     bind(entry, receipt, meta)
+    model = load_model()
+    fit = anchor_for(model, meta['cell_type'], meta['rows'], meta['cols'], meta['column_mux'])
+    if (any(fit['anchor'][key] != receipt[key] for key in ('layout_sha256', 'dspf_sha256'))
+            or fit['pvts'].keys() != fit['measurements'].keys() or fit['pvts'].keys() != model['dff'].keys()):
+        raise ValueError('Incomplete characterization or wrong extraction')
+    if sha256(ROOT/entry['source']/'deck.sp') != receipt['source_deck_sha256']:
+        raise ValueError('Source deck changed since extraction')
+    policy = json.loads(CLOCKS.read_text())
     for case in entry['cases']:
         if sha256(ROOT/f"tran_models/models_{case['corner']}.spice") != case['model_sha256']:
             raise ValueError(f"Model changed for {case['case']}")
+        if 'measured_bounds_ns' in entry:
+            directory = ROOT/entry['evidence']/case['case']
+            stimulus = json.loads((directory/'case.json').read_text())
+            if policy['protocol_sha256'] != sha256(PROTOCOL) or read_case(directory, stimulus, receipt, policy) != case:
+                raise ValueError(f"Stale clock evidence for {case['case']}")
     rules = pdk/'ncsu_basekit/techfile/calibre'
     for name in ('calibreDRC.rul', 'calibreLVS.rul', 'calibrexRC.rul'):
         if sha256(rules/name) != receipt['rule_sha256'][name]:
@@ -54,27 +69,30 @@ def package(entry: dict, pdk: Path, target: Path, level: str) -> None:
                   lvs=check_lvs(lvs.read_text(), meta), calibre_sha256=receipt['calibre_sha256'],
                   array=check_array(layout/'full_macro.gds', meta), clocks_sha256=sha256(CLOCKS),
                   model_sha256=sha256(MODEL), clock_evidence=entry)
-    target.mkdir(parents=True)
-    views = target/'views'
-    manifest = generate(layout, views, checked)
-    anchor = manifest['characterization']['anchor']
-    if any(anchor[key] != receipt[key] for key in ('layout_sha256', 'dspf_sha256')):
-        raise ValueError('Liberty fit does not belong to this extraction')
-    verify(views, [(manifest['macro'], manifest['depth'], manifest['width'])])
-    report['verilog_addresses'] = manifest['depth']
-    if level != 'physical':
-        corners = ['TT'] if level == 'quick' else list(CORNERS)
-        report['peripherals'] = run(layout, checked, target/'peripherals', corners)
-        if not report['peripherals']['passed']:
-            raise ValueError('Peripheral screen failed')
-    report['views_sha256'] = sha256(views/'views.json')
-    report['drc_sha256'], report['lvs_sha256'] = sha256(drc), sha256(lvs)
-    with ZipFile(target/'reference.zip', 'x', ZIP_DEFLATED) as archive:
-        archive.writestr('report.json', json.dumps(report, allow_nan=False, indent=2)+'\n')
-        archive.write(drc, 'drc.summary')
-        archive.write(lvs, 'lvs.report')
-        for name in [*manifest['files'], 'views.json']:
-            archive.write(views/name, name)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        raise FileExistsError(target)
+    with TemporaryDirectory(dir=target.parent) as tmp:
+        stage = Path(tmp) / 'package'
+        stage.mkdir()
+        views = stage/'views'
+        manifest = generate(layout, views, checked)
+        verify(views, [(manifest['macro'], manifest['depth'], manifest['width'])])
+        report['verilog_addresses'] = manifest['depth']
+        if level != 'physical':
+            corners = ['TT'] if level == 'quick' else list(CORNERS)
+            report['peripherals'] = run(layout, checked, stage/'peripherals', corners)
+            if not report['peripherals']['passed']:
+                raise ValueError('Peripheral screen failed')
+        report['views_sha256'] = sha256(views/'views.json')
+        report['drc_sha256'], report['lvs_sha256'] = sha256(drc), sha256(lvs)
+        with ZipFile(stage/'reference.zip', 'x', ZIP_DEFLATED) as archive:
+            archive.writestr('report.json', json.dumps(report, allow_nan=False, indent=2)+'\n')
+            archive.write(drc, 'drc.summary')
+            archive.write(lvs, 'lvs.report')
+            for name in [*manifest['files'], 'views.json']:
+                archive.write(views/name, name)
+        stage.rename(target)
 
 
 if __name__ == '__main__':
