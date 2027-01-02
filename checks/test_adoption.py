@@ -10,7 +10,7 @@ import numpy as np
 
 from checks.layout_study import pack, same_arrays
 from checks.peripherals import route_loads, score
-from checks.reference import bind
+from checks.reference import bind, CLOCKS
 from checks.strict_evidence import capture
 from sram_compiler.views.verilog import write_verilog
 
@@ -48,7 +48,6 @@ class PeripheralTests(unittest.TestCase):
             waves['W1_0B'] = t < 2
             waves['A1_1'] = t < .5
             self.assertCountEqual(run()['failures'], ['inhibit_1b', 'mux_1_1'])
-            waves['RBL'] = t < 2
             t[-1] = 3.5
             with self.assertRaisesRegex(ValueError, 'time grid'):
                 run()
@@ -82,6 +81,20 @@ class PeripheralTests(unittest.TestCase):
 
 
 class ReferenceTests(unittest.TestCase):
+    def test_published_strict_flags_survive_the_standard_pass(self) -> None:
+        measurements = json.loads(CLOCKS.with_name('OPENSRAM_ADOPTION.json').read_text())
+        refs = measurements['reference_macros']
+        exceptions = measurements['sampled_strict_exceptions']
+        entries = json.loads(CLOCKS.read_text())['entries']
+        self.assertEqual(len(entries), len(refs))
+        for entry in entries:
+            tag = f"{entry['cell']}_{entry['shape']}_m{entry['mux_ratio']}"
+            with self.subTest(tag=tag):
+                self.assertEqual(refs[tag]['dspf_sha256'], entry['macro']['dspf_sha256'])
+                self.assertEqual(set(refs[tag]['corners']), {'TT', 'SS', 'FF'})
+                flags = [c['case'] for c in entry['cases'] if c['passed'] and not c['strict_passed']]
+                self.assertCountEqual([m['case'] for m in exceptions.get(tag, [])], flags)
+
     def test_matching_shape_is_insufficient_to_reuse_a_clock(self) -> None:
         meta = dict(cell_type='6T', rows=32, cols=32, column_mux=2)
         macro = dict(layout_sha256='l', dspf_sha256='a', source_deck_sha256='d', schematic_source_sha256='s')
