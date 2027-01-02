@@ -1,23 +1,19 @@
-# Unreleased
+# FreePDK45 timing update
 
-Each GDS export names its internal cells after the macro. Importing a second memory into the same library previously merged unrelated banks and decoders that shared cell names.
+The [qualified clocks](data/FAKERAM_CLOCKS_V2_3_2.json) replace the [eight earlier records](data/FAKERAM_CLOCKS_V2_3_2_BASELINE.json). The 6T 32×32 mux8 idle checks pass at 7.15 ns. Separating the 10T mux8 returns on M7 reduced the far sense-enable peak during isolation recovery from 10.95% to 5.74% of VDD on the 32×64 fast mixed-access trace.
 
-Clock review checks the complete mux-specific case list, corner conditions, decoder setup and hold, and precharge timing. It recomputes the period and read deadline from the active accesses. Reference packages are staged until the requested checks pass.
+Wide control drivers now tap both drain rails. Unsplit wide 6T banks reinforce the isolation line on M6. Longer precharge-off guards target decoder setup at 10T 512×32 and precharge settling at 6T 32×256. An extra 0.5 µm of controller width cleared a write-enable antenna violation at 10T 64×256 mux4.
 
-FreePDK45 verification checks the metal map, rule coverage, cell identity, device counts and array rail continuity. Refingered devices can change the raw LVS totals. Physical and schematic counts are checked separately before reduction.
+Each exported GDS uses private cell names. Previously, importing two macros could merge unrelated banks and decoders.
 
-The [OpenSRAM follow-up](OPENSRAM_REVIEW.md) adds standalone peripheral diagnostics, strict waveform capture, reference packages and a floorplan comparison. The optional masked Verilog model uses a distinct name. Published macro interfaces and clock periods are unchanged.
+Clock review now checks the full case list, selected rows and decoder windows. It derives cycle and read bounds from active accesses. The release packager checks all three Liberty corners and preserves the previous archive if any file fails validation.
 
-The post-layout campaign now screens nominal SS (0.9 V, 125 °C) cases in proxd when either physical dimension is at least 128. The 6T 2:1 arrays at 32×256 and 512×32 go directly to spicexd after repeated convergence failures. A solver error, incomplete review, failed strict check or low margin triggers one reference replay. The reference result takes precedence. Other corners and all clock qualification stay on spicexd.
+The standalone write-driver screen now solves the initial DC operating point and checks every inhibited bitline sample. Skipping that solve pulsed the internal enable with both write and select low on 6T 64×32 mux4.
 
-The verification campaign now covers the five power-of-two sizes from 32 to 512 independently on each axis. This includes rectangles. The earlier 28,224-model sweep remains historical evidence.
+## Earlier verification
 
-FineSim now runs nominal SRAM transients by default. Sampling and SNM retain Xyce. The default 32×32 array uses the published RC profile. A fixed period enables local RC by default.
+The [OpenSRAM comparison](OPENSRAM_REVIEW.md) led to Calibre coverage checks, array continuity tests and standalone peripheral screens. Refingering can change the raw device counts. The layout and schematic must each match their own count before LVS reduction.
 
-Repaired the replica sense connection with local RC and the generated Verilog clock path. Check the last self-timed access, recovery and precharge at write start. Overlapped recovery permits the write driver to release after the wordline falls.
+FineSim runs nominal transients. Sampling and SNM retain Xyce. Local RC defaults on with a fixed period. The [solver comparison](data/FINESIM_MODES_V2_3_2.json) found that faster SS screens could predict recovery 46–62 ps early or fail to converge. Clock qualification uses spicexd.
 
-View export now checks the verification receipt, physical files, complete buses and GDS labels. The Liberty model uses separate measurements for each array and mux. Its load range is limited by the read-completion screen. Input constraints still use the standalone register model.
-
-The standard waveform screen passed 172 of 172 saved cases and 24 of 24 new loaded cases. The stricter 0.1/0.9 VDD control screen passed 149 and 21 respectively. The Liberty load limits are 1 fF for four-bit outputs and 2 fF for wider outputs. Larger mixed loads failed the read-completion margin in eight trials. These limits apply to the characterized macros only.
-
-On extracted 256×32 SS cases, FineSim proxd passed the existing checks and reduced solver time by factors of 8.50 for 6T mixed accesses and 9.47 for a 10T sequence. It predicted recovery 46–62 ps earlier than the archived spicexd runs. It diverged on the 10T 256×32 fast corner and the 6T 32×256 and 512×32 slow corner cases. Promd ran 3.54 times faster on the 6T 256×32 case but also diverged on 6T 32×256. The cache and convergence retries did not resolve the proxd failures. The [mode comparison](data/FINESIM_MODES_V2_3_2.json) records solver errors separately from waveform failures.
+The earlier eight macros passed the standard waveform screen in all 172 cases. The strict screen flagged 23 cases. The [verification record](data/SRAM_VERIFICATION_V2_3_2.json) also covers the historical 28,224-model sweep, extracted load limits and eight failed high-load trials.

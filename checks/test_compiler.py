@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+from dataclasses import asdict
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -9,6 +10,7 @@ import unittest
 
 import pandas as pd
 
+from checks.qualification import PROTOCOL, check_cases, driver_signature
 from checks.verify_models import configurations
 from sram_compiler.config_yaml.loader import load_config
 from sram_compiler.experiments.simulation import generate_deck, parse_args
@@ -52,7 +54,7 @@ class ClockTests(unittest.TestCase):
             self.assertTrue(trial['same_failures'])
             self.assertIn('cycle1_write_recovery_state_low_PRE', trial['first_failures'])
 
-    def test_diagnostic_grid_includes_rectangles_without_publishing_new_clocks(self) -> None:
+    def test_grid_membership_cannot_qualify_an_unmeasured_clock(self) -> None:
         sizes = {1 << n for n in range(5, 10)}
         self.assertCountEqual(configurations(), [
             (cell, r, c, m) for cell in ('6T', '10T') for m in (2, 4, 8)
@@ -78,7 +80,8 @@ class ClockTests(unittest.TestCase):
     def test_published_clocks_match_extracted_receipts(self) -> None:
         receipts = json.loads((ROOT / 'docs/data/FAKERAM_CLOCKS_V2_3_2.json').read_text())
         self.assertTrue(receipts['entries'])
-        self.assertTrue(receipts['solver']['name'])
+        self.assertEqual(receipts['protocol_sha256'], sha256(PROTOCOL.read_bytes()).hexdigest())
+        self.assertIn('spicexd', receipts['solver']['options'])
         self.assertTrue(receipts['rc'])
         self.assertEqual(receipts['equivalent_mode'], 0)
         lookup = load_timing_lookup()
@@ -100,12 +103,31 @@ class ClockTests(unittest.TestCase):
                 self.assertEqual(view['clock_ns'], entry['confirmed_period_ns'])
                 self.assertAlmostEqual(timing.t_period * 1e9, view['clock_ns'])
                 self.assertAlmostEqual(timing.access_time * 1e9, entry['confirmed_deadline_ns'])
-                self.assertTrue(entry['cases'])
-                self.assertEqual(entry['passed'], len(entry['cases']))
-                self.assertEqual(entry['strict_passed'], sum(c['strict_passed'] for c in entry['cases']))
+                self.assertIn('measured_bounds_ns', entry)
+                check_cases(entry)
+                self.assertEqual(driver_signature(asdict(sizes)), entry['drivers_sha256'])
                 for case in entry['cases']:
                     self.assertTrue(case['passed'] and case['model_sha256'])
                     self.assertEqual(case['period_ns'], view['clock_ns'])
+
+    def test_row_511_first_read_waits_for_the_narrow_10t_decoder(self) -> None:
+        # The last 10T row settled after WL_EN on the narrow 512-row mux4 bank.
+        # A slower external clock cannot repair that in-cycle ordering.
+        for cell, rows, cols, count in [('10T', 512, 32, 12), ('6T', 512, 32, 4),
+                                         ('10T', 256, 32, 4), ('10T', 512, 64, 8)]:
+            config = load_config(rows, cols, 'TT')
+            config.global_config.sram_cell_type = f'SRAM_{cell}_CELL'
+            for mux in (2, 4, 8):
+                with self.subTest(cell=cell, rows=rows, cols=cols, mux=mux):
+                    drivers = resolve_driver_sizes(config, mux_ratio=mux)
+                    self.assertEqual(drivers.precharge_off_guard_stages, count)
+
+    def test_wide_precharge_guard_does_not_slow_the_other_cell(self) -> None:
+        config = load_config(32, 256, 'TT')
+        for cell, count in [('6T', 88), ('10T', 44)]:
+            config.global_config.sram_cell_type = f'SRAM_{cell}_CELL'
+            drivers = resolve_driver_sizes(config, mux_ratio=2)
+            self.assertEqual(drivers.precharge_off_guard_stages, count)
 
     def test_physical_floor_precedes_exact_shape_and_coverage(self) -> None:
         # The normal narrow array also misses the exact list. Raise the floor
@@ -136,7 +158,9 @@ class ClockTests(unittest.TestCase):
                     load_timing_lookup(path)
 
     def test_block_limits_and_diagnostic_cap(self) -> None:
-        for rows, cols in [(32, 16), (64, 32), (32, 64)]:
+        block = load_timing_lookup()['overlapped_recovery_fakeram']['envelope']
+        # A measured rectangle expands each axis only to its own block maximum.
+        for rows, cols in [(32, 16), (block['max_rows'] + 1, 32), (32, block['max_cols'] + 2)]:
             with self.subTest(rows=rows, cols=cols):
                 config = load_config(rows, cols, 'TT')
                 with self.assertRaisesRegex(ValueError, 'supported array envelope'):

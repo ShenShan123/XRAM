@@ -280,7 +280,12 @@
       "read_completion_stages": 12,
       "write_completion_stages": 30,
       "restore_stages": 16,
-      "enable_off_stages": 22
+      "enable_off_stages": 22,
+      "cell_overrides": {
+        "SRAM_6T_CELL": {
+          "precharge_off_stages": 88
+        }
+      }
     },
     {
       "max_rows": 64,
@@ -482,6 +487,7 @@
       "enable_off_stages": 2,
       "cell_overrides": {
         "SRAM_10T_CELL": {
+          "precharge_off_stages": 12,
           "read_completion_stages": 12,
           "write_completion_stages": 30,
           "wordline_off_stages": 22,

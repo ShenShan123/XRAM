@@ -145,6 +145,19 @@ def make_logic(layout: pya.Layout,component: Component,row_height: float=1500.,c
             wire('m4',min(access),yy,max(access),yy,140);pins[net]=(access[0],yy,'m4')
         else:pins[net]=(access[0],gy,'m3')
     b.via(2,out,gy);b.rect('m2',out-35,gy-70,out+35,gy+70);b.rect('m3',out-35,gy-70,out+35,gy+70)
+    # Parallel cuts reduce the 88-ohm via2 bottleneck on wide control bars.
+    # Join both drain rails at the output, leaving the control pin fixed.
+    if compact and len(ps) == 1 and (
+            (nf >= 256 and component.name.startswith('PINV_PRECHARGE_BUFFER_')) or
+            (nf >= 48 and component.name.startswith('PINV_SENSE_ENABLE_BUFFER_')) or
+            (nf >= 96 and component.name.startswith('PINV_SENSE_ISOLATION_BUFFER_'))):
+        cuts, pitch = 12, 160.
+        wire('m3',out,output_ys[0],out,output_ys[1])
+        for y in output_ys:
+            # Extend 35 nm beyond the last cut for opposite-side enclosure.
+            wire('m3',out-cuts*pitch-35.,y,out,y)
+            for i in range(1,cuts+1):
+                b.via(2,out-pitch*i,y)
     pins.update(Z=(out,gy,'m3'),VDD=bodies['VDD'],VSS=bodies['VSS'])
     for net,(x,y,l) in pins.items():b.label(l,net,x,y)
     if set(pins)!=set(component.ports):raise ValueError('Standard-cell pin mismatch')

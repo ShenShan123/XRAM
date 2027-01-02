@@ -90,7 +90,9 @@ def stimulus(source: Path, primary: str, rows: int, mux: int, loads: dict[str, f
             lines.append(f'Xs{k} vdd 0 en iso a{k} b{k} q{k} qb{k} {sense}')
             for prefix, key in zip(('a', 'b', 'q', 'qb'), ('SA_IN', 'SA_INB', 'SA_Q', 'SA_QB')):
                 load(prefix+k, key)
-    lines.extend(['.tran 2p 4n uic', '.meas tran end_v FIND V(rbl) AT=3.99n',
+    # Hold the bitline initial conditions during the DC operating point.
+    # Skipping it pulses the internal enable before WE ever rises.
+    lines.extend(['.tran 2p 4n', '.meas tran end_v FIND V(rbl) AT=3.99n',
                   '.print tran ' + ' '.join(f'V({n})' for n in nodes), '.end'])
     return '\n'.join(lines) + '\n'
 
@@ -120,10 +122,13 @@ def score(path: Path, mux: int, vdd: float) -> dict:
     checks['replica_idle'] = min(at('rbl', 1.75), at('rblb', 1.75)) >= .96
     checks['replica_active'] = at('rbl', 3.95) < .5 and at('rblb', 3.95) > .9
     margins = []
+    inhibited = []
     for bit in (0, 1):
         for side, expected in [('', bit), ('b', 1-bit)]:
             checks[f'write_{bit}{side}'] = abs(at(f'w{bit}_1{side}', 3.95)-expected) < .1
-            checks[f'inhibit_{bit}{side}'] = at(f'w{bit}_0{side}', 3.95) > .9
+            low = float(np.min(signals[f'V(W{bit}_0{side.upper()})'])) / vdd
+            inhibited.append(low)
+            checks[f'inhibit_{bit}{side}'] = low > .9
         for select in range(mux):
             k = f'{bit}_{select}'
             diff = (2*bit-1) * (at('a'+k, 1.08) - at('b'+k, 1.08))
@@ -132,7 +137,7 @@ def score(path: Path, mux: int, vdd: float) -> dict:
             checks['sense_'+k] = abs(at('q'+k, 3.95)-bit) < .1 and abs(at('qb'+k, 3.95)-(1-bit)) < .1
     failed = [k for k, ok in checks.items() if not ok]
     return dict(passed=not failed, checks=len(checks), failures=failed, min_mux_differential_v=min(margins),
-                replica_low_v=at('rbl', 3.95)*vdd)
+                min_inhibited_vdd=min(inhibited), replica_low_v=at('rbl', 3.95)*vdd)
 
 
 def run(layout: Path, verify: Path, out: Path, corners: list[str]) -> dict:

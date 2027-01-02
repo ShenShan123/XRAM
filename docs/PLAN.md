@@ -1,14 +1,22 @@
 # FreePDK45 timing and publication
 
-Qualify the [150 whole-word configurations](../checks/verify_models.py) individually. Defer physical write masks and the second process. Keep the frozen 50 ns runs as diagnostics. Preserve their evidence and finish in-flight calculations. A changed layout, circuit or clock requires a new qualification.
+The [release inventory](data/FREEPDK45_RELEASE.json) covers **11 of 150** whole-word configurations. All 233 extracted clock cases passed both waveform screens. The other configurations have no qualified clock in this release. Physical write masks and a second process are deferred.
 
-## Before the grid
+## Timing closure
 
-* Replay the three 6T 32×32 mux8 idle failures at finer resolution. Measure when recovery reaches 90% of VDD before selecting a clock.
-* Separate sense-enable coupling from incomplete precharge on the 10T mux8 path. Compare the grounded diagnostic with the coupled 32×64 extraction and recover the five 256×32 fast-corner traces.
-* Check the row 511 decode against wordline enable on 10T 512×32 mux4. Test any guard change on a new layout and extraction.
-* Audit the publication checks for missing or mixed evidence. Keep the [OpenSRAM comparison](OPENSRAM_REVIEW.md) as the original baseline.
+Use the cases and timing rule from the [extracted clock protocol](../tests/spice/v232_large_10t_cases.json) across both cells. Confirm one period and read deadline per shape and mux after applying 10% margin and rounding up to 50 ps. Check every active decoder window, far-end controls, data retention and recovery. The [clock records](data/FAKERAM_CLOCKS_V2_3_2.json) include the worst margins and independent strict scores.
+
+Keep the old 50 ns diagnostic queue paused and retain the in-flight run. The [OpenSRAM review](OPENSRAM_REVIEW.md) describes the earlier baseline. Next check the full 10T 512×32 decoder trace and the combined precharge and isolation changes on 6T 32×256. A shorter guard or extra cuts alone left strict waveform failures.
 
 ## Release
 
-Use the [extracted clock protocol](../tests/spice/v232_large_10t_cases.json) for each new clock. Check every active decoder window, data retention and far-end controls. Keep strict failures visible. Publish GDS, LEF, Verilog and characterized Liberty together only for passing configurations. Import all published GDS files together and compare each hierarchy with its verified layout. Keep measurements for pending cases separate.
+Use one Liberty corner and one Verilog view per macro. The output tables use extracted loaded reads. Input setup and hold constraints come from a standalone register model. Respect the load and slew limits in each library. This is a finite corner screen on nominal devices.
+
+PrimeTime checked isolated macros at the maximum characterized load with half-cycle input delays and zero external output delay. At the exact minimum period, falling-edge subtraction can round to a negative slack below 1 fs. The integration test allows 1 ps above the specified period. The extracted clock and Liberty limits are unchanged by this test.
+
+To rebuild the archive on a host with the recorded extractions and waveforms, run these commands in the project environment.
+
+```sh
+python -m checks.reference OUT --pdk-dir "$FREEPDK45" --level corners
+python -m checks.release OUT XRAM-FreePDK45.zip
+```

@@ -9,13 +9,28 @@ import klayout.db as db
 import numpy as np
 
 from checks.layout_study import pack, same_arrays
-from checks.peripherals import route_loads, score
+from checks.peripherals import route_loads, score, stimulus
 from checks.reference import bind, CLOCKS
 from checks.strict_evidence import capture
 from sram_compiler.views.verilog import write_verilog
 
 
 class PeripheralTests(unittest.TestCase):
+    def test_write_inhibit_starts_with_settled_driver_enables(self) -> None:
+        # UIC left EN_loc pulsing even with we and select tied low.
+        with TemporaryDirectory() as directory:
+            source = Path(directory)/'source.sp'
+            source.write_text('.subckt TEST VDD VSS\nXBANK VDD VSS BANK\n.ends TEST\n'
+                              '.subckt BANK VDD VSS\nXPRECHARGE_0 VDD PRE\n'
+                              'XWRITEDRIVER_SEL_0 VDD WRITE\nXCOLUMNMUX2_0 VDD MUX\n'
+                              'XSENSEAMP_0 VDD SENSE\nXsram_2x1_replica_column VDD VSS A B VSS RWL REP\n'
+                              '.ends BANK\n')
+            caps = dict.fromkeys('BL BLB RBL RBLB SA_IN SA_INB SA_Q SA_QB'.split(), 1e-14)
+            text = stimulus(source, 'TEST', 2, 2, caps, 'FF')
+            self.assertIn('.ic V(w1_0b)=1.1', text)
+            self.assertNotIn('uic', next(line.lower().split() for line in text.splitlines()
+                                         if line.lower().startswith('.tran ')))
+
     def test_loads_include_the_farthest_wire_and_require_both_polarities(self) -> None:
         with TemporaryDirectory() as folder:
             path = Path(folder)/'example.dspf'
@@ -45,6 +60,9 @@ class PeripheralTests(unittest.TestCase):
                            header='TIME '+' '.join(f'V({n})' for n in waves))
                 return score(path, 2, 1.)
             self.assertTrue(run()['passed'])
+            # A transient discharge can recover by the final sample.
+            waves['W1_0B'][1100] = 0
+            self.assertEqual(run()['failures'], ['inhibit_1b'])
             waves['W1_0B'] = t < 2
             waves['A1_1'] = t < .5
             self.assertCountEqual(run()['failures'], ['inhibit_1b', 'mux_1_1'])
@@ -81,11 +99,11 @@ class PeripheralTests(unittest.TestCase):
 
 
 class ReferenceTests(unittest.TestCase):
-    def test_published_strict_flags_survive_the_standard_pass(self) -> None:
+    def test_historical_strict_flags_survive_the_standard_pass(self) -> None:
         measurements = json.loads(CLOCKS.with_name('OPENSRAM_ADOPTION.json').read_text())
         refs = measurements['reference_macros']
         exceptions = measurements['sampled_strict_exceptions']
-        entries = json.loads(CLOCKS.read_text())['entries']
+        entries = json.loads(CLOCKS.with_name('FAKERAM_CLOCKS_V2_3_2_BASELINE.json').read_text())['entries']
         self.assertEqual(len(entries), len(refs))
         for entry in entries:
             tag = f"{entry['cell']}_{entry['shape']}_m{entry['mux_ratio']}"

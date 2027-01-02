@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from hashlib import sha256
 import json
 import math
 from pathlib import Path
@@ -75,9 +76,30 @@ class ViewTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'missing GDS label'):
                 abstract.pin_shape(dict(pin, port='clk'), False)
 
+    def test_published_package_inventory_matches_the_confirmations(self) -> None:
+        report = json.loads((ROOT / 'docs/data/FREEPDK45_RELEASE.json').read_text())
+        receipts = ROOT / 'docs/data/FAKERAM_CLOCKS_V2_3_2.json'
+        self.assertEqual(report['clock_receipts_sha256'], sha256(receipts.read_bytes()).hexdigest())
+        self.assertEqual(report['qualified'], len(ENTRIES))
+        self.assertEqual(report['clock_cases'], sum(e['passed'] for e in ENTRIES))
+        self.assertEqual(report['strict_passed'], sum(e['strict_passed'] for e in ENTRIES))
+        self.assertEqual(report['checks'], sum(c['checks'] for e in ENTRIES for c in e['cases']))
+        self.assertCountEqual(report['macros'], load_model()['cells'])
+        self.assertRegex(report['archive_sha256'], r'^[a-f0-9]{64}$')
+        checker = sha256((ROOT / 'checks/peripherals.py').read_bytes()).hexdigest()
+        for name, record in report['macros'].items():
+            with self.subTest(macro=name):
+                self.assertEqual(record['peripheral_checker_sha256'], checker)
+                self.assertGreater(record['min_inhibited_vdd'], .9)
+                files = {record['macro'] + s for s in ('.v', '.bb.v', '.gds', '.lef')}
+                files.update(f"{record['macro']}_{pvt}.lib" for pvt in record['libraries'])
+                self.assertEqual(files, set(record['file_sha256']))
+                for digest in record['file_sha256'].values():
+                    self.assertRegex(digest, r'^[a-f0-9]{64}$')
+
     def test_exact_liberty_models_cover_published_hardware(self) -> None:
         model = load_model()
-        rebuilt = json.loads((ROOT / 'docs/data/SRAM_VERIFICATION_V2_3_2.json').read_text())['macros']
+        rebuilt = json.loads((ROOT / 'docs/data/FREEPDK45_RELEASE.json').read_text())['macros']
         names = set()
         for e in ENTRIES:
             cell, mux = e['cell'], e['mux_ratio']
@@ -90,6 +112,7 @@ class ViewTests(unittest.TestCase):
             self.assertEqual(evidence['rebuilt_geometry_sha256'], anchor['anchor']['geometry_sha256'])
             self.assertEqual((evidence['drc_violations'], evidence['lvs'], evidence['xrc']),
                              (0, 'CORRECT', 'extracted'))
+            self.assertEqual(set(evidence['libraries']), {'ss_0p90v_125c', 'tt_1p00v_25c', 'ff_1p10v_m40c'})
             self.assertEqual(set(evidence['libraries']), set(anchor['pvts']))
             for key in ('layout_sha256', 'dspf_sha256'):
                 self.assertEqual(anchor['anchor'][key], e['macro'][key])
@@ -97,7 +120,13 @@ class ViewTests(unittest.TestCase):
             self.assertIn(model['reference_pvt'], anchor['pvts'])
             for pvt, run in anchor['measurements'].items():
                 with self.subTest(name=name, pvt=pvt):
-                    self.assertGreater(evidence['libraries'][pvt]['delay_headroom_ps'], 0)
+                    lib = evidence['libraries'][pvt]
+                    self.assertGreater(lib['delay_headroom_ps'], 0)
+                    self.assertEqual(lib['transitions'], 4 * c // mux)
+                    self.assertGreaterEqual(lib['min_period_ns'], e['confirmed_period_ns'])
+                    for side in ('data', 'read'):
+                        for direction in ('min', 'max'):
+                            self.assertGreater(lib['sta'][f'{side}_{direction}_slack_ns'], 0)
                     self.assertGreater(run['checks'], 0)
                     self.assertGreaterEqual(run['min_read_completion_margin_ps'], 0)
                     ref = class_reference(cell, r, c, mux=mux)
@@ -128,7 +157,7 @@ class ViewTests(unittest.TestCase):
                     self.assertEqual(text.count('timing_type : setup_rising'), 4)
                     self.assertEqual(text.count('timing_type : hold_rising'), 4)
         with self.assertRaisesRegex(ValueError, 'characterization'):
-            anchor_for(model, '6T', 32, 64, 4)
+            anchor_for(model, '6T', 32, 48, 4)
 
     def test_stale_extraction_or_incomplete_bus_cannot_publish_files(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

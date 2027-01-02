@@ -940,7 +940,13 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
             P.stack(net, tx, ybar, 4, 5); P.wire(net, 'm5', [(tx, ybar), (tx, ry)]); P.stack(net, tx, ry, 5, 7)
         else:
             P.stack(net, tx, ybar, 4, 7)
-        P.wire('RETURN_' + port, 'm7', [(x, ry), (tx, ry)])
+        path = [(x, ry), (tx, ry)]
+        if port == 'sen_far' and bm['cell_type'] == '10T' and ratio == 8 and not halves:
+            # A long parallel M7 run lets the isolation edge pulse the idle
+            # sense line. Keep both taps fixed and move only the data span.
+            y = ry - 2 * RETURN_SPACE
+            path[1:1] = [(rdx, ry), (rdx, y), (tx - 2000., y), (tx - 2000., ry)]
+        P.wire('RETURN_' + port, 'm7', path)
         endpoint('RETURN_' + port, (x, ry, 'm7'), net); endpoint('RETURN_' + port, (xend - 100, ybar, 'm4'), net)
         links.append(dict(controller_port=port, bank_net=net, route='M4 bar end + M7', y_nm=ry))
     # 6b. T3 left returns (planned before routing, `left_returns`).
@@ -1196,6 +1202,9 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
 # The other characterized shapes retain their existing frame selection.
 _10T_AREA_FRAMES = {
     (64, 64, '4d898ed926de436dde9f96f827f0e185d7e177547419b5fdef531092fcd23a37'): (3500., 0., 7000.),
+    # Give we_in a shorter route to the M10 stack. Its lower metal exceeded
+    # the 300:1 antenna limit in the minimum 64x256 mux4 frame.
+    (64, 256, '8ea2afd58acca250a59885a9807711f6287d36e2183b311c342fbf1e2641551a'): (500., 0., 500.),
     (256, 256, '9b94196439c710a22fb52bf9457d4743c51591e77cc726b98324b2e7cbb34506'): (0., 4500., 8000.),
 }
 

@@ -86,14 +86,13 @@ def check_cases(entry: dict) -> None:
                    or c['failures'] or [c['corner'], c['vdd'], c['celsius']] != PLAN['corners'][c['case'].split('_')[0]]
                    for c in records)):
         raise ValueError('Incomplete or mixed-clock evidence')
-    if 'measured_bounds_ns' in entry or any('deadline_ns' in c for c in records):
-        limits = bounds(records)
-        if (tuple(entry.get('measured_bounds_ns', ())) != limits or period < limits[0] or deadline < limits[1]
-                or any(c['deadline_ns'] != deadline or c['decoder_windows'] <= 0
-                       or c['strict_passed'] != (c['strict_failures'] == 0)
-                       or not 0 < c['decoder_setup_ps'] < period * 1000
-                       or not 0 <= c['pre_after_admission_ps'] < period * 1000 for c in records)):
-            raise ValueError('Clock lacks measured setup or recovery margin')
+    limits = bounds(records)
+    if (tuple(entry.get('measured_bounds_ns', ())) != limits or period < limits[0] or deadline < limits[1]
+            or any(c['deadline_ns'] != deadline or c['decoder_windows'] <= 0
+                   or c['strict_passed'] != (c['strict_failures'] == 0)
+                   or not 0 < c['decoder_setup_ps'] < period * 1000
+                   or not 0 <= c['pre_after_admission_ps'] < period * 1000 for c in records)):
+        raise ValueError('Clock lacks measured setup or recovery margin')
 
 
 def check_includes(deck: Path) -> None:

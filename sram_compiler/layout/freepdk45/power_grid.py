@@ -824,7 +824,7 @@ CONTROL_STRAP = dict(nets=('PRE',), min_cols=256, width=800., margin=400., min_f
 
 
 def control_bar_straps(g: Grid, bm: dict) -> list[dict]:
-    """Strap each half's PRE bar with M6 stitched down to it in every slot.
+    """Reinforce PRE and long unsplit 6T isolation bars on M6.
 
     A half's control bar is one 140 nm M4 line through its slots (288 um and
     about 1 kohm at 256 columns per half). With the wordline on, every
@@ -847,7 +847,11 @@ def control_bar_straps(g: Grid, bm: dict) -> list[dict]:
     width, half = CONTROL_STRAP['width'], CONTROL_STRAP['width'] / 2
     nm = g.b.ly.dbu * 1000
     out = []
-    for net in CONTROL_STRAP['nets']:
+    nets = CONTROL_STRAP['nets']
+    if bm['cell_type'] == '6T' and not bm['column_split']:
+        # The full-length isolation bar picked up the bitline restore edge.
+        nets += ('sa_iso',)
+    for net in nets:
         for y in bm['control_bars_nm'][net]:
             for side, origin, ncols in _spans(bm):
                 span = origin + ncols * pitch

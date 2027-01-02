@@ -2,6 +2,8 @@
 
 Keep the XRAM circuit, self-timed control and extracted clock qualification. Adopt the physical checks and peripheral experiments first. This review compares XRAM `2813e35` with [OpenSRAM a79f5d3](https://github.com/ted-team/OpenSRAM/tree/a79f5d3f0a5b526f1729d511221fd835ad631c43).
 
+See the [current plan](PLAN.md) for timing closure and release scope. The measurements below predate the new control routing and clock checks.
+
 ## What transfers
 
 | Priority | Work | Evidence needed |
@@ -56,8 +58,8 @@ python -m checks.layout_study CANDIDATE --baseline ORIGINAL
 python -m checks.verify_models --diagnostics
 ```
 
-The physical stage rechecks saved reports, reads GDS, regenerates views and simulates the behavioral model. Quick adds TT. Corners adds SS and FF. The peripheral bench uses the generated subcircuits with lumped DSPF capacitances. It cannot qualify a clock. Reference ZIPs include the original clock evidence and the selected stage's results.
+Peripheral results use lumped DSPF capacitance. They cannot qualify a clock.
 
-For an active grid, replace `CASE_DIR` with `--watch CAMPAIGN` to collect new strict exceptions while scratch files exist. The observer exits when the scheduler releases its lock. It preserves sampled controls and receiver inputs, with separate records by case, mode and deck. Original scores remain authoritative.
+For an active grid, replace `CASE_DIR` with `--watch CAMPAIGN` to collect new strict exceptions while scratch files exist. Sampled traces explain strict failures. Use the original scores for pass counts.
 
 `write_verilog(..., write_size=8)` on a wider word produces an eight-bit-lane prototype suffixed `_wm8`. A high `wmask_in[0]` selects the least significant lane. Physical writes, layout pins and characterized timing still use the whole word.

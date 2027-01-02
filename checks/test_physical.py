@@ -5,6 +5,8 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from sram_compiler.layout.freepdk45 import compact_core as cell
+from sram_compiler.layout.freepdk45.components import Component, Mos
+from sram_compiler.layout.freepdk45.control_cells import make_logic
 from sram_compiler.layout.freepdk45.lib import Builder, new_layout, pya, u
 from sram_compiler.layout.freepdk45.rail_check import check_array
 from sram_compiler.layout.freepdk45.technology import check_metal_rules
@@ -51,6 +53,27 @@ NUMBERS OF OBJECTS AFTER TRANSFORMATION
                               ('9 6', '8 6'), ('4 4', '4 3'), ('CORRECT', 'INCORRECT')]:
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 check_lvs(report.replace(original, bad), meta)
+
+    def test_wide_control_outputs_tap_both_drains_without_moving_the_pin(self) -> None:
+        # The 32x256 drivers previously funneled both rails through one 88-ohm cut.
+        for name, p, n in [('PRECHARGE', 156420, 52110), ('SENSE_ISOLATION', 46440, 30960),
+                           ('SENSE_ENABLE', 28650, 9550)]:
+            with self.subTest(driver=name):
+                gate = Component(f'PINV_{name}_BUFFER_3', ('VDD', 'VSS', 'A', 'Z'), (
+                    Mos('Mp', ('Z', 'A', 'VDD', 'VDD'), 'PMOS_VTG', p*1e-9, 50e-9),
+                    Mos('Mn', ('Z', 'A', 'VSS', 'VSS'), 'NMOS_VTG', n*1e-9, 50e-9)))
+                view = make_logic(new_layout(), gate, compact=True)
+                b = view.builder
+                x, y, metal = view.pins['Z']
+                self.assertEqual((x, metal), (view.width_nm - 35, 'm3'))
+                conductor = pya.Region(b.cell.shapes(b.li(metal))).merged()
+                z = conductor.interacting(pya.Region(pya.Box(u(x-5), u(y-5), u(x+5), u(y+5))))
+                cuts = pya.Region(b.cell.shapes(b.li('v2'))).interacting(z)
+                self.assertTrue((cuts - pya.Region(b.cell.shapes(b.li('m2')))).is_empty())
+                ys = [cut.bbox().center().y for cut in cuts.each()]
+                self.assertEqual(sum(v < u(y) for v in ys), 12)
+                self.assertEqual(sum(v > u(y) for v in ys), 12)
+                self.assertEqual(ys.count(u(y)), 1)
 
     def test_hidden_gap_in_one_of_two_supply_rails(self) -> None:
         ly = new_layout()

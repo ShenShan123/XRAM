@@ -1,0 +1,795 @@
+{
+ "scope": "Whole-word FreePDK45. One measured clock and three Liberty corners per published macro. The standalone register model supplies estimated input constraints.",
+ "sta": {
+  "tool": "PrimeTime W-2024.09-SP3",
+  "scope": "Isolated synchronous macro ports with half-cycle input delays and zero external output delays. Maximum characterized load. No external wiring.",
+  "transition_ns": [
+   0.02,
+   0.1,
+   0.4
+  ],
+  "clock_allowance_ps": 1,
+  "exact_clock_check": "Minimum-period roundoff at zero slack recorded separately. All input and output paths have positive slack at both periods.",
+  "checks_per_pvt_per_transition": 641
+ },
+ "qualified": 11,
+ "configurations": 150,
+ "clock_cases": 233,
+ "strict_passed": 233,
+ "checks": 5279250,
+ "clock_receipts_sha256": "15d65f4232fa28d6b559dda85442bec8b1174273a53f5198bcd923237028ec5e",
+ "archive_sha256": "edd9b8dad416d984a6fb0ca492fa57374a53311cb0234bafc0ddd1f15c692836",
+ "hardware_verilog": "Icarus and VCS tested every address. Design Compiler compiled each library and PrimeTime checked pin counts and timing arcs.",
+ "macros": {
+  "6T_32x32_m2": {
+   "macro": "openyield_sram6t_64x16",
+   "rebuilt_geometry_sha256": "fc7d0e2ab8bcbf21e6a55dd1e809a8ed6e24359ebca836193110e9a6938d6994",
+   "drc_violations": 0,
+   "lvs": "CORRECT",
+   "xrc": "extracted",
+   "libraries": {
+    "ff_1p10v_m40c": {
+     "transitions": 64,
+     "delay_headroom_ps": 106.20079674742966,
+     "min_period_ns": 6.95,
+     "signal_pins": 41,
+     "timing_arcs": 65,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 3.496466,
+      "data_min_slack_ns": 3.368842,
+      "read_max_slack_ns": 5.692626,
+      "read_min_slack_ns": 1.169953
+     },
+     "exact_clock_roundoff_ns": -4.77e-07
+    },
+    "ss_0p90v_125c": {
+     "transitions": 64,
+     "delay_headroom_ps": 365.25350035367455,
+     "min_period_ns": 6.95,
+     "signal_pins": 41,
+     "timing_arcs": 65,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 3.524517,
+      "data_min_slack_ns": 3.287216,
+      "read_max_slack_ns": 2.693098,
+      "read_min_slack_ns": 4.023081
+     },
+     "exact_clock_roundoff_ns": -4.77e-07
+    },
+    "tt_1p00v_25c": {
+     "transitions": 64,
+     "delay_headroom_ps": 168.19969197863105,
+     "min_period_ns": 6.95,
+     "signal_pins": 41,
+     "timing_arcs": 65,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 3.506142,
+      "data_min_slack_ns": 3.357539,
+      "read_max_slack_ns": 4.984193,
+      "read_min_slack_ns": 1.852982
+     },
+     "exact_clock_roundoff_ns": -4.77e-07
+    }
+   },
+   "file_sha256": {
+    "openyield_sram6t_64x16.bb.v": "043becc8726968a27c53b52fe7bfb6a9358200dad9e7ace117d199abf592f1f4",
+    "openyield_sram6t_64x16.gds": "89a9354b5076f8c302aba31e2f50b8475f4dd8da3166f86ea83d5e03ae96ecca",
+    "openyield_sram6t_64x16.lef": "f2a8dcb376495d1fedb1bd874d1adbddb2fb6a22367d922c48bc8d444a935284",
+    "openyield_sram6t_64x16.v": "62481fd55c173e5ef3cce9297ac6b956e529859deea21f78bc44d8e90630ecb5",
+    "openyield_sram6t_64x16_ff_1p10v_m40c.lib": "29178bbe134c39bddac8ded8ac633b233ffcce79fa50980d102b0d74b6187d73",
+    "openyield_sram6t_64x16_ss_0p90v_125c.lib": "0d7b093e1c165cd74d99b7e46fcc133b572c10649b704b112e1e63061b54c7e7",
+    "openyield_sram6t_64x16_tt_1p00v_25c.lib": "4c2ad58fb94029cd1cbdbd3e1af40d920b036d5d3672c9babb74d555ceee0625"
+   },
+   "lef_pin_rectangles": 78,
+   "signal_pins": 41,
+   "timing_arcs": 65,
+   "peripheral_checks": 81,
+   "min_inhibited_vdd": 0.9898757985222222,
+   "peripheral_checker_sha256": "f29e4a73fd7c1913c529550bae45fc8afc7215a4b9b7e280deb24300f2e480c2",
+   "verilog_addresses": 64
+  },
+  "6T_32x32_m4": {
+   "macro": "openyield_sram6t_128x8m4",
+   "rebuilt_geometry_sha256": "08c4b13d815ba457e4dc5306cd2c7ce095f1dbda69c877485adc2ae19e93f7b8",
+   "drc_violations": 0,
+   "lvs": "CORRECT",
+   "xrc": "extracted",
+   "libraries": {
+    "ff_1p10v_m40c": {
+     "transitions": 32,
+     "delay_headroom_ps": 102.63675909582926,
+     "min_period_ns": 6.7,
+     "signal_pins": 26,
+     "timing_arcs": 43,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 3.371865,
+      "data_min_slack_ns": 3.241195,
+      "read_max_slack_ns": 5.479193,
+      "read_min_slack_ns": 1.130756
+     },
+     "exact_clock_roundoff_ns": -4.77e-07
+    },
+    "ss_0p90v_125c": {
+     "transitions": 32,
+     "delay_headroom_ps": 355.40845629745866,
+     "min_period_ns": 6.7,
+     "signal_pins": 26,
+     "timing_arcs": 43,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 3.404342,
+      "data_min_slack_ns": 3.154456,
+      "read_max_slack_ns": 2.522695,
+      "read_min_slack_ns": 3.914623
+     },
+     "exact_clock_roundoff_ns": -4.77e-07
+    },
+    "tt_1p00v_25c": {
+     "transitions": 32,
+     "delay_headroom_ps": 163.0566683646275,
+     "min_period_ns": 6.7,
+     "signal_pins": 26,
+     "timing_arcs": 43,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 3.383139,
+      "data_min_slack_ns": 3.228527,
+      "read_max_slack_ns": 4.781852,
+      "read_min_slack_ns": 1.796288
+     },
+     "exact_clock_roundoff_ns": -4.77e-07
+    }
+   },
+   "file_sha256": {
+    "openyield_sram6t_128x8m4.bb.v": "8d0d0d33912e91504dc137b5136e1106c94c881b26ccbb47cb376903a9d039fd",
+    "openyield_sram6t_128x8m4.gds": "8e2bbbc17fa87d3415a7389490a759f030a461fa623866f6b90a7962536f06fc",
+    "openyield_sram6t_128x8m4.lef": "eb2b057d581096f85370ea7ba58c4ab999e81136bc9ee2b93d312d58b719fe1a",
+    "openyield_sram6t_128x8m4.v": "9b83a8fd937745924e9b0722bea18f0ed4fbb048f06624b8b4f068496b5226b4",
+    "openyield_sram6t_128x8m4_ff_1p10v_m40c.lib": "39c5a5d7a517fa00dd16b6d4e55d973de189332f31363be3bb1ff686262c2878",
+    "openyield_sram6t_128x8m4_ss_0p90v_125c.lib": "ea67b785193560ccd86f148d6e80e62aed7cf32e5ba562f61505bd9173177826",
+    "openyield_sram6t_128x8m4_tt_1p00v_25c.lib": "6aba524572c3032e68834cfe8351205d603d03c98eb2b92ec4458e2dfc396a27"
+   },
+   "lef_pin_rectangles": 64,
+   "signal_pins": 26,
+   "timing_arcs": 43,
+   "peripheral_checks": 105,
+   "min_inhibited_vdd": 0.9898735599666666,
+   "peripheral_checker_sha256": "f29e4a73fd7c1913c529550bae45fc8afc7215a4b9b7e280deb24300f2e480c2",
+   "verilog_addresses": 128
+  },
+  "6T_32x32_m8": {
+   "macro": "openyield_sram6t_256x4m8",
+   "rebuilt_geometry_sha256": "5d8ec4ff7808cd9b8e4e30d97db9ea87614ba91381275641a8ed034f4a155e6a",
+   "drc_violations": 0,
+   "lvs": "CORRECT",
+   "xrc": "extracted",
+   "libraries": {
+    "ff_1p10v_m40c": {
+     "transitions": 16,
+     "delay_headroom_ps": 107.03567102304245,
+     "min_period_ns": 7.15,
+     "signal_pins": 19,
+     "timing_arcs": 33,
+     "sta": {
+      "max_load_pf": 0.001,
+      "data_max_slack_ns": 3.595668,
+      "data_min_slack_ns": 3.468473,
+      "read_max_slack_ns": 5.881359,
+      "read_min_slack_ns": 1.178142
+     },
+     "exact_clock_roundoff_ns": 0.0
+    },
+    "ss_0p90v_125c": {
+     "transitions": 16,
+     "delay_headroom_ps": 375.55914568327387,
+     "min_period_ns": 7.15,
+     "signal_pins": 19,
+     "timing_arcs": 33,
+     "sta": {
+      "max_load_pf": 0.001,
+      "data_max_slack_ns": 3.623335,
+      "data_min_slack_ns": 3.387529,
+      "read_max_slack_ns": 2.751025,
+      "read_min_slack_ns": 4.13246
+     },
+     "exact_clock_roundoff_ns": 0.0
+    },
+    "tt_1p00v_25c": {
+     "transitions": 16,
+     "delay_headroom_ps": 171.10323940986083,
+     "min_period_ns": 7.15,
+     "signal_pins": 19,
+     "timing_arcs": 33,
+     "sta": {
+      "max_load_pf": 0.001,
+      "data_max_slack_ns": 3.606919,
+      "data_min_slack_ns": 3.456207,
+      "read_max_slack_ns": 5.137189,
+      "read_min_slack_ns": 1.882796
+     },
+     "exact_clock_roundoff_ns": 0.0
+    }
+   },
+   "file_sha256": {
+    "openyield_sram6t_256x4m8.bb.v": "106199020e9ee9fb34b54b4732f42a40f4c5a05aa41c6cb010b3a954e37d7f53",
+    "openyield_sram6t_256x4m8.gds": "e10bce36672b83ba93baf723aa83163797f5a85da990af178dad13765317d5cd",
+    "openyield_sram6t_256x4m8.lef": "ce569ee6830b3016759937688192b99a682a84d9f907f755920af1022f98f672",
+    "openyield_sram6t_256x4m8.v": "94642ff62b7b43306c414c2e4585e008afb63f551dca615875e3f3a233b05219",
+    "openyield_sram6t_256x4m8_ff_1p10v_m40c.lib": "440455cc8519a3dbe753be9d3f162bcc9eb994443bdfacec35e2c6a90715d06b",
+    "openyield_sram6t_256x4m8_ss_0p90v_125c.lib": "765d121d70a5f151c90fa41a5cb228b9c0fd7eacdeaf24ae4d17530823d19d3f",
+    "openyield_sram6t_256x4m8_tt_1p00v_25c.lib": "e02485c7acaa503d1416a83f39737ef1928e404e69acb3123c0a3e96ec8edf03"
+   },
+   "lef_pin_rectangles": 55,
+   "signal_pins": 19,
+   "timing_arcs": 33,
+   "peripheral_checks": 153,
+   "min_inhibited_vdd": 0.9900433998666667,
+   "peripheral_checker_sha256": "f29e4a73fd7c1913c529550bae45fc8afc7215a4b9b7e280deb24300f2e480c2",
+   "verilog_addresses": 256
+  },
+  "10T_32x32_m2": {
+   "macro": "openyield_sram10t_64x16",
+   "rebuilt_geometry_sha256": "9db17e8539e44233f74254246307e88c587c2cbc2039a7b85bea24ee20756519",
+   "drc_violations": 0,
+   "lvs": "CORRECT",
+   "xrc": "extracted",
+   "libraries": {
+    "ff_1p10v_m40c": {
+     "transitions": 64,
+     "delay_headroom_ps": 115.99920467983438,
+     "min_period_ns": 7.1,
+     "signal_pins": 41,
+     "timing_arcs": 65,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 3.57061,
+      "data_min_slack_ns": 3.442759,
+      "read_max_slack_ns": 5.740677,
+      "read_min_slack_ns": 1.267169
+     },
+     "exact_clock_roundoff_ns": -4.77e-07
+    },
+    "ss_0p90v_125c": {
+     "transitions": 64,
+     "delay_headroom_ps": 395.8544716311554,
+     "min_period_ns": 7.1,
+     "signal_pins": 41,
+     "timing_arcs": 65,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 3.599986,
+      "data_min_slack_ns": 3.361108,
+      "read_max_slack_ns": 2.542028,
+      "read_min_slack_ns": 4.291317
+     },
+     "exact_clock_roundoff_ns": -4.77e-07
+    },
+    "tt_1p00v_25c": {
+     "transitions": 64,
+     "delay_headroom_ps": 184.84637798029357,
+     "min_period_ns": 7.1,
+     "signal_pins": 41,
+     "timing_arcs": 65,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 3.581478,
+      "data_min_slack_ns": 3.433989,
+      "read_max_slack_ns": 4.987331,
+      "read_min_slack_ns": 1.995829
+     },
+     "exact_clock_roundoff_ns": -4.77e-07
+    }
+   },
+   "file_sha256": {
+    "openyield_sram10t_64x16.bb.v": "36114101b08ef306dba7a1b5a3e9e4b02122dcbd254e631ba3f35577a86d7b36",
+    "openyield_sram10t_64x16.gds": "af1f149dd982598ada0d519db173a51d618dee763bb2150392fc6f56337e2d0b",
+    "openyield_sram10t_64x16.lef": "27f684c5a42506f4f6ebdf013aa7e048dfb6fc781dcaa6670e077d11caa9ae29",
+    "openyield_sram10t_64x16.v": "33fc121016a5fb85e8bd7c7d2b3944970e2fa3c370cefb5cb730552cdd676c65",
+    "openyield_sram10t_64x16_ff_1p10v_m40c.lib": "d3f987a4b062ac6850490f595e0776429b4bde0899bcccb63b711ba193226505",
+    "openyield_sram10t_64x16_ss_0p90v_125c.lib": "ba221ed0bf5ec8b283e857bd2eec6940c27d1b222f54c80e5d373fe270fc4dc8",
+    "openyield_sram10t_64x16_tt_1p00v_25c.lib": "af6e4348fe2d5cdb6227368323a43ad59e34d07a61ffdf4ee6c6093a217e6022"
+   },
+   "lef_pin_rectangles": 97,
+   "signal_pins": 41,
+   "timing_arcs": 65,
+   "peripheral_checks": 81,
+   "min_inhibited_vdd": 0.9906874256555556,
+   "peripheral_checker_sha256": "f29e4a73fd7c1913c529550bae45fc8afc7215a4b9b7e280deb24300f2e480c2",
+   "verilog_addresses": 64
+  },
+  "10T_32x32_m4": {
+   "macro": "openyield_sram10t_128x8m4",
+   "rebuilt_geometry_sha256": "c71714052d35b1f65bfa0b5d7de076a2c4c90523e34d084e22bbe906d050a2b1",
+   "drc_violations": 0,
+   "lvs": "CORRECT",
+   "xrc": "extracted",
+   "libraries": {
+    "ff_1p10v_m40c": {
+     "transitions": 32,
+     "delay_headroom_ps": 116.21810865742854,
+     "min_period_ns": 7.25,
+     "signal_pins": 26,
+     "timing_arcs": 43,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 3.645633,
+      "data_min_slack_ns": 3.518921,
+      "read_max_slack_ns": 5.878558,
+      "read_min_slack_ns": 1.280935
+     },
+     "exact_clock_roundoff_ns": 0.0
+    },
+    "ss_0p90v_125c": {
+     "transitions": 32,
+     "delay_headroom_ps": 395.9874499205269,
+     "min_period_ns": 7.25,
+     "signal_pins": 26,
+     "timing_arcs": 43,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 3.672993,
+      "data_min_slack_ns": 3.438121,
+      "read_max_slack_ns": 2.61135,
+      "read_min_slack_ns": 4.361731
+     },
+     "exact_clock_roundoff_ns": 0.0
+    },
+    "tt_1p00v_25c": {
+     "transitions": 32,
+     "delay_headroom_ps": 183.37653809590915,
+     "min_period_ns": 7.25,
+     "signal_pins": 26,
+     "timing_arcs": 43,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 3.655834,
+      "data_min_slack_ns": 3.507001,
+      "read_max_slack_ns": 5.095377,
+      "read_min_slack_ns": 2.020339
+     },
+     "exact_clock_roundoff_ns": 0.0
+    }
+   },
+   "file_sha256": {
+    "openyield_sram10t_128x8m4.bb.v": "e8c25372136a01a2875130f395478d04c4fd64dbe35daeee51ef5dea9041a8a5",
+    "openyield_sram10t_128x8m4.gds": "ffd5d2cd1e4141cddc806ba43f86b2e16c4b90d505e62c15025c7c9d6f85a73a",
+    "openyield_sram10t_128x8m4.lef": "def4a4585343a1b70c6204f1eaac0cdcb15892d2ff031e13735a07eaa7ef22f2",
+    "openyield_sram10t_128x8m4.v": "054e581d11b014044bd4339c0a7fcce2cb5da7033b6041dd85845a79eac96269",
+    "openyield_sram10t_128x8m4_ff_1p10v_m40c.lib": "93dfc2d074592e3c5d0fab1c5d31f7f8ae7a744945a73fe5384790f777a3760a",
+    "openyield_sram10t_128x8m4_ss_0p90v_125c.lib": "c2739af1e569ff955fd44528abf8c201a6090b60d6a329c981293ebf680326f0",
+    "openyield_sram10t_128x8m4_tt_1p00v_25c.lib": "7eb4682296b57eb88e109f4a30ae67c3848402dac198f05d31e5293626cf6690"
+   },
+   "lef_pin_rectangles": 85,
+   "signal_pins": 26,
+   "timing_arcs": 43,
+   "peripheral_checks": 105,
+   "min_inhibited_vdd": 0.9908322529444444,
+   "peripheral_checker_sha256": "f29e4a73fd7c1913c529550bae45fc8afc7215a4b9b7e280deb24300f2e480c2",
+   "verilog_addresses": 128
+  },
+  "10T_32x32_m8": {
+   "macro": "openyield_sram10t_256x4m8",
+   "rebuilt_geometry_sha256": "674b5cee5928c76a8150823fd83e74bd2dce593922c0a6a1137f032d56b86b14",
+   "drc_violations": 0,
+   "lvs": "CORRECT",
+   "xrc": "extracted",
+   "libraries": {
+    "ff_1p10v_m40c": {
+     "transitions": 16,
+     "delay_headroom_ps": 117.44168637292196,
+     "min_period_ns": 7.5,
+     "signal_pins": 19,
+     "timing_arcs": 33,
+     "sta": {
+      "max_load_pf": 0.001,
+      "data_max_slack_ns": 3.779011,
+      "data_min_slack_ns": 3.627945,
+      "read_max_slack_ns": 6.105374,
+      "read_min_slack_ns": 1.292267
+     },
+     "exact_clock_roundoff_ns": 0.0
+    },
+    "ss_0p90v_125c": {
+     "transitions": 16,
+     "delay_headroom_ps": 404.93036025122285,
+     "min_period_ns": 7.5,
+     "signal_pins": 19,
+     "timing_arcs": 33,
+     "sta": {
+      "max_load_pf": 0.001,
+      "data_max_slack_ns": 3.826838,
+      "data_min_slack_ns": 3.520458,
+      "read_max_slack_ns": 2.776256,
+      "read_min_slack_ns": 4.417457
+     },
+     "exact_clock_roundoff_ns": 0.0
+    },
+    "tt_1p00v_25c": {
+     "transitions": 16,
+     "delay_headroom_ps": 185.0934573673224,
+     "min_period_ns": 7.5,
+     "signal_pins": 19,
+     "timing_arcs": 33,
+     "sta": {
+      "max_load_pf": 0.001,
+      "data_max_slack_ns": 3.791258,
+      "data_min_slack_ns": 3.609672,
+      "read_max_slack_ns": 5.307295,
+      "read_min_slack_ns": 2.036768
+     },
+     "exact_clock_roundoff_ns": 0.0
+    }
+   },
+   "file_sha256": {
+    "openyield_sram10t_256x4m8.bb.v": "e70fa746459ca6196953006ec2cb00de2953820ac2d7b795a68dd6af556e1383",
+    "openyield_sram10t_256x4m8.gds": "5876c48b0ab6530c9afd469370b0323043c20750f3dbef9b3dca4ffae5e88a62",
+    "openyield_sram10t_256x4m8.lef": "99e434d0a4aef7c496165f158ee14be4ed8786448b58aa27569b6cc4b395c323",
+    "openyield_sram10t_256x4m8.v": "b479659272f65aa0c9b1cfca7926f65471e1c3a4499babbbd9d74028b2f2930d",
+    "openyield_sram10t_256x4m8_ff_1p10v_m40c.lib": "c4ca41c2fe794ebd150562da50ad74e1d79d85d43a9ca344f3c70762385e7d17",
+    "openyield_sram10t_256x4m8_ss_0p90v_125c.lib": "c78a57b5dcba70eef93ecf5090c2c2cfc8342f732bf249c5561b18ecbd5ba872",
+    "openyield_sram10t_256x4m8_tt_1p00v_25c.lib": "1bca7f6dd48852dbce2597d20098eb28c1353cb2fe0bef4c4a4cdb16442a2076"
+   },
+   "lef_pin_rectangles": 82,
+   "signal_pins": 19,
+   "timing_arcs": 33,
+   "peripheral_checks": 153,
+   "min_inhibited_vdd": 0.9909783547333333,
+   "peripheral_checker_sha256": "f29e4a73fd7c1913c529550bae45fc8afc7215a4b9b7e280deb24300f2e480c2",
+   "verilog_addresses": 256
+  },
+  "6T_32x64_m8": {
+   "macro": "openyield_sram6t_256x8m8",
+   "rebuilt_geometry_sha256": "cb882103de7025b3c9dbe2dadc28121d69fd2a1f5fc3c975e04c9572ddc726ac",
+   "drc_violations": 0,
+   "lvs": "CORRECT",
+   "xrc": "extracted",
+   "libraries": {
+    "ff_1p10v_m40c": {
+     "transitions": 32,
+     "delay_headroom_ps": 121.01770532992018,
+     "min_period_ns": 7.25,
+     "signal_pins": 27,
+     "timing_arcs": 45,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 3.663007,
+      "data_min_slack_ns": 3.502696,
+      "read_max_slack_ns": 5.826825,
+      "read_min_slack_ns": 1.333622
+     },
+     "exact_clock_roundoff_ns": 0.0
+    },
+    "ss_0p90v_125c": {
+     "transitions": 32,
+     "delay_headroom_ps": 381.72714732300506,
+     "min_period_ns": 7.25,
+     "signal_pins": 27,
+     "timing_arcs": 45,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 3.689565,
+      "data_min_slack_ns": 3.419313,
+      "read_max_slack_ns": 2.772367,
+      "read_min_slack_ns": 4.204692
+     },
+     "exact_clock_roundoff_ns": 0.0
+    },
+    "tt_1p00v_25c": {
+     "transitions": 32,
+     "delay_headroom_ps": 183.38449315226723,
+     "min_period_ns": 7.25,
+     "signal_pins": 27,
+     "timing_arcs": 45,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 3.672928,
+      "data_min_slack_ns": 3.492911,
+      "read_max_slack_ns": 5.101339,
+      "read_min_slack_ns": 2.020851
+     },
+     "exact_clock_roundoff_ns": 0.0
+    }
+   },
+   "file_sha256": {
+    "openyield_sram6t_256x8m8.bb.v": "cba30d3de2323de38c5a3414669fbd2096bcd31ce3eb75e5a6720ae8c1e70e35",
+    "openyield_sram6t_256x8m8.gds": "554dc41e732026bfaf7a5abdbfab6fc5faa842aa418b23f93fb02a858aed828c",
+    "openyield_sram6t_256x8m8.lef": "450c0d0cc6c2bc9a22a8e150ebb592f0c219c94c7cc55d8a54f8d48e2ea34706",
+    "openyield_sram6t_256x8m8.v": "11ebb4a81bdb141574f8b25c396e2ccdf382d698163d45ad945e582588d791e2",
+    "openyield_sram6t_256x8m8_ff_1p10v_m40c.lib": "b148e849010f43d9e6a79806995a32fbf4dd14c6a10daa246a582e16e01f112b",
+    "openyield_sram6t_256x8m8_ss_0p90v_125c.lib": "938946edfd89655d192f707de668fea8977810541c58790879ba8d66ff756101",
+    "openyield_sram6t_256x8m8_tt_1p00v_25c.lib": "52399b3d518f4e06d86b955d7c2585c9e7383ec6c37109c7ce26f83a5578b3f0"
+   },
+   "lef_pin_rectangles": 68,
+   "signal_pins": 27,
+   "timing_arcs": 45,
+   "peripheral_checks": 153,
+   "min_inhibited_vdd": 0.9900433998666667,
+   "peripheral_checker_sha256": "f29e4a73fd7c1913c529550bae45fc8afc7215a4b9b7e280deb24300f2e480c2",
+   "verilog_addresses": 256
+  },
+  "10T_32x64_m8": {
+   "macro": "openyield_sram10t_256x8m8",
+   "rebuilt_geometry_sha256": "e289b08224690ecc1a88dd13967c08c7c321882d632e2f540afed8e31aa2cdd0",
+   "drc_violations": 0,
+   "lvs": "CORRECT",
+   "xrc": "extracted",
+   "libraries": {
+    "ff_1p10v_m40c": {
+     "transitions": 32,
+     "delay_headroom_ps": 134.0317546765597,
+     "min_period_ns": 8.0,
+     "signal_pins": 27,
+     "timing_arcs": 45,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 4.03825,
+      "data_min_slack_ns": 3.878434,
+      "read_max_slack_ns": 6.440688,
+      "read_min_slack_ns": 1.470608
+     },
+     "exact_clock_roundoff_ns": 0.0
+    },
+    "ss_0p90v_125c": {
+     "transitions": 32,
+     "delay_headroom_ps": 409.98579616095566,
+     "min_period_ns": 8.0,
+     "signal_pins": 27,
+     "timing_arcs": 45,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 4.06698,
+      "data_min_slack_ns": 3.793446,
+      "read_max_slack_ns": 3.199548,
+      "read_min_slack_ns": 4.518188
+     },
+     "exact_clock_roundoff_ns": 0.0
+    },
+    "tt_1p00v_25c": {
+     "transitions": 32,
+     "delay_headroom_ps": 199.3987307727014,
+     "min_period_ns": 8.0,
+     "signal_pins": 27,
+     "timing_arcs": 45,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 4.048873,
+      "data_min_slack_ns": 3.866916,
+      "read_max_slack_ns": 5.668667,
+      "read_min_slack_ns": 2.199333
+     },
+     "exact_clock_roundoff_ns": 0.0
+    }
+   },
+   "file_sha256": {
+    "openyield_sram10t_256x8m8.bb.v": "52bfeccac5bb582b628d50b400708dd735a3ba900edab750d3eaf0d2da2c6cf1",
+    "openyield_sram10t_256x8m8.gds": "53178e062acfd54e6966e4fc7d80e3f2a063e5582f56ba2722b6939248cdd5f1",
+    "openyield_sram10t_256x8m8.lef": "42e112a855b49648a75cb1a1a2c1d2c2770b4a0b6d321b0b0ba9bbe8a5c99f32",
+    "openyield_sram10t_256x8m8.v": "4b9d752d883e6181037d48dda5abe6140af6c296af943e6badc1df6528708634",
+    "openyield_sram10t_256x8m8_ff_1p10v_m40c.lib": "082617af0bbe89f3b052d1fa4dd4e8ab8d9db3596cf9c3729604e8398433ed68",
+    "openyield_sram10t_256x8m8_ss_0p90v_125c.lib": "531eb855f51ae6ae80a0d99fcf8847cacf8aad8ea4c39ae2c8c96ff0e101042c",
+    "openyield_sram10t_256x8m8_tt_1p00v_25c.lib": "05f371455f49494ac25a363ac14777ac49afad9080bd06e44a3070f9827315b3"
+   },
+   "lef_pin_rectangles": 90,
+   "signal_pins": 27,
+   "timing_arcs": 45,
+   "peripheral_checks": 153,
+   "min_inhibited_vdd": 0.9909783547333333,
+   "peripheral_checker_sha256": "f29e4a73fd7c1913c529550bae45fc8afc7215a4b9b7e280deb24300f2e480c2",
+   "verilog_addresses": 256
+  },
+  "6T_64x32_m4": {
+   "macro": "openyield_sram6t_256x8m4",
+   "rebuilt_geometry_sha256": "4456381c1d032c4b3694ffe8941c9f2504b525f6fa9480f4aafb0881cabe1c79",
+   "drc_violations": 0,
+   "lvs": "CORRECT",
+   "xrc": "extracted",
+   "libraries": {
+    "ff_1p10v_m40c": {
+     "transitions": 32,
+     "delay_headroom_ps": 118.67227305926886,
+     "min_period_ns": 8.25,
+     "signal_pins": 27,
+     "timing_arcs": 45,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 4.146024,
+      "data_min_slack_ns": 4.017887,
+      "read_max_slack_ns": 6.853076,
+      "read_min_slack_ns": 1.3072
+     },
+     "exact_clock_roundoff_ns": 0.0
+    },
+    "ss_0p90v_125c": {
+     "transitions": 32,
+     "delay_headroom_ps": 419.809621941476,
+     "min_period_ns": 8.25,
+     "signal_pins": 27,
+     "timing_arcs": 45,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 4.17449,
+      "data_min_slack_ns": 3.935963,
+      "read_max_slack_ns": 3.448118,
+      "read_min_slack_ns": 4.595813
+     },
+     "exact_clock_roundoff_ns": 0.0
+    },
+    "tt_1p00v_25c": {
+     "transitions": 32,
+     "delay_headroom_ps": 190.48654213295978,
+     "min_period_ns": 8.25,
+     "signal_pins": 27,
+     "timing_arcs": 45,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 4.156435,
+      "data_min_slack_ns": 4.006551,
+      "read_max_slack_ns": 6.040699,
+      "read_min_slack_ns": 2.09669
+     },
+     "exact_clock_roundoff_ns": 0.0
+    }
+   },
+   "file_sha256": {
+    "openyield_sram6t_256x8m4.bb.v": "6b7ffbe913d1c92c7cdb8246d8b40d8974a63985df9d5102f6239290b40398f8",
+    "openyield_sram6t_256x8m4.gds": "8fe7f1ca2b9ed150a224383e4d4ee604636c76545666f24155050177a525d3c2",
+    "openyield_sram6t_256x8m4.lef": "5f2417b0354e9fec86dd02317848ef5d92a7f417f95b2b3e61310d2495b5ee35",
+    "openyield_sram6t_256x8m4.v": "beb5859778bf98e4daa35e34067df6c5a380134fc45dccfc1b50d84dc25528e8",
+    "openyield_sram6t_256x8m4_ff_1p10v_m40c.lib": "21a66f20006200bfc9fba87a8076105090349a0b99e84c0416e3a2af8efe47e6",
+    "openyield_sram6t_256x8m4_ss_0p90v_125c.lib": "2c364903d9af2876788dfa0a988f14bb083e228294eaaba112ac758c29c2f678",
+    "openyield_sram6t_256x8m4_tt_1p00v_25c.lib": "c5cc920103a57d6a2142027d8dbd2556a047a4a4b1ccc8fadcd7ca82ad3bc978"
+   },
+   "lef_pin_rectangles": 85,
+   "signal_pins": 27,
+   "timing_arcs": 45,
+   "peripheral_checks": 105,
+   "min_inhibited_vdd": 0.9875463742666667,
+   "peripheral_checker_sha256": "f29e4a73fd7c1913c529550bae45fc8afc7215a4b9b7e280deb24300f2e480c2",
+   "verilog_addresses": 256
+  },
+  "10T_256x32_m2": {
+   "macro": "openyield_sram10t_512x16",
+   "rebuilt_geometry_sha256": "06d8197c397067069de8d6e1d52001660dc06acfa759dc59d6cded6f50ae145b",
+   "drc_violations": 0,
+   "lvs": "CORRECT",
+   "xrc": "extracted",
+   "libraries": {
+    "ff_1p10v_m40c": {
+     "transitions": 64,
+     "delay_headroom_ps": 173.49252992901376,
+     "min_period_ns": 9.85,
+     "signal_pins": 44,
+     "timing_arcs": 71,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 4.949372,
+      "data_min_slack_ns": 4.816519,
+      "read_max_slack_ns": 7.847522,
+      "read_min_slack_ns": 1.910418
+     },
+     "exact_clock_roundoff_ns": 0.0
+    },
+    "ss_0p90v_125c": {
+     "transitions": 64,
+     "delay_headroom_ps": 584.879791731792,
+     "min_period_ns": 9.85,
+     "signal_pins": 44,
+     "timing_arcs": 71,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 4.983092,
+      "data_min_slack_ns": 4.726469,
+      "read_max_slack_ns": 3.177353,
+      "read_min_slack_ns": 6.438526
+     },
+     "exact_clock_roundoff_ns": 0.0
+    },
+    "tt_1p00v_25c": {
+     "transitions": 64,
+     "delay_headroom_ps": 273.31259223791983,
+     "min_period_ns": 9.85,
+     "signal_pins": 44,
+     "timing_arcs": 71,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 4.961008,
+      "data_min_slack_ns": 4.803544,
+      "read_max_slack_ns": 6.719982,
+      "read_min_slack_ns": 3.009095
+     },
+     "exact_clock_roundoff_ns": 0.0
+    }
+   },
+   "file_sha256": {
+    "openyield_sram10t_512x16.bb.v": "8f344f62df41e1c64386abab7d04f0111bdb83c28479e3739ee1900f405352b3",
+    "openyield_sram10t_512x16.gds": "0387d2c9404e52aa2b09f25eadf81ab22aa2a3e3da7697e21015c641bddd688f",
+    "openyield_sram10t_512x16.lef": "615a71a1d9d7752062b4cd302368d93a438ffbc091aae4f60e8313f84c15f13b",
+    "openyield_sram10t_512x16.v": "91b77cdf004d74b2a4ae9c0bdcc8753e0f42af6126eb5f1464577462c2868b37",
+    "openyield_sram10t_512x16_ff_1p10v_m40c.lib": "460ae5b9f616effadfdb9c94a2ab16720acf31a2280844984db2198edc77c385",
+    "openyield_sram10t_512x16_ss_0p90v_125c.lib": "133e2f78e8e68c09dfb1851aff422e51efdbe543d1fc69e09cbc43b21f633fd1",
+    "openyield_sram10t_512x16_tt_1p00v_25c.lib": "073083a9dd5eff6ad05f6f44222a18c0d62d5700bf66f20cf8eb2806a65172b6"
+   },
+   "lef_pin_rectangles": 331,
+   "signal_pins": 44,
+   "timing_arcs": 71,
+   "peripheral_checks": 81,
+   "min_inhibited_vdd": 0.9955804443777777,
+   "peripheral_checker_sha256": "f29e4a73fd7c1913c529550bae45fc8afc7215a4b9b7e280deb24300f2e480c2",
+   "verilog_addresses": 512
+  },
+  "10T_256x32_m4": {
+   "macro": "openyield_sram10t_1024x8m4",
+   "rebuilt_geometry_sha256": "980c3312bf0c0666f8f686d350895545c67dd4dee5dd6adfddbff42db4e59896",
+   "drc_violations": 0,
+   "lvs": "CORRECT",
+   "xrc": "extracted",
+   "libraries": {
+    "ff_1p10v_m40c": {
+     "transitions": 32,
+     "delay_headroom_ps": 173.7976038961708,
+     "min_period_ns": 10.05,
+     "signal_pins": 29,
+     "timing_arcs": 49,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 5.047289,
+      "data_min_slack_ns": 4.918772,
+      "read_max_slack_ns": 8.038383,
+      "read_min_slack_ns": 1.912419
+     },
+     "exact_clock_roundoff_ns": 0.0
+    },
+    "ss_0p90v_125c": {
+     "transitions": 32,
+     "delay_headroom_ps": 589.8169094238312,
+     "min_period_ns": 10.05,
+     "signal_pins": 29,
+     "timing_arcs": 49,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 5.07666,
+      "data_min_slack_ns": 4.834584,
+      "read_max_slack_ns": 3.293194,
+      "read_min_slack_ns": 6.49354
+     },
+     "exact_clock_roundoff_ns": 0.0
+    },
+    "tt_1p00v_25c": {
+     "transitions": 32,
+     "delay_headroom_ps": 274.4309435283574,
+     "min_period_ns": 10.05,
+     "signal_pins": 29,
+     "timing_arcs": 49,
+     "sta": {
+      "max_load_pf": 0.002,
+      "data_max_slack_ns": 5.057703,
+      "data_min_slack_ns": 4.907492,
+      "read_max_slack_ns": 6.894278,
+      "read_min_slack_ns": 3.022085
+     },
+     "exact_clock_roundoff_ns": 0.0
+    }
+   },
+   "file_sha256": {
+    "openyield_sram10t_1024x8m4.bb.v": "da4c80ad3de286fc9305aa620b36a13ddbe2a8c97bee7a7ddbd919a935d923fe",
+    "openyield_sram10t_1024x8m4.gds": "d73194ec8081c63f4ec1a08e29616ce62b2f008643b4cb1a1f7899aecbd4d056",
+    "openyield_sram10t_1024x8m4.lef": "41e1056b46872ea82c4ac364b981951f3ec41c14df042eb1fc339d3c64ee220c",
+    "openyield_sram10t_1024x8m4.v": "006c646ea291f42365e080aa6e2228dc1068693ebf4490201f18da945bf619c1",
+    "openyield_sram10t_1024x8m4_ff_1p10v_m40c.lib": "7068754c07d8635b878ed21a380d6ca713cecc4eac307e6c2c32189f1f1b3049",
+    "openyield_sram10t_1024x8m4_ss_0p90v_125c.lib": "b680f23270f3be22e2f1adf1744e7ad9ff464187de0606d659ef5edcff74c313",
+    "openyield_sram10t_1024x8m4_tt_1p00v_25c.lib": "684ea01d8b20db54c1264139d03ff49f2a5bd500b05aa185615bdb9af2fb02fe"
+   },
+   "lef_pin_rectangles": 313,
+   "signal_pins": 29,
+   "timing_arcs": 49,
+   "peripheral_checks": 105,
+   "min_inhibited_vdd": 0.9955959298555555,
+   "peripheral_checker_sha256": "f29e4a73fd7c1913c529550bae45fc8afc7215a4b9b7e280deb24300f2e480c2",
+   "verilog_addresses": 1024
+  }
+ }
+}
