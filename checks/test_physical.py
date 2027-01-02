@@ -8,12 +8,47 @@ from sram_compiler.layout.freepdk45 import compact_core as cell
 from sram_compiler.layout.freepdk45.components import Component, Mos
 from sram_compiler.layout.freepdk45.control_cells import make_logic
 from sram_compiler.layout.freepdk45.lib import Builder, new_layout, pya, u
+from sram_compiler.layout.freepdk45.power_grid import Grid, _stitch23
 from sram_compiler.layout.freepdk45.rail_check import check_array
 from sram_compiler.layout.freepdk45.technology import check_metal_rules
+from sram_compiler.layout.freepdk45.time_control import _band_space
 from sram_compiler.layout.freepdk45.verify_full import check_drc, check_lvs
 
 
 class PhysicalChecks(unittest.TestCase):
+    def test_select_routing_space_is_local_to_the_congested_controller(self) -> None:
+        # Moving neighbouring registers would invalidate their extractions.
+        dff = Component('DFF', (), ())
+        gate = Component('GATE', (), ())
+        for bits, data, mux, gap in [(6, 8, 8, 180.), (6, 8, 4, 80.), (6, 16, 8, 80.), (5, 8, 8, 80.)]:
+            with self.subTest(address=bits, data=data, mux=mux):
+                cells = {f'Xdff_buf_addr/{k}': dff for k in range(bits)}
+                cells.update({f'Xdff_buf_data/{k}': dff for k in range(data)})
+                cells.update({f'Xsel_buf_{k}/Xinv0': gate for k in range(mux)})
+                cells['Xrecovered_set'] = gate
+                self.assertEqual(_band_space(cells), gap)
+
+    def test_precharge_stitches_keep_cut_spacing_and_metal_ownership(self) -> None:
+        grid = Grid(Builder(new_layout(), 'PRE_FEED'))
+        grid.draw('m2', grid.box(0, 465, 1200, 535), 'VDD')
+        grid.draw('m4', grid.box(0, 430, 1200, 570), 'VDD')
+        grid.draw('m3', grid.box(365, 0, 435, 900), 'VSS')
+        grid.draw('v2', grid.box(815, 465, 885, 535))
+        prior = grid.box(1400, 430, 1470, 570)
+        grid.draw('m3', prior, 'VDD')
+        # Sites displaced by the VSS crossing and an existing via must
+        # resume on the 5 nm search grid, with both cut levels aligned.
+        sites = [100, 250, 540, 690, 1000]
+        self.assertEqual(_stitch23(grid, 'VDD', 100, 1100, 500, 150), len(sites))
+        cuts = pya.Region()
+        pads = prior.dup()
+        for x in sites:
+            cuts += grid.box(x-35, 465, x+35, 535)
+            pads += grid.box(x-35, 430, x+35, 570)
+        self.assertTrue((grid.local('v3', 0, 0, 1200, 900) ^ cuts).is_empty())
+        self.assertTrue((cuts - grid.local('v2', 0, 0, 1200, 900)).is_empty())
+        self.assertTrue((grid.own['VDD', 'm3'] ^ pads).is_empty())
+
     def test_wrong_metal_map_or_process_cannot_reuse_pitches(self) -> None:
         pitch = [65, 70, 70, 140, 140, 140, 400, 400, 800, 800]
         rules = ''.join(f'layer metal{i} {9+2*i}\nINTERNAL metal{i} < {nm/1000}\n'

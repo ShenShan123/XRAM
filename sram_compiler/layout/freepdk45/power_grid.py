@@ -1268,19 +1268,25 @@ def _stitch23(g: Grid, net: str, x0: float, x1: float, y: float, pitch: float) -
     """via2 + via3 cuts at y along x0..x1 from an M2 strip to an M4 bar, each through a
     70 x 140 nm M3 pad, where M2 and M4 enclose the cuts and M3 and both cut layers clear."""
     y = round(y / 2.5) * 2.5
+    pads = pya.Region()
     added, x = 0, x0
     while x <= x1:
         cut = g.box(x - 35., y - 35., x + 35., y + 35.)
         pad = g.box(x - 35., y - 70., x + 35., y + 70.)
         if ((cut.sized(u(35.), 0, 2) - g.at('m2', x, y)).is_empty() and (pad - g.at('m4', x, y)).is_empty()
                 and g.clear('m3', pad, net) and g.clear('v2', cut, net) and g.clear('v3', cut, net)):
-            g.draw('m3', pad, net)
+            # The via pitch leaves 80 nm between adjacent pads. They clear
+            # each other without a same-net exemption, so merge them once.
+            g.draw('m3', pad)
+            pads += pad
             g.draw('v2', cut)
             g.draw('v3', cut)
             added += 1
             x += pitch
         else:
             x += 5.
+    if added:
+        g.own[net, 'm3'] = (g.own.get((net, 'm3'), pya.Region()) + pads).merged()
     return added
 
 

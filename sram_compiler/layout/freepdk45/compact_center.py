@@ -1202,6 +1202,7 @@ def build(deck: Union[str, Path], output: Union[str, Path], bank_dir: Union[str,
 # The other characterized shapes retain their existing frame selection.
 _10T_AREA_FRAMES = {
     (64, 64, '4d898ed926de436dde9f96f827f0e185d7e177547419b5fdef531092fcd23a37'): (3500., 0., 7000.),
+    (64, 64, 'ba5baf1925516641013a1d434245e09ef174efa28be2f764a077ad066597e5d8'): (3200., 3000., 12600.),
     # Give we_in a shorter route to the M10 stack. Its lower metal exceeded
     # the 300:1 antenna limit in the minimum 64x256 mux4 frame.
     (64, 256, '8ea2afd58acca250a59885a9807711f6287d36e2183b311c342fbf1e2641551a'): (500., 0., 500.),
@@ -1250,9 +1251,15 @@ _10T_UNSPLIT_FRAMES = {
 #   candidate is DRC clean (outputs/v232/r9/narrow).
 _6T_FRAMES = {
     (32, 32, 8): ((4800., 0., 7000.),),
+    (64, 64, 8): ((3300., 3000., 7500.),),
+    # Give write_done and its complement separate paths across the controller.
+    (64, 256, 4): ((5400., 0., 500.),),
     (128, 16, 2): ((500., 500., 0.),),
     (128, 32, 2): ((3100., 400., 0.),),
     (128, 128, 2): ((2000., 0., 0.),),
+    # The 28.1 um controller exhausted the first 400 rip-ups. Four more
+    # tracks route mux8 in 58 and leave the bank and guard circuits intact.
+    (256, 32, 8): ((5600., 300., 1600.),),
 }
 
 

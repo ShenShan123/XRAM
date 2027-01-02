@@ -447,6 +447,11 @@ def _band_space(sources: dict) -> float:
     (four address bits) need OVERLAP_SMALL_CELL_SPACE."""
     address_bits=sum(path.startswith('Xdff_buf_addr/') and cell.name=='DFF' for path,cell in sources.items())
     if 'Xrecovered_set' in sources and address_bits<=4: return OVERLAP_SMALL_CELL_SPACE
+    # On 64x64 mux8 the phase and select logic kept displacing each
+    # other's routes. Leave an extra routing track between band cells.
+    if 'Xrecovered_set' in sources and address_bits==6 and 'Xsel_buf_7/Xinv0' in sources:
+        data_bits=sum(path.startswith('Xdff_buf_data/') and cell.name=='DFF' for path,cell in sources.items())
+        if data_bits==8:return OVERLAP_CELL_SPACE+GRID
     # V2.3.2 round 10: the 32-row T4 controller also uses 130 nm spacing.
     # It routes in 85 numbered rip-ups and is DRC clean (outputs/v232/r10/t4).
     if 'Xrecovered_set' in sources and 'Xdec_track_reg' in sources and address_bits<=5: return OVERLAP_SMALL_CELL_SPACE

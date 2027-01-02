@@ -2,7 +2,9 @@
 
 The [qualified clocks](data/FAKERAM_CLOCKS_V2_3_2.json) replace the [eight earlier records](data/FAKERAM_CLOCKS_V2_3_2_BASELINE.json). The 6T 32×32 mux8 idle checks pass at 7.15 ns. Separating the 10T mux8 returns on M7 reduced the far sense-enable peak during isolation recovery from 10.95% to 5.74% of VDD on the 32×64 fast mixed-access trace.
 
-Wide control drivers now tap both drain rails. Unsplit wide 6T banks reinforce the isolation line on M6. Longer precharge-off guards target decoder setup at 10T 512×32 and precharge settling at 6T 32×256. An extra 0.5 µm of controller width cleared a write-enable antenna violation at 10T 64×256 mux4.
+Wide control drivers now tap both drain rails. Unsplit wide 6T banks reinforce the isolation line on M6. Longer precharge-off guards target decoder setup at 10T 512×32 and precharge settling at 6T 32×256.
+
+One extra track between logic cells let both 64×64 mux8 controllers route. The 6T 256×32 mux8 and 64×256 mux4 controllers use wider frames to avoid repeated routing conflicts. An extra 0.5 µm cleared a write-enable antenna violation at 10T 64×256 mux4. Precharge supply stitching now merges M3 pads once per span.
 
 Each exported GDS uses private cell names. Previously, importing two macros could merge unrelated banks and decoders.
 
